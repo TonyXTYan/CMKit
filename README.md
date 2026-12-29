@@ -1,10 +1,10 @@
 # CMKit
 
-CMKit is for classical mechanics, from Newton’s laws, oscillations and rigid bodies to Lagrangian and
-Hamiltonian mechanics and chaos. It has just started: so far it splits the kinetic energy of a system of
-particles into the motion of the centre of mass and the motion about it.
+CMKit works out how things move: pendulums, springs, orbits and systems of many bodies, billiards
+and collisions, bodies that spin, and a bottle that flips with water in it. Motion can start from
+forces, from a Lagrangian or from a Hamiltonian.
 
-> **Status:** Just started. There are no labs yet. Pages for them are ready, but not published: `node tools/site.mjs OUT` builds them, and [docs/contributing.md](docs/contributing.md#adding-a-lab) says how to add the first lab. The shared repository, documentation and build architecture of PhysicsKits and PhysLib Extensions is still being reorganized, so other structure waits until the shared conventions settle.
+> **Status:** Early. The library is tested, and there are no labs yet. Pages for them are ready, but not published: `node tools/site.mjs OUT` builds them, and [docs/contributing.md](docs/contributing.md#adding-a-lab) says how to add the first lab. The shared repository, documentation and build architecture of PhysicsKits and PhysLib Extensions is still being reorganized, so other structure waits until the shared conventions settle.
 
 ## Planned scope
 
