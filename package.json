@@ -7,6 +7,7 @@
     "./billiards": "./js/billiards.js",
     "./brachistochrone": "./js/brachistochrone.js",
     "./chain": "./js/chain.js",
+    "./collisions": "./js/collisions.js",
     "./double-pendulum": "./js/double-pendulum.js",
     "./forces": "./js/forces.js",
     "./nbody": "./js/nbody.js",

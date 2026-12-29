@@ -8,3 +8,4 @@ export * from './brachistochrone.js';
 export * from './chain.js';
 export * from './forces.js';
 export * from './nbody.js';
+export * from './collisions.js';
