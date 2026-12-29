@@ -8,6 +8,8 @@
     "./brachistochrone": "./js/brachistochrone.js",
     "./chain": "./js/chain.js",
     "./double-pendulum": "./js/double-pendulum.js",
+    "./forces": "./js/forces.js",
+    "./nbody": "./js/nbody.js",
     "./orbit": "./js/orbit.js",
     "./oscillations": "./js/oscillations.js",
     ".": "./js/cmkit.js",

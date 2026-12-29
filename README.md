@@ -13,6 +13,8 @@ particles into the motion of the centre of mass and the motion about it.
 - Lagrangian and Hamiltonian mechanics, nonlinear dynamics and chaos
 
 See [the nonlinear pendulum](docs/pendulum.md) for the equations, units and a comparison with MathKit.
+For general systems, use [N-body dynamics](docs/nbody.md) with
+[built-in or custom force laws](docs/forces.md).
 
 Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
 Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation.
