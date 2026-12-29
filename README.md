@@ -15,6 +15,8 @@ For general systems, use [N-body dynamics](docs/nbody.md) with
 [built-in or custom force laws](docs/forces.md).
 Use [collisions and boundaries](docs/collisions.md) in JavaScript to find the first
 impact of a disc or sphere, resolve it or follow a ball inside a box.
+The [bottle flip backend](docs/bottle.md) couples a rotating shell to a free
+water surface and includes a benchmark for 60 Hz simulation.
 
 Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
 Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation.

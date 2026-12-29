@@ -5,6 +5,7 @@
   "license": "MIT",
   "exports": {
     "./billiards": "./js/billiards.js",
+    "./bottle": "./js/bottle.js",
     "./brachistochrone": "./js/brachistochrone.js",
     "./chain": "./js/chain.js",
     "./collisions": "./js/collisions.js",
