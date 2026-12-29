@@ -120,3 +120,5 @@ export { createHybridFluid2D } from './hybrid-fluid.js';
 export { createLatticeBoltzmann2D } from './lattice-boltzmann.js';
 export { createShallowWater } from './shallow-water.js';
 export { createEulerFlow, gasRiemann } from './euler-flow.js';
+export { createLatticeBoltzmann3D } from './lattice3d.js';
+export { createWebGPULattice3D } from './lattice-webgpu.js';

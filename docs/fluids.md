@@ -1,30 +1,41 @@
 # Classical fluid mechanics
 
-The existing [planar](bottle.md) and [three-dimensional](bottle3d.md) bottle
-models give examples of sloshing in a moving shell. This work extends the
-backend in five phases. Each phase adds an independently usable calculation,
-tests against physical references, and notes on the limits of the model.
-The public examples use SI units unless a lattice convention is explicit.
+Import the calculations from `@tonyxtyan/cmkit/fluids` or the package
+root. Use SI units except in the lattice solvers, which count lengths
+in cells and time in ticks. For a rotating shell with two-way fluid
+coupling see the [planar](bottle.md) and [3D](bottle3d.md) bottles.
 
-| Phase | Work | Checks |
+| Phase | Choose a method | Independent checks |
 | --- | --- | --- |
-| I | Hydrostatics, buoyancy, continuity, Bernoulli, Reynolds number and analytical flows | Pressure integration, displacement, flux, energy and channel profiles |
-| [II](flow2d.md) | Two-dimensional incompressible flow on a staggered grid, projection, advection and diffusion | Divergence, Couette and Poiseuille flow, Taylor–Green decay and a driven cavity |
-| [III](particle-fluid.md) | Reusable SPH and PBF, divergence-free SPH, moving boundaries and surface tension | Conservation, density and divergence errors, capillarity and sloshing |
-| IV | [PIC, FLIP and APIC](hybrid-fluid.md), [lattice Boltzmann](lattice-boltzmann.md) and [shallow water](shallow-water.md) | Transfer accuracy, channel flow, vortex shedding, waves and a dam break |
-| V | Three-dimensional grids, WebGPU compute, compressible Euler flow, shock capturing and turbulence modelling | CPU comparisons, energy dissipation, a Sod shock tube and performance measurements |
+| I | [Hydrostatics and analytical flows](#i-hydrostatics-and-analytical-flows) for pressure, buoyancy, flux and flow profiles | Integrated force, flux, energy and momentum |
+| II | [Incompressible 2D grids](flow2d.md) for viscous flow and dye mixing | Divergence, Couette and Poiseuille flow, Taylor–Green decay and a driven cavity |
+| III | [SPH, PBF and DFSPH](particle-fluid.md) for a 2D or 3D free surface with moving walls | Conservation, density and divergence errors, capillarity and sloshing |
+| IV | [PIC, FLIP and APIC](hybrid-fluid.md) for free-surface liquids on a 2D grid | Transfer accuracy, hydrostatics and conservation |
+| IV | [2D lattice Boltzmann](lattice-boltzmann.md) for low-speed obstacle flows | Channel profile and cylinder wake frequency |
+| IV | [Shallow water](shallow-water.md) for depth-averaged waves and floods | Lakes at rest, wave speed and a dam break |
+| V | [Compressible Euler](euler-flow.md) for shocks in an ideal gas in 1D, 2D or 3D | Exact Riemann solution, shock jumps and a Sod tube |
+| V | [3D lattice Boltzmann](lattice3d.md) for CPU or WebGPU flow with optional Smagorinsky eddy viscosity | Shear decay, pipe flow, energy dissipation and CPU–WebGPU agreement |
 
 ## Verification
 
-Use `npm test` with Node 22 or later. Keep hardware-dependent measurements
-separate from the deterministic suite. Record the problem size, timestep,
-boundary conditions and tolerances with the results. A short benchmark or a
-match between implementations alone cannot establish physical accuracy.
+Run `npm test` with Node 22 or later. No dependencies or GPU are required.
+For longer physical comparisons, run the following from the project root.
+
+```sh
+node tests/validate-cavity.mjs
+node tests/validate-sloshing.mjs
+node tests/validate-wake.mjs 10 14
+node tests/validate-pipe.mjs
+```
+
+The individual guides give the units, grid sizes, boundaries, measured
+errors and tolerances. [WebGPU checks and timings](lattice3d.md#optional-webgpu-checks)
+are separate. A short benchmark or a match between implementations alone
+cannot establish physical accuracy.
 
 ## I. Hydrostatics and analytical flows
 
-Import from `@tonyxtyan/cmkit/fluids` or the package root. Unless stated
-otherwise, use metres, seconds, kilograms and pascals. Elevation increases
+Use metres, seconds, kilograms and pascals. Elevation increases
 upwards. A positive gravity argument gives the magnitude of the downward
 acceleration, defaulting to 9.81 m/s².
 
