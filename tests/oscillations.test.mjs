@@ -38,6 +38,14 @@ test('general motion preserves total energy and reverses in time', () => {
   }
 });
 
+test('energies keep their value when a square alone would underflow or overflow', () => {
+  const stiff = { mass: 1e300, spring: 1e300, coupling: 1e300 };
+  const s = coupledMotion(stiff, { x1: 1e-200, x2: 0, v1: 0, v2: 1e-200 }, 0);
+  for (const energy of [s.energy1, s.energy2, s.couplingEnergy]) near(energy / 5e-101, 1);
+  const soft = { mass: 1e-300, spring: 1e-300, coupling: 1e-300 };
+  near(coupledMotion(soft, { x1: 1e200, x2: 0, v1: 0, v2: 0 }, 0).energy1 / 5e99, 1);
+});
+
 test('direct integration gives alternating sides at half time and a common return', () => {
   const bobs = pendulumWave(wave);
   assert.equal(bobs.length, wave.count);
