@@ -152,7 +152,7 @@ test('separated pressure solves match conjugate gradients for wall and periodic 
     const grid = grid2D({ nx, ny: 11, width: 2.5, height: 0.9, periodic });
     const fluid = new Uint8Array(grid.n).fill(1);
     const direct = projection2D(grid, fluid, 1e-10, 512);
-    const cg = projection2D(grid, fluid, 1e-10, 512, false);
+    const cg = projection2D(grid, fluid, 1e-10, 512, { allowDirect: false });
     const a = field2D(grid);
     for (let i = 0; i < grid.nu; i++) a.u[i] = direct.openU[i] * Math.sin(i*i);
     for (let i = 0; i < grid.nv; i++) a.v[i] = direct.openV[i] * Math.cos(i*i);

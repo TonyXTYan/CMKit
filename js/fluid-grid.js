@@ -75,7 +75,7 @@ function rectangleSolver({ nx, ny, n, px }, xx, yy) {
 // For each fluid cell store its four neighbours. A solid neighbour has the
 // same pressure (zero normal gradient). Every interior face belongs to the
 // cell on its positive side. Its two cells then use exactly opposite fluxes.
-export function projection2D(grid, fluid, tolerance, maxIterations, allowDirect = true) {
+export function projection2D(grid, fluid, tolerance, maxIterations, { allowDirect = true, freeSurface = false } = {}) {
   const { nx, ny, n, nu, nv, dx, dy, px, py, cell } = grid;
   const ax = 1 / dx, ay = 1 / dy;
   const xx = ax*ax, yy = ay*ay;
@@ -94,12 +94,17 @@ export function projection2D(grid, fluid, tolerance, maxIterations, allowDirect 
     const i = k % nx, j = (k-i) / nx;
     face[k] = k + j;
     const l = cell(i-1, j), r = cell(i+1, j), b = cell(i, j-1), t = cell(i, j+1);
-    west[k] = fluid[l] ? l : k;
-    east[k] = fluid[r] ? r : k;
-    south[k] = fluid[b] ? b : k;
-    north[k] = fluid[t] ? t : k;
-    if (fluid[l]) openU[face[k]] = 1;
-    if (fluid[b]) openV[k] = 1;
+    // In a marker domain an empty cell means air at zero pressure.
+    // It contributes to the diagonal, with zero potential and search
+    // direction. The outside of the rectangular tank is always solid.
+    west[k] = fluid[l] || (freeSurface && l >= 0) ? l : k;
+    east[k] = fluid[r] || (freeSurface && r >= 0) ? r : k;
+    south[k] = fluid[b] || (freeSurface && b >= 0) ? b : k;
+    north[k] = fluid[t] || (freeSurface && t >= 0) ? t : k;
+    if (west[k] !== k) openU[face[k]] = 1;
+    if (south[k] !== k) openV[k] = 1;
+    if (!fluid[east[k]]) openU[face[k]+1-(i === nx-1 ? nx : 0)] = 1;
+    if (!fluid[north[k]]) openV[k+nx-(j === ny-1 ? n : 0)] = 1;
     const diagonal = xx * ((west[k] !== k) + (east[k] !== k)) +
                      yy * ((south[k] !== k) + (north[k] !== k));
     if (diagonal > 0) inverse[k] = 1 / diagonal;
@@ -177,10 +182,15 @@ export function projection2D(grid, fluid, tolerance, maxIterations, allowDirect 
       const k = ids[m];
       u[face[k]] -= ax * (phi[k] - phi[west[k]]);
       v[k] -= ay * (phi[k] - phi[south[k]]);
+      // An air cell has no row to perform the correction on its lower faces.
+      if (!fluid[east[k]]) u[face[k]+1-(k%nx === nx-1 ? nx : 0)] += ax*phi[k];
+      if (!fluid[north[k]]) v[k+nx-(k >= n-nx ? n : 0)] += ay*phi[k];
       mean += phi[k];
     }
-    mean /= count;
-    for (let m = 0; m < count; m++) phi[ids[m]] -= mean;
+    if (!freeSurface || count === n) {
+      mean /= count;
+      for (let m = 0; m < count; m++) phi[ids[m]] -= mean;
+    }
     seams(state);
     // Check the actual corrected velocities as well as the recursive residual.
     if (maxDivergence(state) > 2*tolerance) throw new RangeError('Unresolved grid divergence');
