@@ -1,7 +1,10 @@
 # CMKit
 
-CMKit models motion under forces, from pendulums and orbits to collisions and rigid bodies. Its first
-lab explores how much control it takes to catch an unstable oscillator.
+CMKit works out how things move: pendulums, springs, orbits and systems of many bodies, billiards
+and collisions, bodies that spin, and a bottle that flips with water in it. Motion can start from
+forces, from a Lagrangian or from a Hamiltonian.
+
+> **Status:** Early. The JavaScript, Python and Rust versions are tested; the Julia and Wolfram ones have not been run yet. The shared repository, documentation and build architecture of PhysicsKits and PhysLib Extensions is still being reorganized, so other structure waits until the shared conventions settle.
 
 ## First lab
 

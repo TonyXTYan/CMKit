@@ -63,3 +63,10 @@ The [tests](../tests/inverted-oscillator.test.mjs) compare against the
 shifted hyperbolic solution for constant force, check release and subsequent
 coasting, and exercise both signs, equality and nearby launches. Absolute
 tolerance for the example positions, velocities and times is 10⁻¹² in SI units.
+
+## Lean proof
+
+The [inverted oscillator proof](https://github.com/TonyXTYan/physlib_ClassicalMechanics/blob/8b7200d765381c28a3b775f9196847af2f4984a9/PhyslibClassicalMechanics/Oscillators/Inverted.lean)
+uses `a` for λ. The theorem `capture_iff` gives the open strip and
+`least_captureTime` proves that full opposition attains the earliest
+arrival on the stable line. Both concern exact real trajectories.
