@@ -49,14 +49,19 @@ impl<'a> Point<'a> {
         let split = 1 + x.len() / 2;
         finite((self.f)(x[0], &x[1..split], &x[split..])?)
     }
+    // Elapsed time only adds up, so its step stays put until |t| nears 2^20 and spacing matters.
+    fn scale(&self, i: usize) -> f64 {
+        let unit = if i == 0 { 1048576.0 } else { 1.0 };
+        (self.x[i].abs() / unit).max(1.0)
+    }
     fn first(&self, i: usize) -> Checked<f64> {
-        let h = self.x[i].abs().max(1.0) / 2048.0;
+        let h = self.scale(i) / 2048.0;
         let delta = |s: f64| -> Checked<f64> { Ok(self.at(&[(i, s)])? - self.at(&[(i, -s)])?) };
         finite((8.0 * delta(h)? - delta(2.0 * h)?) / (12.0 * h))
     }
     fn second(&self, i: usize, j: usize) -> Checked<f64> {
-        let h = self.x[i].abs().max(1.0) / 512.0;
-        let k = self.x[j].abs().max(1.0) / 512.0;
+        let h = self.scale(i) / 512.0;
+        let k = self.scale(j) / 512.0;
         if i == j {
             let delta = |s: f64| -> Checked<f64> {
                 Ok((self.at(&[(i, s)])? - self.value) + (self.at(&[(i, -s)])? - self.value))
@@ -276,6 +281,21 @@ mod tests {
         .unwrap();
         near(dq[0], 3.0);
         near(dp[0], -6.0);
+    }
+    #[test]
+    fn time_derivative_long_after_the_start() {
+        let inertia = |t: f64| 1.0 + 0.2 * t.sin();
+        for t in [0.0, 100.0, 1000.0, -1000.0] {
+            let z = euler_lagrange(
+                |t, _, v| Ok(inertia(t) * v[0] * v[0] / 2.0),
+                t,
+                &[0.0],
+                &[1.0],
+                None,
+            )
+            .unwrap();
+            near(z.acceleration[0], -0.2 * t.cos() / inertia(t));
+        }
     }
     #[test]
     fn mixed_and_nonlinear() {

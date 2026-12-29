@@ -44,15 +44,19 @@ def _partials(f, t, q, u):
 
     value = at()
 
+    # Elapsed time only adds up, so its step stays put until |t| nears 2^20 and spacing matters.
+    def scale(i):
+        return max(1, abs(point[i]) / (1 if i else 2**20))
+
     def first(i):
-        h = max(1, abs(point[i])) / 2048
+        h = scale(i) / 2048
 
         def delta(s):
             return at((i, s)) - at((i, -s))
         return _finite((8*delta(h) - delta(2*h)) / _finite(12*h))
 
     def second(i, j):
-        h, k = (max(1, abs(point[a])) / 512 for a in (i, j))
+        h, k = (scale(a) / 512 for a in (i, j))
         if i == j:
             def delta(s):
                 return (at((i, s)) - value) + (at((i, -s)) - value)

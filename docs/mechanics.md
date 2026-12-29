@@ -82,7 +82,9 @@ exactly. This step takes an unforced Lagrangian. A zero step copies the state.
 JavaScript, Python, Rust and Julia differentiate the scalar callback with
 fourth-order centred differences. The first derivative uses offsets ±δ and
 ±2δ with δ = max(1, |x|)/2048 for each coordinate x. Second and mixed
-derivatives use max(1, |x|)/512. The callback must be smooth and defined
+derivatives use max(1, |x|)/512. For time, which only adds up in a long run,
+|t|/2²⁰ takes the place of |x|, so the step is the same at every time up to
+about 10⁶. The callback must be smooth and defined
 throughout the stencil, including nearby times for the time derivative.
 Scale the problem so the coordinates and derivatives are of order one.
 Large additive constants can obscure the differences.

@@ -1,4 +1,5 @@
 import unittest
+from math import cos, sin
 
 from python.mechanics import euler_lagrange, hamiltonian_field, legendre_transform, variational_step
 
@@ -23,6 +24,11 @@ class MechanicsTests(unittest.TestCase):
         dq, dp = hamiltonian_field(lambda t,q,p: p[0]**2/(2*(1+t))+1.5*q[0]**2, 1, [2], [6])
         self.assertAlmostEqual(dq[0], 3, delta=1e-8)
         self.assertAlmostEqual(dp[0], -6, delta=1e-8)
+
+    def test_time_derivative_long_after_the_start(self):
+        for t in (0, 100, 1000, -1000):
+            z = euler_lagrange(lambda t, q, v: (1 + 0.2*sin(t))*v[0]**2/2, t, [0], [1])
+            self.assertAlmostEqual(z.acceleration[0], -0.2*cos(t)/(1 + 0.2*sin(t)), delta=1e-8)
 
     def test_coupling_and_nonlinear_momentum(self):
         def L(t, q, v):

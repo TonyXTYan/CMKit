@@ -27,13 +27,15 @@ function partials(f, t, q, u)
         finite(f(x[1], x[2:split], x[split+1:end]))
     end
     value = at()
+    # Elapsed time only adds up, so its step stays put until |t| nears 2^20 and spacing matters.
+    scale(i) = max(1, abs(point[i]) / (i == 1 ? 2^20 : 1))
     function gradient(i)
-        h = max(1, abs(point[i])) / 2048
+        h = scale(i) / 2048
         delta(s) = at((i,s)) - at((i,-s))
         finite((8 * delta(h) - delta(2h)) / (12h))
     end
     function second(i, j)
-        h, k = max(1, abs(point[i])) / 512, max(1, abs(point[j])) / 512
+        h, k = scale(i) / 512, scale(j) / 512
         if i == j
             diff2(s) = (at((i,s)) - value) + (at((i,-s)) - value)
             return finite((16 * diff2(h) - diff2(2h)) / finite(12h*h))

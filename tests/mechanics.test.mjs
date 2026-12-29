@@ -21,6 +21,13 @@ test('time derivative of momentum and applied generalised force both enter the a
   near(f.p[0], -6);
 });
 
+test('a time derivative stays accurate long after the start', () => {
+  const L = (t, q, [v]) => (1 + 0.2*Math.sin(t))*v*v/2;
+  for (const t of [0, 100, 1000, -1000]) {
+    near(eulerLagrange(L, t, [0], [1]).acceleration[0], -0.2*Math.cos(t)/(1 + 0.2*Math.sin(t)));
+  }
+});
+
 test('mixed velocity-position derivatives, a pivot swap and a nonlinear kinetic term', () => {
   const z = eulerLagrange(magnetic, 0, [1, 2], [3, 4]);
   near(z.acceleration[0], 4);

@@ -77,9 +77,11 @@ This selects the nearby orientation and rejects a degenerate projection.
 
 Use short steps compared with rotation and vibration times. Large steps can
 make the local constraint equations insoluble. Strongly coupled or redundant
-bonds may converge slowly or fail. Inspect the constraints and reduce the
-step before retrying. A fitted distance alone does not establish trajectory
-accuracy.
+bonds may converge slowly or fail. Each sweep passes a correction only to the
+next bond, so a long chain can run out of sweeps at any step: `rattle` refuses
+ten equal masses in a straight chain that rotates, for steps from 0.1 s down to
+10⁻⁴ s. Otherwise inspect the constraints and reduce the step before retrying.
+A fitted distance alone does not establish trajectory accuracy.
 
 ## Entry points and checks
 

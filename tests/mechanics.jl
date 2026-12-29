@@ -17,6 +17,10 @@ using .Mechanics
     field = hamiltonian_field(Hamiltonian, 1, [2], [6])
     @test field.q ≈ [3] atol=1e-8
     @test field.p ≈ [-6] atol=1e-8
+    for t in (0, 100, 1000, -1000)
+        late = euler_lagrange((t,q,v)->(1+0.2sin(t))*v[1]^2/2, t, [0], [1])
+        @test late.acceleration ≈ [-0.2cos(t)/(1+0.2sin(t))] atol=1e-8
+    end
     @test euler_lagrange(magnetic,0,[1,2],[3,4]).acceleration ≈ [4,-3] atol=1e-8
     @test legendre_transform((t,q,v)->v[1]^4/4,0,[0],[8],[1]).v ≈ [2] atol=1e-8
     step = variational_step(magnetic,0,[0,0],[1,0],0.2,[1,0])

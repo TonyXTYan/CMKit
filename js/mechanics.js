@@ -15,7 +15,8 @@ function vector(x, n = x?.length) {
 function partials(f, t, q, u) {
   const n = q.length;
   const point = [finite(t), ...q, ...u];
-  const step = (i, scale) => scale * Math.max(1, Math.abs(point[i]));
+  // Elapsed time only adds up, so its step stays put until |t| nears 2^20 and spacing matters.
+  const step = (i, scale) => scale * Math.max(1, Math.abs(point[i]) / (i ? 1 : 2 ** 20));
   const at = (i, h, j, k) => {
     const x = point.slice();
     if (i !== undefined) x[i] = finite(x[i] + h);
