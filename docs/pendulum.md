@@ -77,3 +77,5 @@ quadrature. It requires relative errors below 2 × 10⁻¹⁴ for the analytical
 values and below 10⁻¹⁰ for the default numerical period against the analytical formula. It also
 checks that halving the step at 179° reduces the error by about a factor of 16. These tolerances
 apply to the sampled cases.
+
+For a row of pendulums with a common return time, see [experiments with synchronisation](oscillations.md).
