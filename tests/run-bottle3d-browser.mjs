@@ -5,8 +5,8 @@ import { readFile } from 'node:fs/promises';
 
 const port = 4177;
 const wasm = process.argv[2] && await readFile(process.argv[2]);
-const modules = new Set(['/tests/benchmark-bottle3d.mjs',
-  ...['', '-fluid', '-body', '-shape', '-wasm'].map(s => '/js/bottle3d' + s + '.js')]);
+const modules = new Set(['/tests/benchmark-bottle3d.mjs', '/js/particle-kernel.js',
+  ...['', '-body', '-shape', '-wasm'].map(s => '/js/bottle3d' + s + '.js')]);
 const runner = `<!doctype html><meta charset="utf-8"><title>CMKit benchmark</title><pre></pre>
 <script type="module">
 const report = s => { document.querySelector('pre').textContent += s + '\\n'; };

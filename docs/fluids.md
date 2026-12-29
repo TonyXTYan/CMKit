@@ -10,7 +10,7 @@ The public examples use SI units unless a lattice convention is explicit.
 | --- | --- | --- |
 | I | Hydrostatics, buoyancy, continuity, Bernoulli, Reynolds number and analytical flows | Pressure integration, displacement, flux, energy and channel profiles |
 | [II](flow2d.md) | Two-dimensional incompressible flow on a staggered grid, projection, advection and diffusion | Divergence, Couette and Poiseuille flow, Taylor–Green decay and a driven cavity |
-| III | Reusable SPH and PBF, divergence-free SPH, moving boundaries and surface tension | Conservation, density and divergence errors, capillarity and sloshing |
+| [III](particle-fluid.md) | Reusable SPH and PBF, divergence-free SPH, moving boundaries and surface tension | Conservation, density and divergence errors, capillarity and sloshing |
 | IV | PIC, FLIP and APIC, lattice Boltzmann and shallow water | Transfer accuracy, channel flow, vortex shedding, waves and a dam break |
 | V | Three-dimensional grids, WebGPU compute, compressible Euler flow, shock capturing and turbulence modelling | CPU comparisons, energy dissipation, a Sod shock tube and performance measurements |
 

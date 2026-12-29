@@ -115,3 +115,4 @@ export function sloshingMode({ width, depth, mode = 1, gravity = 9.81, surfaceTe
 }
 
 export { createFlow2D } from './flow2d.js';
+export { createParticleFluid } from './particle-fluid.js';
