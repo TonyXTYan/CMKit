@@ -23,6 +23,8 @@ Derive motion from a [Lagrangian or Hamiltonian](docs/mechanics.md),
 For larger particle systems see [Barnes–Hut gravity, neighbour lists and Hermite steps](docs/spatial.md).
 The [bottle flip backend](docs/bottle.md) couples a rotating shell to a free
 water surface and includes a benchmark for 60 Hz simulation.
+The [3D bottle flip backend](docs/bottle3d.md) adds a shaped 500 mL bottle,
+free rotation and two fluid solvers benchmarked in Node and Chromium.
 
 Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
 Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation.

@@ -14,3 +14,4 @@ export * from './mechanics.js';
 export * from './rigid.js';
 export * from './spatial.js';
 export * from './bottle.js';
+export * from './bottle3d.js';
