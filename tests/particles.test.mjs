@@ -34,4 +34,7 @@ test('unusable input is refused', () => {
   assert.throws(() => kineticEnergy([]), RangeError);
   assert.throws(() => kineticEnergy([{ m: 0, v: [1] }]), RangeError);
   assert.throws(() => kineticEnergy([{ m: 1, v: [1] }, { m: 1, v: [1, 2] }]), RangeError);
+  for (const x of [NaN, Infinity, undefined]) {
+    assert.throws(() => splitKineticEnergy([{ m: 1, v: [x] }]), RangeError);
+  }
 });

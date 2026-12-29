@@ -7,6 +7,7 @@ function check(particles) {
   for (const { m, v } of particles) {
     if (!(m > 0 && Number.isFinite(m))) throw new RangeError('Each mass must be positive and finite');
     if (v.length !== d) throw new RangeError('Velocities must have the same number of components');
+    if (!v.every(Number.isFinite)) throw new RangeError('Velocity components must be finite');
   }
   return d;
 }
