@@ -5,7 +5,8 @@
   "license": "MIT",
   "exports": {
     ".": "./js/cmkit.js",
-    "./particles": "./js/particles.js"
+    "./particles": "./js/particles.js",
+    "./pendulum": "./js/pendulum.js"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs"

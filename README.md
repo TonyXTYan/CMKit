@@ -2,7 +2,7 @@
 
 Computational and interactive classical mechanics.
 
-> **Status:** Just started. There is one small module, for the kinetic energy of a system of particles, with its tests. There are no labs yet. The shared repository, UI, documentation and build architecture of PhysicsKits and PhysLib Extensions is being reorganized, so more structure waits until the shared conventions settle.
+> CMKit splits particle kinetic energy and models a nonlinear pendulum. There are no labs yet.
 
 ## Planned scope
 
@@ -10,17 +10,21 @@ Computational and interactive classical mechanics.
 - Oscillations, rigid bodies and constrained motion
 - Lagrangian and Hamiltonian mechanics, nonlinear dynamics and chaos
 
-The proposed first cross-kit pilot is a nonlinear pendulum with analytical and numerical period comparisons.
+See [the nonlinear pendulum](docs/pendulum.md) for the equations, units and a comparison with MathKit.
 
 ## Try it
 
 Node 22 or later, with nothing to install. Run the tests with `npm test`, or from the repository root:
 
 ```js
-import { splitKineticEnergy } from './js/cmkit.js';
+import { splitKineticEnergy, numericalPeriod, smallAnglePeriod } from './js/cmkit.js';
 
 splitKineticEnergy([{ m: 1, v: [3, 0] }, { m: 2, v: [0, 3] }]);
 // { centreOfMass: 7.5, relative: 6 } up to rounding
+
+// A one-metre pendulum released from rest at 90°.
+numericalPeriod(Math.PI / 2, 1, 9.81); // ≈ 2.368 s
+smallAnglePeriod(1, 9.81);             // ≈ 2.006 s
 ```
 
 ## Related projects
