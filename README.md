@@ -12,17 +12,21 @@ particles into the motion of the centre of mass and the motion about it.
 - Oscillations, rigid bodies and constrained motion
 - Lagrangian and Hamiltonian mechanics, nonlinear dynamics and chaos
 
-The proposed first cross-kit pilot is a nonlinear pendulum with analytical and numerical period comparisons.
+See [the nonlinear pendulum](docs/pendulum.md) for the equations, units and a comparison with MathKit.
 
 ## Try it
 
 Node 22 or later, with nothing to install. Run the tests with `npm test`, or from the repository root:
 
 ```js
-import { splitKineticEnergy } from './js/cmkit.js';
+import { splitKineticEnergy, numericalPeriod, smallAnglePeriod } from './js/cmkit.js';
 
 splitKineticEnergy([{ m: 1, v: [3, 0] }, { m: 2, v: [0, 3] }]);
 // { centreOfMass: 7.5, relative: 6 } up to rounding
+
+// A one-metre pendulum released from rest at 90°.
+numericalPeriod(Math.PI / 2, 1, 9.81); // ≈ 2.368 s
+smallAnglePeriod(1, 9.81);             // ≈ 2.006 s
 ```
 
 ## Related projects

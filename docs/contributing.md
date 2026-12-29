@@ -1,7 +1,6 @@
 # Working on CMKit
 
-CMKit is for classical mechanics. Read the [README](../README.md) first. Only a skeleton is here: a small core in
-`js/` and its tests. Build something new only when Tony asks for it.
+CMKit is for classical mechanics. Read the [README](../README.md) first. Build something new only when Tony asks for it.
 
 The shared repository, UI, documentation and build conventions are still being settled. Until they are, add no
 architecture and no dependency pins beyond this skeleton.
