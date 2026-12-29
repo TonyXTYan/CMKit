@@ -1,0 +1,13 @@
+{
+  "name": "@tonyxtyan/cmkit",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./js/cmkit.js",
+    "./particles": "./js/particles.js"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
