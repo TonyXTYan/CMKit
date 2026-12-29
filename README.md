@@ -1,8 +1,10 @@
 # CMKit
 
-Computational and interactive classical mechanics.
+CMKit is for classical mechanics, from Newton’s laws, oscillations and rigid bodies to Lagrangian and
+Hamiltonian mechanics and chaos. It has just started: so far it splits the kinetic energy of a system of
+particles into the motion of the centre of mass and the motion about it.
 
-> CMKit provides classical mechanics calculations for use in future interactive labs.
+> **Status:** Just started. There are no labs yet. Pages for them are ready, but not published: `node tools/site.mjs OUT` builds them, and [docs/contributing.md](docs/contributing.md#adding-a-lab) says how to add the first lab. The shared repository, documentation and build architecture of PhysicsKits and PhysLib Extensions is still being reorganized, so other structure waits until the shared conventions settle.
 
 ## Planned scope
 
