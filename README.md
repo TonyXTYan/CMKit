@@ -1,8 +1,10 @@
 # CMKit
 
-Computational and interactive classical mechanics.
+CMKit is for classical mechanics, from Newton’s laws, oscillations and rigid bodies to Lagrangian and
+Hamiltonian mechanics and chaos. It has just started: so far it splits the kinetic energy of a system of
+particles into the motion of the centre of mass and the motion about it.
 
-> CMKit provides classical mechanics calculations for use in future interactive labs.
+> **Status:** Just started. There are no labs yet. Pages for them are ready, but not published: `node tools/site.mjs OUT` builds them, and [docs/contributing.md](docs/contributing.md#adding-a-lab) says how to add the first lab. The shared repository, documentation and build architecture of PhysicsKits and PhysLib Extensions is still being reorganized, so other structure waits until the shared conventions settle.
 
 ## Planned scope
 
@@ -15,6 +17,10 @@ For general systems, use [N-body dynamics](docs/nbody.md) with
 [built-in or custom force laws](docs/forces.md).
 Use [collisions and boundaries](docs/collisions.md) in JavaScript to find the first
 impact of a disc or sphere, resolve it or follow a ball inside a box.
+Derive motion from a [Lagrangian or Hamiltonian](docs/mechanics.md),
+[constrain bond lengths](docs/constraints.md) or integrate
+[rigid bodies and charged particles](docs/rigid.md).
+For larger particle systems see [Barnes–Hut gravity, neighbour lists and Hermite steps](docs/spatial.md).
 The [bottle flip backend](docs/bottle.md) couples a rotating shell to a free
 water surface and includes a benchmark for 60 Hz simulation.
 The [3D bottle flip backend](docs/bottle3d.md) adds a shaped 500 mL bottle,

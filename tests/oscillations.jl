@@ -12,6 +12,8 @@ using .Oscillations
         @test s.energy1 + s.energy2 + s.coupling_energy ≈ 5 + 1.5*(0.09+0.49) + c/2 atol=1e-12
         @test coupled_motion(system, s.state, -4).state ≈ state atol=1e-12
     end
+    # The squares alone would underflow.
+    @test coupled_motion([1e300,1e300,0], [1e-200,0,0,0], 0).energy1 ≈ 5e-101
     bobs = pendulum_wave(5, 8, 12, π/2, 9.81)
     @test [bob.cycles for bob in bobs] == collect(8:12)
     for bob in bobs

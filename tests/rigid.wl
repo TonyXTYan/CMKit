@@ -1,0 +1,14 @@
+Get["wolfram/Rigid.wl"];
+assert[expr_] := If[!TrueQ[expr], Print["Rigid check failed: ",expr]; Exit[1]];
+zero = {0,0,0}; mom = {2,3,4}; s = {1,2,3,1,0,0,0};
+assert[RigidDerivative[s,mom] == {-3,2,-1/2,0,1/2,1,3/2}];
+assert[RigidDerivative[s,mom,{6,-6,2}][[1;;3]] == zero];
+assert[RigidInvariants[{1,0,0,1,0,0,1},mom]["angularMomentum"] == {0,2,0}];
+r = RigidStep[{0,0,2,1,0,0,0},0.1,mom];
+assert[Norm[Drop[r,3]-{Cos[0.1],0,0,Sin[0.1]}] < 10^-7];
+assert[RigidStep[{0,0,0,0,0,0,0},1,mom] === $Failed];
+p = BorisStep[zero,{1,0,0},2,1,zero,{0,0,1}];
+assert[p["x"] == {1,-1,0} && p["v"] == {0,-1,0}];
+assert[BorisStep[zero,zero,2,1,{0,1,0},zero]["x"] == {0,2,0}];
+assert[BorisStep[zero,zero,1,1,zero,{0}] === $Failed];
+Print["Rigid rotation and Boris checks passed"];

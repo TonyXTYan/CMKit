@@ -1,0 +1,17 @@
+Get["wolfram/Mechanics.wl"];
+assert[expr_] := If[!TrueQ[expr], Print["Check failed: ",expr]; Exit[1]];
+lag = Function[{t,q,v},(1+t) v[[1]]^2/2 - 3 q[[1]]^2/2];
+sys = EulerLagrange[lag,1,{2},{3},{1}];
+assert[sys["mass"] == {{2}} && sys["rhs"] == {-8} && sys["acceleration"] == {-4}];
+ham = Function[{t,q,p},p[[1]]^2/(2(1+t)) + 3 q[[1]]^2/2];
+field = HamiltonianField[ham,1,{2},{6}];
+assert[field["q"] == {3} && field["p"] == {-6}];
+z = LegendreTransform[lag,1,{2},{6},{1}];
+assert[Abs[z["energy"]-15] < 10^-10 && Norm[z["v"]-{3}] < 10^-10];
+osc = Function[{t,q,v}, (v.v-q.q)/2];
+step = VariationalStep[osc,0,{1},{0},1/5,{0}];
+assert[Norm[step["q"]-{99/101}] < 10^-10 && Norm[step["p"]-{-20/101}] < 10^-10];
+flat = Function[{t,q,v},v[[1]]];
+assert[EulerLagrange[flat,0,{0},{1}] === $Failed];
+assert[LegendreTransform[flat,0,{0},{1},{0}] === $Failed];
+Print["Mechanics checks passed"];
