@@ -99,9 +99,9 @@ profile errors are 0.000169 and 0.0000813 respectively. Both are below
 0.00018 and less than a seventh of the corresponding halfway errors.
 The tests also check a curved obstacle across a periodic seam.
 
-Run `node tests/validate-wake.mjs 10 14` for the longer cylinder check.
-Repeat with `node tests/validate-wake.mjs --interpolated 10 14`.
-The cylinder diameter D is 10 or 14 cells, the box is 24D by 10D and
+Run `node tests/validate-wake.mjs 10 14 18` for the longer cylinder check.
+Repeat with `node tests/validate-wake.mjs --interpolated 10 14 18`.
+The cylinder diameter D is 10, 14 or 18 cells, the box is 24D by 10D and
 the centre is 5D from the inlet. The speed U = 0.06 and viscosity UD/100
 give Re = 100. A one-time transverse perturbation breaks symmetry. After
 60D/U ticks measure lift for another 50D/U. Compare upward zero crossings
@@ -111,12 +111,15 @@ with the peak of a Hann-windowed spectrum. Report St = fD/U.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Halfway | 10 | 0.1760 | 0.17588 | 1.539 | 0.145 |
 | Halfway | 14 | 0.1760 | 0.17610 | 1.601 | 0.147 |
+| Halfway | 18 | 0.1775 | 0.17743 | 1.556 | 0.146 |
 | Interpolated | 10 | 0.1765 | 0.17646 | 1.511 | 0.144 |
 | Interpolated | 14 | 0.1775 | 0.17710 | 1.518 | 0.146 |
+| Interpolated | 18 | 0.1785 | 0.17835 | 1.513 | 0.147 |
 
 The check requires agreement within 0.01 and distance below 0.025 from
 the approximate unconfined value 0.167 (Roshko's low-Re relation
 0.212(1 − 21.2/Re)). The frequency resolves alternating vortex shedding.
-Interpolation reduced the difference in mean drag between these two grids
-from 0.062 to 0.007. Periodic neighbours, 10% blockage, wall placement
-and the outlet affect the load. The drag coefficients have not converged.
+Interpolation reduced the spread in mean drag across the three grids from
+0.062 to 0.007. Periodic neighbours, 10% blockage, wall placement and the
+outlet affect the load. The refinement check alone cannot establish the
+drag in an unbounded domain.

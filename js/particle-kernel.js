@@ -288,7 +288,7 @@ export function particleKernel(count, h, { dimensions, method, box, soundSpeed: 
   }
 
   // DFSPH uses two solves on the density Jacobian. Assemble both directions
-  // of each pair for row-wise projected Gauss–Seidel. The pressure multiplier
+  // of each pair for projected successive over-relaxation. The multiplier
   // is non-negative so a free surface can expand without tensile instability.
   const offset = method === 'dfsph' && new Int32Array(count + 1);
   const cursor = method === 'dfsph' && new Int32Array(count);
@@ -365,15 +365,18 @@ export function particleKernel(count, h, { dimensions, method, box, soundSpeed: 
       if (error <= limit || pass === maxIterations) {
         return { passes: pass, residual: error * (dt || 1) / rest };
       }
-      for (let row = 0; row < count; row++) {
-        const i = pass % 2 ? count - 1 - row : row;
+      // Two ordinary sweeps settle isolated contacts and the active set.
+      // Relax subsequent sweeps in a fixed order to speed up propagation
+      // through the liquid. See the tank checks in docs/particle-fluid.md.
+      const omega = pass < 2 ? 1 : 1.6;
+      for (let i = 0; i < count; i++) {
         if (!norm[i]) continue;
         let r = pressure[i] - ux[i]*vx[i] - uy[i]*vy[i] - uz[i]*vz[i];
         for (let k = offset[i]; k < offset[i+1]; k++) {
           const j = adjacent[k];
           r += gx[k]*vx[j] + gy[k]*vy[j] + gz[k]*vz[j];
         }
-        const next = Math.max(0, lambda[i] + r / norm[i]);
+        const next = Math.max(0, lambda[i] + omega * r / norm[i]);
         const change = next - lambda[i];
         if (change === 0) continue;
         lambda[i] = next;

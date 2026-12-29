@@ -42,7 +42,7 @@ clusters can exhaust the pair cache.
 | `boundaries` | [] | Additional signed-distance callbacks |
 | `maxWallSpeed` | 0 | Bound on absolute normal wall speeds, m/s |
 | `maxStep` | automatic | Optional upper bound on internal Δt in s |
-| `maxIterations` | 32 | DFSPH sweep limit per solve |
+| `maxIterations` | 256 | DFSPH sweep limit per solve, with early stopping |
 | `densityTolerance` | 10⁻⁴ | Predicted fractional density error for DFSPH |
 | `divergenceTolerance` | 10⁻³ | DFSPH fractional density rate error in s⁻¹ |
 
@@ -93,8 +93,8 @@ or between walls that close on a trapped particle.
 Supply smooth distances with valid normals near contacts. Resolve thin
 features and changes in motion with small timesteps. The box includes
 a layer of ghost sites in the density sum. Their offsets along a face
-are integer multiples of h. Subtract
-overlapping layers at edges and add the common corner in 3D. Differentiate
+are integer multiples of h. Subtract overlapping layers at edges and
+add the common corner in 3D. Differentiate
 the same sum to obtain pressure reactions. A custom moving boundary has
 contact impulses alone, so density estimates there can be low. Its motion
 is prescribed. Use the bottle solvers when fluid should move a free shell.
@@ -112,9 +112,12 @@ solves. With density sums S, reference S₀ and Jacobian G, constrain
 S + Δt Gv ≤ S₀ before advection. After drift and wall projection, rebuild
 neighbours and constrain Gv ≤ 0 for supported particles (S ≥ 0.98 S₀).
 The same support criterion defines `maxCompressionRate`. Solve for
-non-negative pressure multipliers with alternating projected Gauss–Seidel
-sweeps on GGᵀ, interleaving wall impulses. Limit correction of existing
-overlap by using at least 0.25h/c for that term. Free surfaces may separate.
+non-negative pressure multipliers by projected successive over-relaxation
+on GGᵀ, interleaving wall impulses. For signed violation rᵢ and row
+norm squared Aᵢᵢ, set λᵢ ← max(0, λᵢ + ωrᵢ/Aᵢᵢ). Take two ordinary
+Gauss–Seidel sweeps (ω = 1), then use ω = 1.6 in a fixed order.
+Limit correction of existing overlap by using at least 0.25h/c for
+that term. Free surfaces may separate.
 This controls positive divergence of mass density only. Large expansions
 and density deficits at exposed surfaces remain possible.
 
@@ -132,23 +135,41 @@ and excess compression. There is no air, contact angle or wetting model.
 `tests/particle-fluid.test.mjs` checks free-flight momenta, wall impulse
 balance and velocities in a translating wedge to 10⁻¹¹, a density
 derivative to 2 × 10⁻⁷ s⁻¹, surface force against a numerical energy
-derivative to 5 × 10⁻¹⁰ and shear acceleration
-to 10⁻⁹ in SI units. It checks both converged and iteration-limited cases.
+derivative to 5 × 10⁻¹⁰ and shear acceleration to 10⁻⁹ in SI units.
+It checks both converged and iteration-limited cases.
 
 Run `node tests/validate-sloshing.mjs` to compare a 0.6 m wide tank of depth
 0.2 m with [linear wave theory](fluids.md). The initial velocity is the
 gradient of a first-mode potential with amplitude 0.02 m. Time two
-same-direction crossings of the centre of mass. For sound speed 18 m/s
-and artificial viscosity 0.02 the reference period is 0.9922 s.
+same-direction crossings of the centre of mass. Linear theory predicts
+a period of 0.9922 s. The particle simulations use a numerical sound
+speed of 18 m/s and artificial viscosity 0.02.
 
 | Particles | SPH period (s) | PBF period (s) | DFSPH period (s) |
 | ---: | ---: | ---: | ---: |
-| 108 | 0.8537 | 0.8895 | 0.8743 |
-| 192 | 0.9118 | 0.9128 | 0.9073 |
-| 432 | 0.9226 | 0.9544 | 0.9362 |
+| 108 | 0.8537 | 0.8895 | 0.8687 |
+| 192 | 0.9118 | 0.9128 | 0.9090 |
+| 432 | 0.9226 | 0.9544 | 0.9410 |
+| 768 | 0.9196 | 0.9510 | 0.9463 |
+| 1,200 | 0.9315 | 0.9632 | 0.9382 |
 
-At 432 particles the peak sampled compressions were 1.45%, 2.89% and
-0.23% respectively. The check allows 20% period error and 10% peak
-compression at these coarse resolutions. Numerical damping and the
-finite-amplitude initial condition affect these results. This benchmark
-does not validate bottle landing probabilities.
+The first three rows run by default. Use `node tests/validate-sloshing.mjs 48 60`
+for the finer grids. At 432 particles the peak sampled compressions were
+1.45%, 2.89% and 0.079% respectively. The check allows 20% period error
+and 10% peak compression at these coarse resolutions. Numerical damping
+and the finite-amplitude initial condition affect the results. The period
+errors need not decrease monotonically with spacing.
+
+The DFSPH solves reached both tolerances in all 120 sampled frames at each
+size. At 432 particles the default took 69,681 sweeps over all substeps.
+In a comparison with the same initial conditions, using ω = 1.5, 1.55
+and 1.6 after the first two sweeps with a 96-sweep cap took 78,749, 73,762
+and 69,681 sweeps respectively. The last two reached tolerance throughout.
+The chosen 1.6 is an empirical setting for this tank.
+
+Run `node tests/validate-sloshing.mjs --iterations 32 36` to see the cost
+of a tighter iteration budget. All 120 frames had at least one limited
+solve and the largest rate residual was 0.0201 s⁻¹. Raising the cap to
+256 brought this below 0.001 s⁻¹. The resulting period was still 5.2%
+short of linear theory. This benchmark does not validate bottle landing
+probabilities.

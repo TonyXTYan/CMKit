@@ -181,7 +181,7 @@ function makeWalls(d, h, bounds, boundaries, maxWallSpeed) {
 export function createParticleFluid({ positions, velocities, spacing: h, method = 'dfsph',
   density = 1000, gravity = 9.81, soundSpeed = 6, artificialViscosity = 0.05,
   kinematicViscosity = 0, surfaceTension = 0, maxStep, bounds, boundaries = [], maxWallSpeed = 0,
-  maxIterations = 32, densityTolerance = 1e-4, divergenceTolerance = 1e-3 }) {
+  maxIterations = 256, densityTolerance = 1e-4, divergenceTolerance = 1e-3 }) {
   const n = positions?.length, d = positions?.[0]?.length;
   if (!Array.isArray(positions) || !n || n > 65535 || (d !== 2 && d !== 3) ||
       (velocities !== undefined && (!Array.isArray(velocities) || velocities.length !== n)) ||

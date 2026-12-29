@@ -71,6 +71,19 @@ test('DFSPH reduces compression and reports when its iteration cap is binding', 
   assert.ok(many.densityResidual < 1e-8 && many.divergenceResidual < 1e-6);
 });
 
+test('the default DFSPH solve reaches both tolerances on releasing a water column', () => {
+  const positions = Array.from({ length: 200 }, (_,i) =>
+    [(i%20+0.5)*spacing, (Math.floor(i/20)+0.5)*spacing]);
+  const sim = createParticleFluid({ positions, spacing, bounds: [[0,0],[0.4,0.3]] });
+  sim.step(1/60);
+  const s = sim.snapshot();
+  assert.equal(s.converged,true);
+  assert.ok(s.densityResidual <= 1e-4 && s.divergenceResidual <= 1e-3);
+  assert.ok(s.maxCompression < 0.0002 && s.maxCompressionRate <= 1e-3);
+  near(s.momentum[0]+s.wallImpulse[0],0);
+  near(s.momentum[1]+s.wallImpulse[1],-9.81*s.time*s.mass);
+});
+
 test('Wendland derivative matches density change near the corner of a tank', () => {
   const positions = lattice(4,3,spacing).map(x => x.map(q => q+0.003));
   const velocities = positions.map((_,i) => [Math.cos(i), Math.sin(i), Math.sin(3*i)]);
