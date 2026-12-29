@@ -1,0 +1,21 @@
+Get["wolfram/Brachistochrone.wl"];
+assert[expr_] := If[!TrueQ[expr], Print["Failed: ", expr]; Exit[1]];
+near[x_,y_] := Abs[x - N[y]] <= 10^-12 Abs[N[y]];
+
+r = BrachistochroneRace[Pi,2,1,Pi/2];
+assert[near[r["cycloidTime"],Pi] && near[r["straightTime"],Sqrt[Pi^2+4]]];
+assert[near[r["cycloid"][[1]],Pi/2-1] && near[r["cycloid"][[2]],1]];
+assert[near[r["straight"][[1]],Pi^3/(4 (Pi^2+4))]];
+d = BrachistochroneRace[3 Pi/2+1,1,1,Pi];
+assert[near[d["cycloidTime"],3 Pi/2] && near[d["cycloid"][[2]],2]];
+v = BrachistochroneRace[0,4,2,1];
+assert[v["straight"] == v["cycloid"] && v["straight"] == {0,1}];
+s = BrachistochroneRace[10^-12,1,2,1/2];
+assert[near[s["cycloid"][[1]],10^-12/8] && near[s["cycloid"][[2]],1/4]];
+h = BrachistochroneRace[1,10^-20,1,0];
+assert[near[h["cycloidTime"],Sqrt[2 Pi] - Sqrt[2] 10^-10]];
+assert[BrachistochroneRace[1,2,1,10]["cycloid"] == {1,2}];
+assert[BrachistochroneRace[1,0,1,1] === $Failed];
+assert[BrachistochroneRace[1,2,0,1] === $Failed];
+assert[BrachistochroneRace[1,2,1,-1] === $Failed];
+Print["Cycloid and straight-track checks passed"];

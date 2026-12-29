@@ -16,6 +16,9 @@ See [the nonlinear pendulum](docs/pendulum.md) for the equations, units and a co
 
 Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
 Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation.
+Race a [cycloid against a straight ramp](docs/brachistochrone.md), find the
+[normal modes of a vibrating chain](docs/chain.md) or compare
+[billiard trajectories with and without an obstacle](docs/billiards.md).
 The guides include JavaScript, Python, Rust, Julia and Wolfram Language examples or entry points,
 with symbolic checks in SymPy and algorithm proofs in Lean.
 
