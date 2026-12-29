@@ -30,10 +30,22 @@ test('the two parts add up, and a change of frame leaves the relative part alone
   near(splitKineticEnergy(boosted).relative, splitKineticEnergy(system).relative, 1e-11);
 });
 
+test('extreme masses and speeds give the right finite answer', () => {
+  near(kineticEnergy([{ m: 1e-300, v: [1e200] }]) / 5e99, 1);
+  near(centreOfMassVelocity([{ m: 1e308, v: [1] }, { m: 1e308, v: [1] }])[0], 1);
+});
+
+test('a result too large for a double is refused', () => {
+  assert.throws(() => totalMass([{ m: 1e308, v: [1] }, { m: 1e308, v: [1] }]), RangeError);
+  assert.throws(() => kineticEnergy([{ m: 1, v: [1e200] }]), RangeError);
+  assert.throws(() => splitKineticEnergy([{ m: 1, v: [1e200] }]), RangeError);
+});
+
 test('unusable input is refused', () => {
   assert.throws(() => kineticEnergy([]), RangeError);
   assert.throws(() => kineticEnergy([{ m: 0, v: [1] }]), RangeError);
   assert.throws(() => kineticEnergy([{ m: 1, v: [1] }, { m: 1, v: [1, 2] }]), RangeError);
+  assert.throws(() => centreOfMassVelocity([{ m: 1, v: [1, , 3] }]), RangeError);
   for (const x of [NaN, Infinity, undefined]) {
     assert.throws(() => splitKineticEnergy([{ m: 1, v: [x] }]), RangeError);
   }

@@ -31,5 +31,5 @@ splitKineticEnergy([{ m: 1, v: [3, 0] }, { m: 2, v: [0, 3] }]);
 - [physlib_ClassicalMechanics](https://github.com/TonyXTYan/physlib_ClassicalMechanics), the companion Lean library
 - [MathKit](https://github.com/TonyXTYan/MathKit), for mathematics
 
-Notes for contributors: [AGENTS.md](AGENTS.md). Still to be decided:
+Notes for contributors: [docs/contributing.md](docs/contributing.md). Still to be decided:
 [open questions](.ai/memory/project_open-questions.md). Released under the [MIT licence](LICENSE).
