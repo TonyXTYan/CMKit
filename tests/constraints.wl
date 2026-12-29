@@ -1,0 +1,13 @@
+Get["wolfram/Constraints.wl"];
+assert[expr_] := If[!TrueQ[expr], Print["Check failed: ",expr]; Exit[1]];
+q = {{-1/2,0},{1/2,0}}; v = {{0,-1/2},{0,1/2}}; m = {1,1}; bonds = {{1,2,1}};
+zero = Function[x,0 x];
+z = Rattle[m,q,v,1/5,zero,bonds];
+assert[Norm[z["q"][[2]]-{Sqrt[0.96]/2,0.1}] < 10^-11];
+assert[Norm[z["v"][[2]]-{-0.1,Sqrt[0.96]/2}] < 10^-11];
+a = Shake[{1,2},{{0},{1}},{{0},{1.3}},bonds];
+assert[Norm[Flatten[a]-{0.2,1.2}] < 10^-11];
+assert[Rattle[m,q,q,1/5,zero,bonds] === $Failed];
+assert[Shake[m,q,-q,bonds] === $Failed];
+assert[Shake[m,q,q,{{1,2,1},{2,1,1}}] === $Failed];
+Print["Constraints checks passed"];
