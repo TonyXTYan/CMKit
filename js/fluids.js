@@ -119,3 +119,4 @@ export { createParticleFluid } from './particle-fluid.js';
 export { createHybridFluid2D } from './hybrid-fluid.js';
 export { createLatticeBoltzmann2D } from './lattice-boltzmann.js';
 export { createShallowWater } from './shallow-water.js';
+export { createEulerFlow, gasRiemann } from './euler-flow.js';
