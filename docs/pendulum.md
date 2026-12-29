@@ -63,6 +63,52 @@ import { ellipticKFromComplement } from '../MathKit/js/special-functions/index.j
 analyticalPeriod(Math.PI / 2, 1, 9.81, ellipticKFromComplement); // ≈ 2.367842 s
 ```
 
+## Other languages
+
+In Python, Julia, Rust and the Wolfram Language, the state is a pair
+`[angle, angular velocity]` in rad and rad/s. The RK4 step returns a new pair.
+The table uses x for this state, h for the step in seconds, n for steps per
+small-angle period and K′ for the function that takes the complementary modulus.
+
+| Python, Julia and Rust | Wolfram Language |
+| --- | --- |
+| `pendulum_acceleration(angle, L, g)` | `PendulumAcceleration[angle, L, g]` |
+| `specific_energy(x, L, g)` | `SpecificEnergy[x, L, g]` |
+| `pendulum_step(x, h, L, g)` | `PendulumStep[x, h, L, g]` |
+| `small_angle_period(L, g)` | `SmallAnglePeriod[L, g]` |
+| `numerical_period(A, L, g, n)` | `NumericalPeriod[A, L, g, n]` |
+| `analytical_period(A, L, g, K′)` | `AnalyticalPeriod[A, L, g, K′]` |
+
+From the CMKit root, import `python.pendulum`, include `julia/pendulum.jl`
+and use `using .Pendulum`, or load `Get["wolfram/Pendulum.wl"]`. Use a list
+in Python, a vector in Julia and a list such as `{0., 4.}` in the Wolfram
+Language. The default n is 1024. In Rust, include `rust/pendulum.rs` as a
+module and supply n explicitly as a `usize`. Rust takes `[f64; 2]` and returns
+`Result<_, &'static str>`, including for the injected K′ function. Wolfram
+functions return `$Failed` for invalid inputs. Python and Julia raise exceptions.
+
+The analytical calculation accepts MathKit's `elliptic_k_from_complement` in
+Python, Julia and Rust, or `KFromComplement` in the Wolfram Language. With
+adjacent checkouts, run the following with `PYTHONPATH=../MathKit/python python3`.
+
+```python
+from math import pi
+from python.pendulum import analytical_period, numerical_period
+from elliptic import elliptic_k_from_complement
+
+exact = analytical_period(pi/2, 1, 9.81, elliptic_k_from_complement)
+integrated = numerical_period(pi/2, 1, 9.81)
+print(exact, integrated)
+```
+
+[SymPy](../symbolic/pendulum.py) gives symbolic expressions for acceleration,
+specific energy and the small-angle and analytical periods. Its default
+`elliptic_k` uses the parameter m = sin²(A/2). The fourth argument of
+`analytical_period` optionally accepts MathKit's symbolic complementary function.
+Use exact inputs for algebra and enough precision near the upright to resolve
+1 − m. The script checks the energy balance, the coefficient 1/16 in the
+period expansion and the displacement equation used in numerical integration.
+
 ## Reproduce the comparison
 
 Run `npm test` for the standalone tests. For the joint check, pass the path to a
@@ -77,5 +123,32 @@ quadrature. It requires relative errors below 2 × 10⁻¹⁴ for the analytical
 values and below 10⁻¹⁰ for the default numerical period against the analytical formula. It also
 checks that halving the step at 179° reduces the error by about a factor of 16. These tolerances
 apply to the sampled cases.
+
+Run the other suites independently from the CMKit root.
+
+```sh
+python3 -m unittest discover -s tests -p 'test_pendulum.py'
+rustc --test rust/pendulum.rs -o /tmp/cmkit-pendulum-tests && /tmp/cmkit-pendulum-tests
+julia tests/pendulum.jl
+python3 symbolic/pendulum.py
+lean lean/Pendulum.lean
+wolframscript -file tests/pendulum.wl
+```
+
+The first three compare the numerical period with the same quadratures to within
+2 × 10⁻¹¹ relative error, including the closest double below π. They also check
+the separatrix solution θ(t) = 2 atan(sinh(2t)) for g/L = 4 s⁻². The Wolfram
+suite uses coarse grids so it also runs with `mathics -q -f tests/pendulum.wl`.
+It allows 10⁻⁵ relative error at 90° with n = 32 and 2 × 10⁻⁴ near the upright
+with n = 16.
+
+[Lean](../lean/Pendulum.lean) shows that an RK4 step preserves equilibrium and
+commutes with the change from angle to displacement from release, given the
+corresponding relation between the accelerations. Once the two trial endpoints
+straddle the crossing predicate, bisection retains their opposite outcomes.
+After n refinements the width is 2⁻ⁿ of the step. For a step of duration h
+the interval between the two full-period estimates is therefore 4h/2ⁿ.
+This exact identity concerns the discrete crossing search. It leaves the
+integration error and floating-point rounding separate.
 
 For a row of pendulums with a common return time, see [experiments with synchronisation](oscillations.md).

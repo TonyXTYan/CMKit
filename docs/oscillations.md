@@ -48,3 +48,64 @@ target period to the computed one-metre period gives the required length in metr
 The function returns up to 10,000 records of `{ cycles, period, length }`. Retune the
 lengths after changing amplitude. Try keeping the old lengths to measure the timing error.
 Use a time step short compared with the shortest swing and check it by halving the step.
+
+## Other backends
+
+Use the same SI units and initial conditions as above. In these implementations
+`system` is (mass, spring, coupling) and `state` is (x₁, x₂, v₁, v₂).
+
+| Language | Load from the CMKit root | Functions |
+| --- | --- | --- |
+| Python | `from python.oscillations import coupled_motion, pendulum_wave` | `coupled_motion(system, state, t)`, `pendulum_wave(count, first_cycles, duration, amplitude, gravity)` |
+| Julia | `include("julia/oscillations.jl")` then `using .Oscillations` | Same names and order as Python |
+| Rust | Include `rust/oscillations.rs` as a module | Same functions, fixed arrays for system and state, `usize` count and `u64` first cycle count |
+| Wolfram Language | `Get["wolfram/Oscillations.wl"]` | `CoupledMotion[system,state,t]`, `PendulumWave[count,first,duration,amplitude,gravity,steps]` |
+| SymPy | `from symbolic.oscillations import coupled_motion, pendulum_wave` | Same names and order as Python, with exact expressions for the normal modes and elliptic period |
+
+The motion result contains `state`, `energy1`, `energy2` and `coupling_energy`
+(`couplingEnergy` in Wolfram Language). Each bob has `cycles`, `period` and `length`.
+Use positive m and k, non-negative c, positive duration and gravity, and a nonzero
+amplitude with magnitude below π. Cycle counts must be positive integers below 2⁵³.
+Rust returns `Result`, Wolfram Language returns `$Failed` for invalid inputs, and
+the other numerical ports raise exceptions.
+
+The numerical wave calculation uses 1,024 steps per small-angle period for the
+one-metre reference. Wolfram Language allows an optional final step count.
+For example, in Python the following gives lengths for 8, 9 and 10 cycles.
+
+```python
+from math import pi
+from python.oscillations import pendulum_wave
+
+bobs = pendulum_wave(3, 8, 12, pi/2, 9.81)
+print([bob.length for bob in bobs])
+```
+
+## Checks and proofs
+
+Run each check independently from the repository root.
+
+```sh
+node --test tests/oscillations.test.mjs
+python3 -m unittest discover -s tests -p 'test_oscillations.py'
+rustc --test rust/oscillations.rs -o /tmp/cmkit-waves && /tmp/cmkit-waves
+julia tests/oscillations.jl
+wolframscript -file tests/oscillations.wl
+python3 symbolic/oscillations.py
+lean lean/Oscillations.lean
+```
+
+For a horizontal release, the energy integral gives T/√(L/g) ≈ 7.416298709205488
+by the [independent quadrature](../tests/compare-periods.mjs). Python, Julia and
+Rust check the tuned periods against this value to within 10⁻¹⁰ s. The Wolfram
+test uses 32 steps and allows 10⁻⁴ s. The JavaScript test follows the full
+trajectories. SymPy differentiates the normal modes to check both equations of
+motion and substitutes the tuned lengths into the analytical period.
+
+[Lean](../lean/Oscillations.lean) verifies reconstruction, reversal of each
+mode and conservation of total energy given the two frequency equations
+and unit sine–cosine pairs. It proves the exchange of displacements when
+only the difference mode changes sign. For wave tuning it verifies the
+squared length–period relation, the common return time and the half-cycle
+offset of consecutive bobs halfway through the run. These identities assume
+exact arithmetic and give no bound on the numerical one-metre period.
