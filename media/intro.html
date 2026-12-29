@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- CMKit's temporary film: five double pendulums let go together, 0.02 degrees apart. Equations of motion for two equal point masses on light rods of equal length,
+     stepped with Runge–Kutta at 1/3000 s. ?t= draws one moment, and the page by itself runs. -->
+<html lang="en-GB"><meta charset="utf-8"><title>Five double pendulums</title>
+<style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:56.25vw}</style>
+<canvas width="1920" height="1080"></canvas>
+<script>
+const G = 9.81, L = 1, STEP = 1 / 3000, N = 5, END = 14, FPS = 30, KEEP = 45;
+const rate = ([a, b, u, v]) => { // angles from straight down, and how fast they change
+  const d = a - b, s = Math.sin(d), c = Math.cos(d), D = 2 - c * c;
+  return [u, v,
+    (-s * (c * u * u + v * v) - (G / L) * (2 * Math.sin(a) - c * Math.sin(b))) / D,
+    (s * (2 * u * u + c * v * v) + 2 * (G / L) * (c * Math.sin(a) - Math.sin(b))) / D];
+};
+const energy = ([a, b, u, v]) => u * u + v * v / 2 + u * v * Math.cos(a - b) - (G / L) * (2 * Math.cos(a) + Math.cos(b));
+const add = (y, k, h) => y.map((it, i) => it + h * k[i]);
+const step = (y) => { const k1 = rate(y), k2 = rate(add(y, k1, STEP / 2)), k3 = rate(add(y, k2, STEP / 2)), k4 = rate(add(y, k3, STEP));
+  return y.map((it, i) => it + (STEP / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])); };
+const runs = Array.from({ length: N }, (_, i) => { let y = [2.05 + (i - 2) * 0.02 * Math.PI / 180, 2.35, 0, 0]; const e = energy(y); const its = [y]; let off = 0;
+  for (let n = 1; n <= END * FPS; n++) { for (let k = 0; k < 3000 / FPS; k++) y = step(y); its.push(y); off = Math.max(off, Math.abs(energy(y) - e)); } return { its, off }; });
+window.drift = Math.max(...runs.map((it) => it.off)); window.apart = runs.map((it) => it.its.at(-1).slice(0, 2)); window.when = runs[0].its.findIndex((y, i) => Math.abs(y[1] - runs[4].its[i][1]) > 0.5) / FPS;
+const c = document.querySelector("canvas").getContext("2d");
+const COLOURS = ["#5fd0be", "#a9cf6e", "#d8e6a0", "#f0b85a", "#ff9b80"];
+const [X, Y, S] = [960, 470, 262];
+const at = ([a, b]) => [[X + S * Math.sin(a), Y + S * Math.cos(a)], [X + S * (Math.sin(a) + Math.sin(b)), Y + S * (Math.cos(a) + Math.cos(b))]];
+window.draw = (n) => {
+  c.fillStyle = "#000"; c.fillRect(0, 0, 1920, 1080); c.lineCap = "round"; c.lineJoin = "round";
+  runs.forEach(({ its }, i) => { for (let k = Math.max(1, n - KEEP); k <= n; k++) { const [p, q] = [at(its[k - 1])[1], at(its[k])[1]]; const f = 1 - (n - k) / KEEP;
+    c.globalAlpha = 0.75 * f * f; c.strokeStyle = COLOURS[i]; c.lineWidth = 2 + 5 * f; c.beginPath(); c.moveTo(...p); c.lineTo(...q); c.stroke(); } });
+  runs.forEach(({ its }, i) => { const [p, q] = at(its[n]); c.globalAlpha = 0.85; c.strokeStyle = "#e9e7f2"; c.lineWidth = 4; c.beginPath(); c.moveTo(X, Y); c.lineTo(...p); c.lineTo(...q); c.stroke();
+    c.globalAlpha = 1; c.fillStyle = COLOURS[i]; for (const [x, y] of [p, q]) { c.beginPath(); c.arc(x, y, 17, 0, 7); c.fill(); } });
+  c.fillStyle = "#e9e7f2"; c.beginPath(); c.arc(X, Y, 8, 0, 7); c.fill();
+};
+const t = new URLSearchParams(location.search).get("t");
+if (t !== null) draw(Math.min(END * FPS, Math.round(t * FPS)));
+else { const start = performance.now(); const run = (now) => { draw(Math.floor(((now - start) / 1000) * FPS) % (END * FPS + 1)); requestAnimationFrame(run); }; requestAnimationFrame(run); }
+</script></html>
