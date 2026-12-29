@@ -1,10 +1,13 @@
 # CMKit
 
-CMKit is for classical mechanics, from Newton’s laws, oscillations and rigid bodies to Lagrangian and
-Hamiltonian mechanics and chaos. It has just started: so far it splits the kinetic energy of a system of
-particles into the motion of the centre of mass and the motion about it.
+CMKit models motion under forces, from pendulums and orbits to collisions and rigid bodies. Its first
+lab explores how much control it takes to catch an unstable oscillator.
 
-> **Status:** Just started. There are no labs yet. Pages for them are ready, but not published: `node tools/site.mjs OUT` builds them, and [docs/contributing.md](docs/contributing.md#adding-a-lab) says how to add the first lab. The shared repository, documentation and build architecture of PhysicsKits and PhysLib Extensions is still being reorganized, so other structure waits until the shared conventions settle.
+## First lab
+
+[Catching an inverted oscillator](docs/inverted-oscillator.md) explores the inverted oscillator.
+Build the unpublished pages with `node tools/site.mjs OUT` and serve `OUT/` over HTTP.
+Open `lab/inverted-oscillator/` to start. The [contributor guide](docs/contributing.md#adding-a-lab) explains how to add a lab.
 
 ## Planned scope
 
