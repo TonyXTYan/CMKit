@@ -8,6 +8,7 @@ Index of active memory files. One line per file.
 
 ## Results (`results/`)
 
+- [Three-dimensional bottle flips](results/2026-12-29-bottle-3d.md) compares fluid solvers in Node and Chromium (29 Dec 2026, settled).
 - [Bottle flip](results/2026-12-29-bottle-flip.md) records the backend scope and performance target (29 Dec 2026, settled).
 - [Collisions and boundaries](results/2026-12-29-collisions.md) covers contact, impact and box boundaries (29 Dec 2026, settled).
 - [Many-body dynamics](results/2026-12-29-many-body.md) covers general forces, pair interactions and conservation diagnostics (29 Dec 2026, settled).

@@ -10,3 +10,4 @@ export * from './forces.js';
 export * from './nbody.js';
 export * from './collisions.js';
 export * from './bottle.js';
+export * from './bottle3d.js';
