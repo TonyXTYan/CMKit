@@ -113,3 +113,5 @@ export function sloshingMode({ width, depth, mode = 1, gravity = 9.81, surfaceTe
   const omega = positive(Math.sqrt(k * restoring * Math.tanh(k * positive(depth))));
   return { waveNumber: k, omega, period: positive(2 * Math.PI / omega) };
 }
+
+export { createFlow2D } from './flow2d.js';
