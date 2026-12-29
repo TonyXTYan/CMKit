@@ -21,14 +21,27 @@ architecture and no dependency pins beyond this skeleton.
   floating-point error.
 - General mathematics belongs in [MathKit](https://github.com/TonyXTYan/MathKit).
 
+## Adding a lab
+
+1. Make `labs/<name>/` with `lab.json`, `lab.html`, `lab.js` and `picture.svg` or `picture.webp`. The top of
+   [`tools/pages/site.mjs`](../tools/pages/site.mjs) says what goes in each.
+2. Add its title, area, level, tags and related labs under `CMKit` in `labs.json` on `labs-shared`, and take that commit.
+   Its `area` is one of those that
+  `labs.json` has for CMKit.
+   With the first lab, take `soon` for CMKit out of `kits.json` and say there what the kit can do now.
+3. Run `npm test`. It fails for a lab without an entry, an entry without a lab, or a missing file.
+
+The front page, the page around the lab, its links to the documentation and to Lean, and the related labs are built
+from these.
+
 ## Changes and records
 
 - `main` is Tony's. Work on a branch such as `claude/<topic>-<yyyy-mm-dd>` or `codex/<topic>` and open a pull
   request. He says when it is merged. Keep changes focused and ask before hard-to-reverse choices.
 - Write in British English. Lasting documentation goes in the README or `docs/`. Call an interactive page a lab.
-- Pages: there is no site yet. The interface that the kits share is kept in
-  [TonyXTYan.github.io](https://github.com/TonyXTYan/TonyXTYan.github.io) and is being reworked. Take it from
-  there once Tony asks for a site, and don't copy the pages of a sibling kit.
+- Pages: the site isn't published yet. Its look is shared by all the kits and kept on the branch `labs-shared` of
+  [TonyXTYan.github.io](https://github.com/TonyXTYan/TonyXTYan.github.io). `tools/pages/` is a copy of it at one commit.
+  Change it there, then run `node tools/pages/take.mjs CHECKOUT COMMIT`. Don't copy the pages of a sibling kit.
 - Pictures, video and other large files go on a detached `assets-only` branch that is never merged into `main`.
 - Start with the index, `.ai/memory/MEMORY.md`, and open only what the task needs. Open questions stay in
   `.ai/memory/project_<topic>.md`. When Tony asks for or accepts a decision, record it with its reason in
