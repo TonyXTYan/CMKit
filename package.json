@@ -7,13 +7,17 @@
     "./billiards": "./js/billiards.js",
     "./brachistochrone": "./js/brachistochrone.js",
     "./chain": "./js/chain.js",
+    "./constraints": "./js/constraints.js",
     "./double-pendulum": "./js/double-pendulum.js",
     "./forces": "./js/forces.js",
+    "./mechanics": "./js/mechanics.js",
     "./nbody": "./js/nbody.js",
     "./orbit": "./js/orbit.js",
     "./oscillations": "./js/oscillations.js",
     ".": "./js/cmkit.js",
     "./particles": "./js/particles.js",
+    "./rigid": "./js/rigid.js",
+    "./spatial": "./js/spatial.js",
     "./pendulum": "./js/pendulum.js"
   },
   "scripts": {
