@@ -1,0 +1,18 @@
+Get["wolfram/Forces.wl"];
+assert[expr_] := If[!TrueQ[expr], Print["Force check failed ",expr]; Exit[1]];
+g = Gravity[{3,4},2,3,5];
+assert[g["force"] == {18,24}/25 && g["energy"] == -6];
+assert[Coulomb[{3,4},2,3,5]["force"] == -g["force"]];
+assert[Gravity[{0},2,3,5,2]["energy"] == -15];
+s = SpringForce[{3,4},2,3,1];
+assert[s["force"] == {36,48}/5 && s["energy"] == 8];
+assert[LennardJones[{2},3,2]["force"] == {-36}];
+assert[MorseForce[{2},3,4,2]["energy"] == -3];
+assert[UniformForce[2,{-3,1}] == {-6,2}];
+assert[DragForce[{3,4},2,1] == {-21,-28}];
+assert[LorentzForce[{1,0,0},-2,{1,0,0},{0,0,3}] == {-2,6,0}];
+assert[Gravity[{0},1,1,1] === $Failed];
+assert[SpringForce[{0},1,1] === $Failed];
+assert[Coulomb[{1},1,Infinity,2] === $Failed];
+assert[LorentzForce[{1},1,{0},{0}] === $Failed];
+Print["Pair potentials and external force checks passed"];
