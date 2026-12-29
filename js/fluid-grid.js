@@ -2,8 +2,8 @@
 // x fastest. On periodic seams the final face is a copy of face zero.
 import { finite, positive, integer } from './fluid-values.js';
 
-export function grid2D({ nx, ny, width = 1, height = 1, periodic = [false, false] }) {
-  const n = integer(nx, 3) * integer(ny, 3);
+export function grid2D({ nx, ny, width = 1, height = 1, periodic = [false, false] }, minRows = 3) {
+  const n = integer(nx, 3) * integer(ny, minRows);
   if (n > 2 ** 22 || !Array.isArray(periodic) || periodic.length !== 2 ||
       typeof periodic[0] !== 'boolean' || typeof periodic[1] !== 'boolean') {
     throw new RangeError('Invalid grid size or periodicity');

@@ -117,3 +117,5 @@ export function sloshingMode({ width, depth, mode = 1, gravity = 9.81, surfaceTe
 export { createFlow2D } from './flow2d.js';
 export { createParticleFluid } from './particle-fluid.js';
 export { createHybridFluid2D } from './hybrid-fluid.js';
+export { createLatticeBoltzmann2D } from './lattice-boltzmann.js';
+export { createShallowWater } from './shallow-water.js';

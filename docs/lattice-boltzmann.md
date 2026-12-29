@@ -1,0 +1,87 @@
+# Lattice Boltzmann flow
+
+Use `createLatticeBoltzmann2D` for isothermal, low-Mach flow past fixed
+obstacles or through a channel. Quantities here are in **lattice units**
+with spacing and timestep one. For a physical cell size Δx and tick Δt,
+multiply physical speeds by Δt/Δx, accelerations by Δt²/Δx and kinematic
+viscosity by Δt/Δx². This leaves the Reynolds number unchanged.
+
+```js
+import { createLatticeBoltzmann2D } from '@tonyxtyan/cmkit/fluids';
+
+const channel = createLatticeBoltzmann2D({
+  nx: 8, ny: 12, acceleration: [0.0001,0], relaxationTime: 0.8,
+});
+channel.step(5000);
+const { u, maxMach } = channel.snapshot();
+console.log(u[8*5], maxMach);
+```
+
+## API
+
+Give integer `nx, ny` of at least 3. The remaining options are as follows.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `density` | 1 | Uniform initial density |
+| `velocity(x,y)` | [0,0] or inlet velocity | Two components at cell centres (i+½, j+½) |
+| `solid(x,y)` | false | Boolean obstacle mask |
+| `periodic` | [true,false] | Wrap x and y independently, otherwise apply halfway bounce-back |
+| `inletSpeed` | omitted | Positive x inlet, requiring [false,true], no forcing and two unobstructed columns at each end |
+| `acceleration` | [0,0] | Uniform body acceleration |
+| `relaxationTime` | 0.8 | τ > ½, giving kinematic viscosity (τ − ½)/3 |
+| `collision` | 'trt' | Two relaxation times or 'bgk' for one |
+
+`step(ticks = 1)` advances an integer number of ticks. It returns the
+current `time` and `obstacleForce`, the summed force on the masked solids
+during the last tick, excluding exterior walls. `snapshot()` also gives
+`nx, ny`, copies of `density, pressure, u, v, solid` indexed by i + nx j,
+total `mass, momentum`, `kinematicViscosity` and `maxMach`. Masked sites
+have zero entries. The origin is at the lower left, y upwards.
+
+## Numerical choices
+
+Nine populations stream along the rest, axial and diagonal directions.
+Their weights are 4/9, 1/9 and 1/36 respectively. Density is their sum,
+pressure is ρ/3 and velocity is population momentum divided by ρ plus half
+the applied acceleration. The equilibrium in direction e is
+wρ[1 + 3s + 4.5s² − 1.5|u|²], s = e·u. The Guo forcing term before
+relaxation weighting is wρ[(3+9s)e − 3u]·a.
+
+Relax symmetric and antisymmetric parts of opposite populations with
+times τ and τ₋. In BGK they coincide. In TRT choose
+(τ − ½)(τ₋ − ½) = 3/16 for halfway walls. Weight each force component
+by 1 − 1/(2τᵢ). A population hitting a solid link reverses and transfers
+twice its momentum. Optional open ends use a Zou–He uniform inlet and
+copy incoming populations from the adjacent column at the outlet. This
+approximate outlet can reflect disturbances and open systems exchange mass.
+
+Keep local Mach numbers small (sound speed 1/√3) and check sensitivity
+to lattice spacing, domain size and τ. The guard rejecting speeds of 0.3
+or above on collision is a failure check, not an accuracy criterion.
+Near τ = ½, or for poorly resolved obstacles, instability and significant
+boundary errors are possible. A failed call may have completed earlier ticks.
+
+## Channel and wake checks
+
+`tests/lattice-boltzmann.test.mjs` compares the TRT channel above with
+Poiseuille flow to 10⁻¹⁰ lattice speed, checks momentum exchange to
+10⁻¹¹, and compares both collision rules against Taylor–Green decay.
+
+Run `node tests/validate-wake.mjs 10 14` for the longer cylinder check.
+The cylinder diameter D is 10 or 14 cells, the box is 24D by 10D and
+the centre is 5D from the inlet. The speed U = 0.06 and viscosity UD/100
+give Re = 100. A one-time transverse perturbation breaks symmetry. After
+60D/U ticks measure lift for another 50D/U. Compare upward zero crossings
+with the peak of a Hann-windowed spectrum. Report St = fD/U.
+
+| D | Spectral St | Crossing St | Mean drag coefficient | Final peak Mach |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 0.1760 | 0.17588 | 1.539 | 0.145 |
+| 14 | 0.1760 | 0.17610 | 1.601 | 0.147 |
+
+The check requires agreement within 0.01 and distance below 0.025 from
+the approximate unconfined value 0.167 (Roshko's low-Re relation
+0.212(1 − 21.2/Re)). The frequency resolves alternating vortex shedding.
+Periodic neighbours, 10% blockage, stair-stepped boundaries and the
+outlet affect the load. The drag coefficients have not converged.
