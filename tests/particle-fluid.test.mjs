@@ -106,6 +106,50 @@ test('a spherical obstacle deflects a three-dimensional stream along its normal'
   near(s.velocities[0][1], 0);
 });
 
+test('simultaneous contacts in a moving wedge are independent of wall order', () => {
+  const r = spacing/2, c = Math.sqrt(3)/2, dt = 0.0001;
+  const velocity = [0.1,0,0];
+  // The normals enclose 120 degrees. In the moving frame both contacts
+  // are active, so only the velocity along their common edge can remain.
+  const faces = [
+    ([x],t) => ({ distance: x-0.1*t, normal: [1,0,0], velocity }),
+    ([x,y],t) => ({ distance: c*y-(x-0.1*t)/2, normal: [-0.5,c,0], velocity }),
+  ];
+  for (const method of ['sph','pbf','dfsph']) for (const boundaries of [faces,faces.toReversed()]) {
+    const sim = createParticleFluid({ positions: [[r,2*c*r,0]], velocities: [[-0.9,-1,0.25]],
+      method, spacing, boundaries, gravity: 0, maxWallSpeed: 0.1 });
+    sim.step(dt);
+    const { positions, velocities, particleMass, wallImpulse } = sim.snapshot();
+    [r+dt*0.1,2*c*r,dt*0.25].forEach((x,i) => near(positions[0][i],x));
+    [0.1,0,0.25].forEach((v,i) => near(velocities[0][i],v));
+    [-particleMass,-particleMass,0].forEach((p,i) => near(wallImpulse[i],p));
+  }
+});
+
+test('a contact made redundant by another wall releases its impulse', () => {
+  const r = spacing/2, c = Math.sqrt(3)/2;
+  const sim = createParticleFluid({ positions: [[0,0]], velocities: [[-1,0]], spacing, gravity: 0,
+    boundaries: [
+      ([x,y]) => ({ distance: r+x/2+c*y, normal: [0.5,c] }),
+      ([x]) => ({ distance: r+x, normal: [1,0] }),
+    ] });
+  sim.step(0.0001);
+  const s = sim.snapshot();
+  near(s.velocities[0][0],0);
+  near(s.velocities[0][1],0);
+  near(s.wallImpulse[1],0);
+});
+
+test('incompatible wall speeds reject a particle step without advancing it', () => {
+  const sim = createParticleFluid({ positions: [[0,0]], spacing, maxWallSpeed: 1,
+    boundaries: [-1,1].map(sign => ([x],t) => ({
+      distance: spacing/2 + sign*x - t, normal: [sign,0], velocity: [sign,0],
+    })) });
+  const start = sim.snapshot();
+  assert.throws(() => sim.step(0.0001), /Unresolved wall velocities/);
+  assert.deepEqual(sim.snapshot(),start);
+});
+
 test('surface force is the negative gradient of the calibrated pair energy', () => {
   const h = spacing, sigma = 0.072, dt = 1e-5, r = 1.1*h;
   const weight = r => (1-r/(2*h))**4 * (1+2*r/h);

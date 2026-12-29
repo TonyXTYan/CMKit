@@ -80,10 +80,20 @@ const piston = {
 ```
 
 A free-slip impulse cancels the relative approach speed and projection
-maintains half a spacing of clearance. Supply smooth distances with valid
-normals near contacts. Resolve thin features and changes in motion with
-small timesteps. The box includes a layer of ghost sites in the density
-sum. Their offsets along a face are integer multiples of h. Subtract
+maintains half a spacing of clearance. At simultaneous contacts, project
+the incoming velocity onto the intersection of the allowed half-spaces
+n·v ≥ n·vwall. Projected Gauss–Seidel updates the impulse at each wall,
+allowing it to decrease to zero when another wall makes it redundant.
+The solve stops at an impulse change per unit mass of 64 machine epsilons
+times the largest component speed or 1 m/s, whichever is greater.
+If position or velocity projection needs more than 512 sweeps, the step
+fails without advancing the fluid. This can happen in very narrow wedges
+or between walls that close on a trapped particle.
+
+Supply smooth distances with valid normals near contacts. Resolve thin
+features and changes in motion with small timesteps. The box includes
+a layer of ghost sites in the density sum. Their offsets along a face
+are integer multiples of h. Subtract
 overlapping layers at edges and add the common corner in 3D. Differentiate
 the same sum to obtain pressure reactions. A custom moving boundary has
 contact impulses alone, so density estimates there can be low. Its motion
@@ -119,9 +129,10 @@ and excess compression. There is no air, contact angle or wetting model.
 
 ## Validation and limits
 
-`tests/particle-fluid.test.mjs` checks free-flight momenta and wall impulse
-balance to 10⁻¹¹, a density derivative to 2 × 10⁻⁷ s⁻¹, surface force
-against a numerical energy derivative to 5 × 10⁻¹⁰ and shear acceleration
+`tests/particle-fluid.test.mjs` checks free-flight momenta, wall impulse
+balance and velocities in a translating wedge to 10⁻¹¹, a density
+derivative to 2 × 10⁻⁷ s⁻¹, surface force against a numerical energy
+derivative to 5 × 10⁻¹⁰ and shear acceleration
 to 10⁻⁹ in SI units. It checks both converged and iteration-limited cases.
 
 Run `node tests/validate-sloshing.mjs` to compare a 0.6 m wide tank of depth

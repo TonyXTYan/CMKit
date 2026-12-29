@@ -102,7 +102,7 @@ function makeWalls(d, h, bounds, boundaries, maxWallSpeed) {
       const q = [x[i], y[i], z[i]];
       const start = contacts.length;
       for (let pass = 0; ; pass++) {
-        if (pass === 24) throw new RangeError('Unresolved wall intersection');
+        if (pass === 512) throw new RangeError('Unresolved wall intersection');
         contacts.length = start;
         let moved = false;
         if (bounds) for (let k = 0; k < d; k++) {
@@ -117,10 +117,13 @@ function makeWalls(d, h, bounds, boundaries, maxWallSpeed) {
           const distance = finite(result?.distance);
           if (distance > radius + tolerance) continue;
           const normal = vector(result.normal, d);
+          const length = Math.hypot(...normal);
+          if (Math.abs(length-1) > 1e-9) throw new RangeError('Invalid wall normal');
+          for (let k = 0; k < d; k++) normal[k] /= length;
           const speed = result.velocity === undefined ? 0 : vector(result.velocity, d)
             .reduce((s, v, k) => s + v*normal[k], 0);
-          if (Math.abs(Math.hypot(...normal)-1) > 1e-9 || Math.abs(speed) > maxWallSpeed*(1+1e-9)) {
-            throw new RangeError('Invalid wall normal or speed above maxWallSpeed');
+          if (!Number.isFinite(speed) || Math.abs(speed) > maxWallSpeed*(1+1e-9)) {
+            throw new RangeError('Wall speed above maxWallSpeed');
           }
           if (d === 2) normal.push(0);
           if (distance < radius - tolerance) {
@@ -137,13 +140,37 @@ function makeWalls(d, h, bounds, boundaries, maxWallSpeed) {
   }
 
   function resolve({ vx, vy, vz }, impulse) {
-    for (let k = 0; k < contacts.length; k++) {
-      const { i, normal, speed } = contacts[k];
-      const [a,b,c] = normal;
-      const delta = speed - (vx[i]*a + vy[i]*b + vz[i]*c);
-      if (delta <= 0) continue;
-      vx[i] += delta*a; vy[i] += delta*b; vz[i] += delta*c;
-      impulse[0] -= delta*a; impulse[1] -= delta*b; impulse[2] -= delta*c;
+    for (let start = 0; start < contacts.length;) {
+      const { i } = contacts[start];
+      let end = start+1;
+      while (end < contacts.length && contacts[end].i === i) end++;
+      // Project onto all n·v >= wall speed constraints for this particle.
+      // At an oblique corner a later contact can undo an earlier one or
+      // make it redundant. Permit each accumulated impulse to decrease
+      // back to zero. Single contacts and box normals need only one pass.
+      const coupled = shapes.length && end > start+1;
+      let scale = Math.max(1,Math.abs(vx[i]),Math.abs(vy[i]),Math.abs(vz[i]));
+      for (let pass = 0; ; pass++) {
+        if (pass === 512) throw new RangeError('Unresolved wall velocities');
+        let change = 0;
+        for (let k = start; k < end; k++) {
+          const contact = contacts[k];
+          const [a,b,c] = contact.normal;
+          const previous = pass ? contact.lambda : 0;
+          const closing = contact.speed - (vx[i]*a + vy[i]*b + vz[i]*c);
+          const delta = Math.max(-previous,closing);
+          if (coupled) {
+            contact.lambda = previous+delta;
+            scale = Math.max(scale,Math.abs(contact.speed));
+            change = Math.max(change,Math.abs(delta));
+          }
+          if (!delta) continue;
+          vx[i] += delta*a; vy[i] += delta*b; vz[i] += delta*c;
+          impulse[0] -= delta*a; impulse[1] -= delta*b; impulse[2] -= delta*c;
+        }
+        if (change <= 64*Number.EPSILON*scale) break;
+      }
+      start = end;
     }
   }
   return { collect, resolve };
