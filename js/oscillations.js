@@ -31,11 +31,12 @@ export function coupledMotion({ mass, spring, coupling }, { x1, x2, v1, v2 }, t)
   const even = mode(1, spring), odd = mode(-1, spring + 2 * coupling);
   const left = even.x + odd.x, right = even.x - odd.x;
   const u = even.v + odd.v, v = even.v - odd.v;
-  const energy = (x, speed) => finite((mass * speed ** 2 + spring * x ** 2) / 2);
+  // Multiply from the coefficient outwards: squaring first can underflow or overflow.
+  const energy = (x, speed) => finite((mass * speed * speed + spring * x * x) / 2);
   return {
     x1: left, x2: right, v1: u, v2: v,
     energy1: energy(left, u), energy2: energy(right, v),
-    couplingEnergy: finite(coupling * (right - left) ** 2 / 2),
+    couplingEnergy: finite(coupling * (right - left) * (right - left) / 2),
   };
 }
 

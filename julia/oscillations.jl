@@ -32,9 +32,9 @@ function coupled_motion(system, state, t)
     a, u = mode(1, k)
     b, v = mode(-1, k + 2*c)
     left, right, p, q = a+b, a-b, u+v, u-v
-    energy(x, speed) = finite((m*speed^2 + k*x^2)/2)
+    energy(x, speed) = finite((m*speed*speed + k*x*x)/2)
     (state=[left, right, p, q], energy1=energy(left,p), energy2=energy(right,q),
-     coupling_energy=finite(c*(right-left)^2/2))
+     coupling_energy=finite(c*(right-left)*(right-left)/2))
 end
 
 """Return consecutive cycle counts, periods (s) and tuned lengths (m)."""

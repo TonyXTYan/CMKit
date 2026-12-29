@@ -10,9 +10,11 @@ Index of active memory files. One line per file.
 
 - [Bottle flip](results/2026-12-29-bottle-flip.md) records the backend scope and performance target (29 Dec 2026, settled).
 - [Collisions and boundaries](results/2026-12-29-collisions.md) covers contact, impact and box boundaries (29 Dec 2026, settled).
+- [Phases II–V](results/2026-12-29-phases-two-to-five.md) cover alternative formulations, constrained motion, rigid bodies and spatial forces (29 Dec 2026, settled).
 - [Many-body dynamics](results/2026-12-29-many-body.md) covers general forces, pair interactions and conservation diagnostics (29 Dec 2026, settled).
 - [Race, chains and billiards](results/2026-12-29-race-chains-billiards.md) cover three further mechanics backends and their algorithm proofs (29 Dec 2026, settled).
 - [Earlier lab backends](results/2026-12-29-oscillations.md) cover the nonlinear pendulum, pendulum waves and coupled masses (29 Dec 2026, settled).
 - [Dynamics backends](results/2026-12-29-dynamics.md) cover double pendulum and planar two-body motion (29 Dec 2026, settled).
 - [Nonlinear pendulum](results/2026-12-29-pendulum.md): first joint calculation (29 Dec 2026, settled).
 - [Setup](results/2026-12-29-setup.md): scope, layout and licence (29 Dec 2026, settled).
+- [Pages before the first lab](results/2026-12-29-pages.md): the shared look is in place, unpublished (29 Dec 2026, settled).
