@@ -17,6 +17,10 @@ For general systems, use [N-body dynamics](docs/nbody.md) with
 [built-in or custom force laws](docs/forces.md).
 Use [collisions and boundaries](docs/collisions.md) in JavaScript to find the first
 impact of a disc or sphere, resolve it or follow a ball inside a box.
+Derive motion from a [Lagrangian or Hamiltonian](docs/mechanics.md),
+[constrain bond lengths](docs/constraints.md) or integrate
+[rigid bodies and charged particles](docs/rigid.md).
+For larger particle systems see [Barnes–Hut gravity, neighbour lists and Hermite steps](docs/spatial.md).
 
 Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
 Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation.
