@@ -12,6 +12,10 @@ Computational and interactive classical mechanics.
 
 See [the nonlinear pendulum](docs/pendulum.md) for the equations, units and a comparison with MathKit.
 
+Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
+The guides include JavaScript, Python, Rust, Julia and Wolfram Language examples or entry points,
+with symbolic checks in SymPy and algorithm proofs in Lean.
+
 ## Try it
 
 Node 22 or later, with nothing to install. Run the tests with `npm test`, or from the repository root:

@@ -4,6 +4,8 @@
   "type": "module",
   "license": "MIT",
   "exports": {
+    "./double-pendulum": "./js/double-pendulum.js",
+    "./orbit": "./js/orbit.js",
     "./oscillations": "./js/oscillations.js",
     ".": "./js/cmkit.js",
     "./particles": "./js/particles.js",
