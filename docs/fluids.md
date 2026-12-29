@@ -25,6 +25,7 @@ For longer physical comparisons, run the following from the project root.
 node tests/validate-cavity.mjs
 node tests/validate-sloshing.mjs
 node tests/validate-wake.mjs 10 14
+node tests/validate-wake.mjs --interpolated 10 14
 node tests/validate-pipe.mjs
 ```
 

@@ -26,6 +26,7 @@ Give integer `nx, ny` of at least 3. The remaining options are as follows.
 | `density` | 1 | Uniform initial density |
 | `velocity(x,y)` | [0,0] or inlet velocity | Two components at cell centres (i+½, j+½) |
 | `solid(x,y)` | false | Boolean obstacle mask |
+| `obstacleBoundary` | 'halfway' | Use 'interpolated' for the intersection of each link with a curved obstacle |
 | `periodic` | [true,false] | Wrap x and y independently, otherwise apply halfway bounce-back |
 | `inletSpeed` | omitted | Positive x inlet, requiring [false,true], no forcing and two unobstructed columns at each end |
 | `acceleration` | [0,0] | Uniform body acceleration |
@@ -62,26 +63,60 @@ or above on collision is a failure check, not an accuracy criterion.
 Near τ = ½, or for poorly resolved obstacles, instability and significant
 boundary errors are possible. A failed call may have completed earlier ticks.
 
+## Curved obstacles
+
+Both this solver and the [3D lattice](lattice3d.md) can locate a stationary
+wall between cell centres. Set `obstacleBoundary: 'interpolated'` and pass
+a deterministic mask such as `solid: (x,y) => Math.hypot(x-8,y-8) <= 3`.
+The mask must accept fractional coordinates and return a Boolean.
+The method assumes that a link from fluid to solid crosses the wall once.
+Features lying entirely between fluid centres are unresolved. Leave a ring
+of solid cells around a curved tank. Exterior box walls and links without
+a fluid neighbour behind them retain the halfway rule.
+
+At initialisation, bisect each crossing 36 times for its fractional
+distance q from the fluid site. Use linear interpolated bounce-back
+(Bouzidi, Firdaouss and Lallemand, 2001). Let A be the population heading
+towards the wall after collision, B the corresponding population one
+site behind, and C the population heading the opposite way at the original
+site. The incoming reflected population is
+
+- 2q A + (1 − 2q) B for q < ½,
+- A/(2q) + (1 − 1/(2q)) C for q ≥ ½.
+
+Here the change from A is also subtracted from the local rest population.
+This preserves mass without affecting momentum. The force calculation
+uses the sum of the outgoing and reflected populations times the outgoing
+direction. At q = ½ both formulas give ordinary bounce-back.
+
 ## Channel and wake checks
 
 `tests/lattice-boltzmann.test.mjs` compares the TRT channel above with
 Poiseuille flow to 10⁻¹⁰ lattice speed, checks momentum exchange to
 10⁻¹¹, and compares both collision rules against Taylor–Green decay.
+For a 10-row channel with wall fractions ¼ and ¾, the interpolated
+profile errors are 0.000169 and 0.0000813 respectively. Both are below
+0.00018 and less than a seventh of the corresponding halfway errors.
+The tests also check a curved obstacle across a periodic seam.
 
 Run `node tests/validate-wake.mjs 10 14` for the longer cylinder check.
+Repeat with `node tests/validate-wake.mjs --interpolated 10 14`.
 The cylinder diameter D is 10 or 14 cells, the box is 24D by 10D and
 the centre is 5D from the inlet. The speed U = 0.06 and viscosity UD/100
 give Re = 100. A one-time transverse perturbation breaks symmetry. After
 60D/U ticks measure lift for another 50D/U. Compare upward zero crossings
 with the peak of a Hann-windowed spectrum. Report St = fD/U.
 
-| D | Spectral St | Crossing St | Mean drag coefficient | Final peak Mach |
-| ---: | ---: | ---: | ---: | ---: |
-| 10 | 0.1760 | 0.17588 | 1.539 | 0.145 |
-| 14 | 0.1760 | 0.17610 | 1.601 | 0.147 |
+| Wall | D | Spectral St | Crossing St | Mean drag coefficient | Final peak Mach |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Halfway | 10 | 0.1760 | 0.17588 | 1.539 | 0.145 |
+| Halfway | 14 | 0.1760 | 0.17610 | 1.601 | 0.147 |
+| Interpolated | 10 | 0.1765 | 0.17646 | 1.511 | 0.144 |
+| Interpolated | 14 | 0.1775 | 0.17710 | 1.518 | 0.146 |
 
 The check requires agreement within 0.01 and distance below 0.025 from
 the approximate unconfined value 0.167 (Roshko's low-Re relation
 0.212(1 − 21.2/Re)). The frequency resolves alternating vortex shedding.
-Periodic neighbours, 10% blockage, stair-stepped boundaries and the
-outlet affect the load. The drag coefficients have not converged.
+Interpolation reduced the difference in mean drag between these two grids
+from 0.062 to 0.007. Periodic neighbours, 10% blockage, wall placement
+and the outlet affect the load. The drag coefficients have not converged.

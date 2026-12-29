@@ -32,6 +32,7 @@ async function compare(device, options, batches, report) {
       massDrift = Math.max(massDrift,Math.abs(b.mass/mass-1));
     }
     report({ shape: [options.nx,options.ny,options.nz], cs: options.smagorinsky,
+      obstacleBoundary: options.obstacleBoundary ?? 'halfway',
       ticks: batches.reduce((a,b) => a+b,0), errors, massDrift });
     check(Object.values(errors).every(x => x < 2e-5) && massDrift < 1e-5, 'WebGPU lattice mismatch');
   } finally {
@@ -43,9 +44,9 @@ async function compare(device, options, batches, report) {
 }
 
 export async function validateWebGPU(device, report = console.log) {
-  for (const smagorinsky of [0,0.18]) {
+  for (const obstacleBoundary of ['halfway','interpolated']) for (const smagorinsky of [0,0.18]) {
     await compare(device, {
-      nx: 16, ny: 12, nz: 10, smagorinsky, periodic: [true,false,false],
+      nx: 16, ny: 12, nz: 10, smagorinsky, periodic: [true,false,false], obstacleBoundary,
       velocity: (x,y,z) => [Math.cos(y)*0.01,Math.sin(z)*0.02,Math.cos(x)*0.03],
       solid: (x,y,z) => Math.hypot(x-7,y-4,z-5) < 2, acceleration: [1e-5,-1e-6,0],
     }, [0,1,2,12,65,500], report);

@@ -42,6 +42,7 @@ Allow extra host memory for initialisation and snapshots.
 | `density` | 1 | Uniform initial density ρ₀ |
 | `velocity(x,y,z)` | [0,0,0] | Initial components at cell centres (i+½, j+½, k+½) |
 | `solid(x,y,z)` | false | Boolean mask for stationary obstacles |
+| `obstacleBoundary` | 'halfway' | Use 'interpolated' for [curved walls](lattice-boltzmann.md#curved-obstacles) |
 | `periodic` | [true,true,true] | Wrap each axis independently, otherwise use halfway bounce-back |
 | `acceleration` | [0,0,0] | Constant body acceleration a |
 | `relaxationTime` | 0.8 | τ₀ > ½, giving molecular kinematic viscosity ν = (τ₀ − ½)/3 |
@@ -62,6 +63,12 @@ four-byte failure flag is read back per batch of up to 256 ticks.
 A snapshot reads all 19 populations per site and computes the diagnostics
 on the host. After a failed batch, discard the solver. Call `destroy()`
 to release its buffers. The caller retains the device.
+
+For interpolated walls an extra dispatch per tick corrects the reflected
+populations. The wall table takes 16 bytes per corrected link. A single
+invocation handles all corrections to the same site's rest population.
+It reads only uncorrected neighbours. The tests check this independence
+including across periodic seams.
 
 ## Collision and eddy viscosity
 
@@ -103,25 +110,33 @@ N = 12, energy after 50 ticks fell from 0.07823 with Cₛ = 0 to 0.07406
 with Cₛ = 0.18. The initial energy was 0.54 in both cases.
 
 Run `node tests/validate-pipe.mjs` for an independent test of forcing
-and wall placement. Use a pipe D sites across, three periodic planes
+and wall placement. Use a pipe D sites across inside a one-cell solid
+rim, three periodic planes
 along z, density one, ν = 0.1 and acceleration 4ν × 0.04/(D/2)². Start
 from [Hagen–Poiseuille flow](fluids.md) and measure the deviation after
 3D² ticks. Maximum speed changes over the final D² ticks were below
 2 × 10⁻⁵. Compare the discrete profile in relative L² norm at fluid sites
 and integrate the flux by summing axial speeds over one plane.
 
-| D | Relative profile error | Signed flux error |
-| ---: | ---: | ---: |
-| 8 | 3.90% | +2.55% |
-| 12 | 7.51% | −7.61% |
-| 16 | 3.51% | +3.76% |
-| 20 | 2.93% | −2.40% |
-| 24 | 4.07% | −4.23% |
-| 32 | 0.84% | +0.28% |
+| D | Profile, halfway | Profile, interpolated | Flux, halfway | Flux, interpolated |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 3.90% | 1.177% | +2.55% | −0.241% |
+| 12 | 7.51% | 1.075% | −7.61% | −1.003% |
+| 16 | 3.51% | 0.188% | +3.76% | +0.213% |
+| 20 | 2.93% | 0.250% | −2.40% | −0.207% |
+| 24 | 4.07% | 0.299% | −4.23% | −0.317% |
+| 32 | 0.84% | 0.057% | +0.28% | −0.026% |
 
-The tests bound both errors by 8%, tightened to 1% and 0.5% at D = 32.
-Results vary with the discrete wall location. Check more than one
-resolution when studying curved obstacles.
+The tests bound the halfway errors by 8%, tightened to 1% and 0.5% at
+D = 32. The interpolated errors must be at least three times smaller
+and below 0.1% and 0.05% at D = 32. Relative mass drift must stay below
+10⁻¹¹. Results vary with the wall location. Check several resolutions.
+
+The exact flow is purely axial. At D = 8 with interpolated walls,
+the numerical transverse speed peaked at 1.80 × 10⁻⁵. Halving the
+target centre speed to 0.02 reduced this to 4.49 × 10⁻⁶. The test
+bounds the first by 2 × 10⁻⁵ and the second by 26% of the first.
+The net transverse momentum stayed within 10⁻¹¹ of zero.
 
 ## Optional WebGPU checks
 
@@ -137,7 +152,8 @@ node tests/validate-webgpu.mjs "$runtime/node_modules/webgpu/index.js"
 ```
 
 The comparison covers forced flow past a sphere in a 16 × 12 × 10 box
-with solid sides and periodic x for 580 ticks, with Cₛ = 0 and 0.18.
+with solid sides and periodic x for 580 ticks, with Cₛ = 0 and 0.18,
+using both halfway and interpolated obstacle boundaries.
 It also checks a non-unit background density on a 7 × 11 × 5 grid, a
 partial workgroup, batching, invalid speeds and resource handling.
 The thresholds are 2 × 10⁻⁵ absolute difference for density, each velocity

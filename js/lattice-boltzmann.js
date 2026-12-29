@@ -2,6 +2,7 @@
 // Directions are rest, E, N, W, S, NE, NW, SW, SE. Positive y is up.
 import { finite, positive, integer } from './fluid-values.js';
 import { grid2D } from './fluid-grid.js';
+import { obstacleLink, correctReflection } from './lattice-walls.js';
 
 const cx = [0,1,0,-1,0,1,-1,-1,1], cy = [0,0,1,0,-1,1,1,-1,-1];
 const weight = [4/9,1/9,1/9,1/9,1/9,1/36,1/36,1/36,1/36];
@@ -17,7 +18,7 @@ function vector(x) {
 /** Low-Mach 2D flow in lattice units. See docs/lattice-boltzmann.md. */
 export function createLatticeBoltzmann2D({ nx, ny, periodic = [true,false], density = 1,
   velocity, solid = () => false, relaxationTime = 0.8, collision = 'trt',
-  acceleration = [0,0], inletSpeed }) {
+  acceleration = [0,0], inletSpeed, obstacleBoundary = 'halfway' }) {
   const { n, cell, px, py } = grid2D({ nx, ny, periodic });
   const [ax,ay] = vector(acceleration);
   const open = inletSpeed !== undefined;
@@ -25,6 +26,7 @@ export function createLatticeBoltzmann2D({ nx, ny, periodic = [true,false], dens
     throw new RangeError('An inlet requires open x ends, periodic y and no body force');
   }
   if (typeof solid !== 'function' || (velocity !== undefined && typeof velocity !== 'function') ||
+      !['halfway','interpolated'].includes(obstacleBoundary) ||
       (collision !== 'trt' && collision !== 'bgk') || finite(relaxationTime) <= 0.5) {
     throw new RangeError('Invalid lattice parameters');
   }
@@ -57,11 +59,19 @@ export function createLatticeBoltzmann2D({ nx, ny, periodic = [true,false], dens
 
   // Precompute push streaming. A negative link except −1 bounces off an
   // obstacle and contributes to its momentum exchange. −1 leaves the box.
+  const cuts = [];
   for (let m = 0; m < count; m++) {
     const q = cells[m], i = q/9%nx, j = (q/9-i)/nx;
     for (let a = 1; a < 9; a++) {
       const k = cell(i+cx[a], j+cy[a]), bounce = q+opposite[a];
       to[q+a] = k < 0 ? (open ? -1 : bounce) : blocked[k] ? -2-bounce : 9*k+a;
+    }
+    if (obstacleBoundary === 'interpolated') for (let a = 1; a < 9; a++) {
+      const x = cx[a], y = cy[a], b = opposite[a];
+      // Fall back to halfway when there is no fluid site behind this one.
+      if (to[q+a] >= -1 || to[q+b] < 0 || cell(i-x,j-y) < 0) continue;
+      const cut = obstacleLink(solid,[i+0.5,j+0.5],[x,y],[nx,ny],q,q+b,q+a,to[q+b]);
+      if (cut) cuts.push({ ...cut, x, y });
     }
   }
 
@@ -115,6 +125,11 @@ export function createLatticeBoltzmann2D({ nx, ny, periodic = [true,false], dens
           forceY -= 2*(e-o)*y;
         }
       }
+    }
+    for (const cut of cuts) {
+      const change = correctReflection(next,cut);
+      forceX += change*cut.x;
+      forceY += change*cut.y;
     }
     if (open) ends();
     fx = finite(forceX);

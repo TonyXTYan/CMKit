@@ -62,22 +62,66 @@ fn collide(@builtin(global_invocation_id) id: vec3u) {
 }`;
 }
 
+// Cuts are grouped by site in ascending order. Only the first invocation
+// in each group updates the site's rest population. The other populations
+// sampled here came from fluid neighbours and cannot be corrected targets.
+const reflectionShader = `
+struct Cut { site: u32, dest: u32, other: u32, weight: f32 }
+@group(0) @binding(0) var<storage,read_write> dst: array<f32>;
+@group(0) @binding(1) var<storage,read> cuts: array<Cut>;
+
+@compute @workgroup_size(64)
+fn reflectAtWall(@builtin(global_invocation_id) id: vec3u) {
+  var i = id.x;
+  let n = arrayLength(&cuts);
+  if (i >= n) { return; }
+  let site = cuts[i].site;
+  if (i > 0u && cuts[i-1u].site == site) { return; }
+  var rest = dst[site];
+  while (i < n && cuts[i].site == site) {
+    let cut = cuts[i];
+    let change = cut.weight*(dst[cut.other]-dst[cut.dest]);
+    dst[cut.dest] += change;
+    rest -= change;
+    i++;
+  }
+  dst[site] = rest;
+}`;
+
+function packCuts(cuts) {
+  const data = new Uint32Array(4*cuts.length);
+  const floats = new Float32Array(data.buffer);
+  for (let i = 0; i < cuts.length; i++) {
+    const { site, dest, other, weight } = cuts[i];
+    data[4*i] = site;
+    data[4*i+1] = dest;
+    data[4*i+2] = other;
+    floats[4*i+3] = weight;
+  }
+  return data;
+}
+
 /** Asynchronous D3Q19 backend. Await each step and snapshot. Call destroy
  * to release the simulation buffers. The device remains with the caller. */
 export async function createWebGPULattice3D(device, options) {
   if (!device?.createComputePipelineAsync || !globalThis.GPUBufferUsage || !globalThis.GPUMapMode) {
     throw new TypeError('Expected a WebGPU device and WebGPU globals');
   }
-  const { links, f, ...grid } = prepareLattice3D(options, Float32Array);
+  const { links, f, cuts, ...grid } = prepareLattice3D(options, Float32Array);
   const size = f.byteLength;
-  const groups = Math.ceil(grid.n/64);
-  if (size > device.limits.maxStorageBufferBindingSize || size > device.limits.maxBufferSize ||
-      groups > device.limits.maxComputeWorkgroupsPerDimension || Math.fround(grid.tau) <= 0.5) {
+  const groups = Math.ceil(grid.n/64), cutGroups = Math.ceil(cuts.length/64);
+  const largest = Math.max(size,16*cuts.length);
+  if (largest > device.limits.maxStorageBufferBindingSize || largest > device.limits.maxBufferSize ||
+      Math.max(groups,cutGroups) > device.limits.maxComputeWorkgroupsPerDimension || Math.fround(grid.tau) <= 0.5) {
     throw new RangeError('Lattice exceeds device limits or float32 relaxation range');
   }
   const module = device.createShaderModule({ label: 'D3Q19 collision and streaming', code: shader(grid) });
   const pipeline = await device.createComputePipelineAsync({
     layout: 'auto', compute: { module, entryPoint: 'collide' },
+  });
+  const reflection = cutGroups && await device.createComputePipelineAsync({
+    layout: 'auto', compute: { module: device.createShaderModule({ code: reflectionShader }),
+      entryPoint: 'reflectAtWall' },
   });
   const buffers = [];
   let time = 0, busy = false, closed = false;
@@ -109,6 +153,14 @@ export async function createWebGPULattice3D(device, options) {
     const bind = (src,dst) => device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
       entries: [src,dst,table,fault].map((buffer,binding) => ({ binding, resource: { buffer } })) });
     const bindings = [bind(a,b),bind(b,a)];
+    let wallBindings;
+    if (reflection) {
+      const data = packCuts(cuts);
+      const walls = allocate(data.byteLength, STORAGE|COPY_DST);
+      device.queue.writeBuffer(walls,0,data);
+      wallBindings = [b,a].map(dst => device.createBindGroup({ layout: reflection.getBindGroupLayout(0),
+        entries: [dst,walls].map((buffer,binding) => ({ binding, resource: { buffer } })) }));
+    }
 
     async function step(ticks = 1) {
       integer(ticks,0);
@@ -120,10 +172,16 @@ export async function createWebGPULattice3D(device, options) {
           const batch = Math.min(ticks,256);
           const commands = device.createCommandEncoder();
           const pass = commands.beginComputePass();
-          pass.setPipeline(pipeline);
           for (let i = 0; i < batch; i++) {
-            pass.setBindGroup(0,bindings[(time+i)%2]);
+            const index = (time+i)%2;
+            if (!i || reflection) pass.setPipeline(pipeline);
+            pass.setBindGroup(0,bindings[index]);
             pass.dispatchWorkgroups(groups);
+            if (reflection) {
+              pass.setPipeline(reflection);
+              pass.setBindGroup(0,wallBindings[index]);
+              pass.dispatchWorkgroups(cutGroups);
+            }
           }
           pass.end();
           commands.copyBufferToBuffer(fault,0,status,0,4);

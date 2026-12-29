@@ -1,6 +1,7 @@
 // D3Q19 lattice Boltzmann in lattice units, Δx = Δt = 1. Each direction
 // occupies a contiguous block of cells, x fastest. See docs/lattice3d.md.
 import { finite, positive, integer, nonnegative } from './fluid-values.js';
+import { obstacleLink, correctReflection } from './lattice-walls.js';
 
 // Consecutive nonzero vectors form opposite pairs.
 export const directions = [
@@ -31,9 +32,10 @@ function neighbour(i, n, wrap) {
 // the links reflected from solids or exterior walls.
 export function prepareLattice3D({ nx, ny, nz, density = 1, velocity = () => [0,0,0],
   solid = () => false, periodic = [true,true,true], relaxationTime = 0.8,
-  acceleration = [0,0,0], smagorinsky = 0 }, ArrayType = Float64Array) {
+  acceleration = [0,0,0], smagorinsky = 0, obstacleBoundary = 'halfway' }, ArrayType = Float64Array) {
   const n = integer(nx,3)*integer(ny,3)*integer(nz,3);
   if (n > 2**21 || finite(relaxationTime) <= 0.5 || nonnegative(smagorinsky) > 1 ||
+      !['halfway','interpolated'].includes(obstacleBoundary) ||
       !Array.isArray(periodic) || periodic.length !== 3 || !Array.from(periodic).every(x => typeof x === 'boolean') ||
       typeof velocity !== 'function' || typeof solid !== 'function') throw new RangeError('Invalid 3D lattice');
   positive(density);
@@ -63,6 +65,7 @@ export function prepareLattice3D({ nx, ny, nz, density = 1, velocity = () => [0,
     positive(f[k]+background/3);
   }
   if (blocked.every(Boolean)) throw new RangeError('Empty fluid lattice');
+  const cuts = [];
   for (let k = 0; k < n; k++) {
     if (blocked[k]) continue;
     const x = k%nx, y = Math.floor(k/nx)%ny, z = Math.floor(k/(nx*ny));
@@ -75,8 +78,18 @@ export function prepareLattice3D({ nx, ny, nz, density = 1, velocity = () => [0,
       const opposite = a%2 ? a+1 : a-1;
       links[k+a*n] = i < 0 || j < 0 || l < 0 || blocked[site] ? k+opposite*n : site+a*n;
     }
+    if (obstacleBoundary === 'interpolated') for (let a = 1; a < 19; a++) {
+      const b = a%2 ? a+1 : a-1;
+      if (links[k+a*n] !== k+b*n || links[k+b*n] === k+a*n) continue;
+      // Only interpolate mask intersections, never the exterior walls.
+      if (neighbour(x+cx[a],nx,periodic[0]) < 0 || neighbour(y+cy[a],ny,periodic[1]) < 0 ||
+          neighbour(z+cz[a],nz,periodic[2]) < 0) continue;
+      const cut = obstacleLink(solid,[x+0.5,y+0.5,z+0.5],directions[a],[nx,ny,nz],
+        k,k+b*n,k+a*n,links[k+b*n]);
+      if (cut) cuts.push(cut);
+    }
   }
-  return { nx, ny, nz, n, ax, ay, az, background, tau: relaxationTime, cs: smagorinsky, blocked, links, f };
+  return { nx, ny, nz, n, ax, ay, az, background, tau: relaxationTime, cs: smagorinsky, blocked, links, f, cuts };
 }
 
 // Read a site once. The deviatoric non-equilibrium stress determines the
@@ -170,6 +183,7 @@ export function createLatticeBoltzmann3D(options) {
           next[links[i+n]] = (1-omega)*f[i+n]+weight*(plus-minus);
         }
       }
+      for (const cut of grid.cuts) correctReflection(next,cut);
       [f,next] = [next,f];
       time++;
     }

@@ -3,13 +3,16 @@
 import assert from 'node:assert/strict';
 import { createLatticeBoltzmann2D } from '@tonyxtyan/cmkit/fluids';
 
-const sizes = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [10];
+const args = process.argv.slice(2);
+const obstacleBoundary = args.includes('--interpolated') ? 'interpolated' : 'halfway';
+const sizes = args.filter(x => x !== '--interpolated').map(Number);
+if (!sizes.length) sizes.push(10);
 const re = 100, u = 0.06, stride = 10;
 for (const d of sizes) {
   assert.ok(Number.isInteger(d) && d >= 10);
   const nx = 24*d, ny = 10*d, x0 = 5*d, y0 = ny/2;
   const sim = createLatticeBoltzmann2D({
-    nx, ny, periodic: [false,true], inletSpeed: u, relaxationTime: 0.5 + 3*u*d/re,
+    nx, ny, obstacleBoundary, periodic: [false,true], inletSpeed: u, relaxationTime: 0.5 + 3*u*d/re,
     solid: (x,y) => (x-x0)**2 + (y-y0)**2 <= d*d/4,
     // Break reflection symmetry once. There is no periodic driving.
     velocity: (x,y) => [u,0.1*u * Math.exp(-(((x-x0-d)/d)**2 + ((y-y0)/d)**2))],
@@ -44,7 +47,7 @@ for (const d of sizes) {
   }
   const crossingRate = (crossings.length-1)/(crossings.at(-1)-crossings[0]);
   const { maxMach, time } = sim.snapshot();
-  console.log({ d, time, peak, crossingRate, amplitude, meanDrag: drag/lift.length, maxMach });
+  console.log({ obstacleBoundary, d, time, peak, crossingRate, amplitude, meanDrag: drag/lift.length, maxMach });
   assert.ok(crossings.length >= 6 && amplitude > 0.1);
   assert.ok(Math.abs(peak-crossingRate) < 0.01 && Math.abs(peak-0.167) < 0.025);
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLatticeBoltzmann3D, createWebGPULattice3D } from '@tonyxtyan/cmkit/fluids';
+import { createLatticeBoltzmann3D, createWebGPULattice3D, pipeFlow } from '@tonyxtyan/cmkit/fluids';
 import { createLatticeBoltzmann3D as fromRoot } from '@tonyxtyan/cmkit';
 import { prepareLattice3D } from '../js/lattice3d.js';
 
@@ -15,6 +15,54 @@ test('each D3Q19 streaming destination has exactly one writer at walls and seams
     for (let k = 0; k < links.length; k++) if (!blocked[k%n]) visits[links[k]]++;
     for (let k = 0; k < visits.length; k++) assert.equal(visits[k], 1-blocked[k%n]);
   }
+});
+
+test('curved D3Q19 corrections group by site and never read another corrected population', () => {
+  const { nx,ny,nz } = dims;
+  const solid = (x,y,z) => {
+    assert.ok(x >= 0 && x < nx && y >= 0 && y < ny && z >= 0 && z < nz);
+    return Math.hypot(Math.min(x,nx-x),Math.min(y,ny-y),Math.min(z,nz-z)) < 1.8;
+  };
+  const { cuts,n } = prepareLattice3D({ ...dims, solid, obstacleBoundary: 'interpolated' });
+  const destinations = new Set(cuts.map(cut => cut.dest));
+  assert.ok(destinations.size === cuts.length && cuts.length > 0);
+  let previous = -1;
+  for (const { site,dest,other,weight } of cuts) {
+    assert.ok(site >= previous && site < n && dest%n === site);
+    assert.ok(other >= n && !destinations.has(other));
+    assert.ok(weight > 0 && weight < 1);
+    previous = site;
+  }
+});
+
+test('interpolated pipe walls retain the axial profile and mass at low resolution', () => {
+  const nx = 10, radius = 4, r = (x,y) => Math.hypot(x-5,y-5);
+  function run(speed) {
+    const viscosity = 0.1, gradient = -4*viscosity*speed/radius**2;
+    const axial = (x,y) => pipeFlow(r(x,y),{ radius, viscosity, gradient }).velocity;
+    const sim = createLatticeBoltzmann3D({ nx, ny: nx, nz: 3, periodic: [false,false,true],
+      obstacleBoundary: 'interpolated', solid: (x,y) => r(x,y) > radius,
+      velocity: (x,y) => [0,0,axial(x,y)], acceleration: [0,0,-gradient] });
+    const initial = sim.snapshot();
+    sim.step(3*8**2);
+    const end = sim.snapshot();
+    let sum = 0, reference = 0, transverse = 0;
+    end.w.forEach((value,k) => {
+      sum += (value-initial.w[k])**2;
+      reference += initial.w[k]**2;
+      transverse = Math.max(transverse,Math.hypot(end.u[k],end.v[k]));
+      near(end.u[k],-end.u[k+nx-1-2*(k%nx)]);
+    });
+    assert.ok(Math.sqrt(sum/reference) < 0.012);
+    near(initial.mass,end.mass,1e-9);
+    near(end.momentum[0],0);
+    near(end.momentum[1],0);
+    return transverse;
+  }
+  // Transverse lattice artefacts are small and second order in speed.
+  // The exact axisymmetric solution has no cross-flow.
+  const fast = run(0.04), slow = run(0.02);
+  assert.ok(fast < 2e-5 && slow <= 0.26*fast);
 });
 
 test('3D lattice recovers the uniform acceleration and the isothermal pressure', () => {
@@ -104,7 +152,7 @@ test('a masked obstacle and closed walls preserve mass and do not create spontan
 test('invalid 3D options, timesteps, speed limits and missing WebGPU are explicit errors', async () => {
   for (const opt of [{ nx: 1 }, { velocity: () => [0,1] }, { velocity: () => [0,0,NaN] },
     { relaxationTime: 0.5 }, { density: 0 }, { smagorinsky: -1 }, { periodic: [false,true] },
-    { solid: () => true }, { solid: () => 1 }]) {
+    { solid: () => true }, { solid: () => 1 }, { obstacleBoundary: 'other' }]) {
     assert.throws(() => createLatticeBoltzmann3D({ ...dims, ...opt }),RangeError);
   }
   const sim = createLatticeBoltzmann3D({ ...dims, acceleration: [0,0.11,0] });
