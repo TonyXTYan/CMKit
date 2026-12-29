@@ -21,6 +21,8 @@ Derive motion from a [Lagrangian or Hamiltonian](docs/mechanics.md),
 [constrain bond lengths](docs/constraints.md) or integrate
 [rigid bodies and charged particles](docs/rigid.md).
 For larger particle systems see [Barnes–Hut gravity, neighbour lists and Hermite steps](docs/spatial.md).
+The [bottle flip backend](docs/bottle.md) couples a rotating shell to a free
+water surface and includes a benchmark for 60 Hz simulation.
 
 Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
 Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation.

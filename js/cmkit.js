@@ -13,3 +13,4 @@ export * from './constraints.js';
 export * from './mechanics.js';
 export * from './rigid.js';
 export * from './spatial.js';
+export * from './bottle.js';
