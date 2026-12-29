@@ -8,6 +8,7 @@ Computational and interactive classical mechanics.
 
 - Newtonian mechanics and conservation laws
 - Oscillations, rigid bodies and constrained motion
+- [Classical fluid mechanics](docs/fluids.md)
 - Lagrangian and Hamiltonian mechanics, nonlinear dynamics and chaos
 
 See [the nonlinear pendulum](docs/pendulum.md) for the equations, units and a comparison with MathKit.

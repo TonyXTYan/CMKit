@@ -12,6 +12,7 @@
     "./collisions": "./js/collisions.js",
     "./double-pendulum": "./js/double-pendulum.js",
     "./forces": "./js/forces.js",
+    "./fluids": "./js/fluids.js",
     "./nbody": "./js/nbody.js",
     "./orbit": "./js/orbit.js",
     "./oscillations": "./js/oscillations.js",
