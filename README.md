@@ -29,6 +29,7 @@ free rotation and two fluid solvers benchmarked in Node and Chromium.
 For other flows, the [fluid mechanics guide](docs/fluids.md) covers
 analytical solutions, free surfaces, viscous flow, waves, shocks and
 three-dimensional lattice Boltzmann simulations on CPU and WebGPU.
+See [GPU compute](docs/gpu.md) for the optional WebGPU backends and their numerical checks.
 
 Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
 Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation.
