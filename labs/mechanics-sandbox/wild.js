@@ -93,7 +93,7 @@ function chainReaction() {
 
 export const wild = [
   {
-    id: 'toybox', name: 'Toy box', group: 'Wild', words: 'Grab anything and throw it. Then add things of your own with the tools under the picture.',
+    id: 'toybox', name: 'Toy box', group: 'Wild', words: 'Grab anything and throw it. Then add things of your own with the tools in the panel.',
     build: () => {
       const bodies = [floor(0), wall(-4.6, 1), wall(5.4, -1)], joints = [], springs = [];
       const add = part => { bodies.push(...part.bodies); joints.push(...part.joints ?? []); springs.push(...part.springs ?? []); };

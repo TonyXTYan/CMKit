@@ -545,7 +545,7 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     c.fillText(words, x, y);
   }
   // Things that a scene marks: a flag at a place, a line at a height, words.
-  function sign({ kind, x = 0, y = 0, words, tone = 'ink', to, points }) {
+  function sign({ kind, x = 0, y = 0, words, tone = 'ink', to, points, room = Infinity }) {
     const ink = theme[tone] ?? tone;
     c.strokeStyle = c.fillStyle = ink;
     c.lineWidth = 2;
@@ -573,7 +573,23 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
       c.beginPath(); c.moveTo(X(x), Y(y)); c.lineTo(X(to[0]), Y(to[1])); c.stroke();
       c.setLineDash([]);
       c.globalAlpha = 1;
-    } else if (kind === 'path') { c.beginPath(); points.forEach(([px, py], i) => c[i ? 'lineTo' : 'moveTo'](X(px), Y(py))); c.stroke(); } else if (kind === 'dot') { c.beginPath(); c.arc(X(x), Y(y), 5, 0, 7); c.fill(); } else if (kind === 'words') { c.textAlign = 'center'; say(words, X(x), Y(y)); }
+    } else if (kind === 'path') { c.beginPath(); points.forEach(([px, py], i) => c[i ? 'lineTo' : 'moveTo'](X(px), Y(py))); c.stroke(); } else if (kind === 'dot') { c.beginPath(); c.arc(X(x), Y(y), 5, 0, 7); c.fill(); } else if (kind === 'words') write(words, X(x), Y(y), room * scale);
+  }
+  /** Words about a point. They stay in the picture, on two lines where it is narrow, and those that belong to a thing `most` pixels long are as small as it asks, or left out. */
+  function write(words, x, y, most) {
+    c.textAlign = 'center';
+    const wide = c.measureText(words).width, font = theme.board ? 15 : 14;
+    if (most < wide) {
+      if (font * most / wide < 8) return;
+      c.font = `600 ${font * most / wide}px ${theme.font}`;
+      say(words, x, y);
+      return;
+    }
+    const all = words.split(' '), cut = wide > width - 12 ? all.findIndex((_, i) => c.measureText(all.slice(0, i + 1).join(' ')).width > wide / 2) : 0;
+    (cut > 0 ? [all.slice(0, cut), all.slice(cut)] : [all]).forEach((some, i, { length }) => {
+      const line = some.join(' '), half = c.measureText(line).width / 2 + 6;
+      say(line, max(half, min(width - half, x)), y + (i - length + 1) * 1.25 * font);
+    });
   }
 }
 

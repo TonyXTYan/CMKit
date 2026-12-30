@@ -59,7 +59,8 @@ function begin(from = null) {
 function words() {
   const problem = Boolean(scene.ask);
   panel.called(scene.name);
-  byId('ask').textContent = scene.ask ?? scene.name;
+  byId('ask').hidden = !problem; // the name of a scene to play with is above it already
+  byId('ask').textContent = scene.ask ?? '';
   byId('words').textContent = scene.words ?? '';
   byId('guessing').hidden = !problem;
   byId('unit').textContent = scene.unit ?? '';
@@ -208,7 +209,8 @@ function resized() {
   view = { ...view, scale: view.scale * fits.scale / was.scale };
   paint();
 }
-function ready(c, w, h, ratio = min(2.5, devicePixelRatio || 1)) {
+/** As sharp as the screen, but never more than 12 million pixels: phones refuse a canvas of more than about 16. */
+function ready(c, w, h, ratio = min(2.5, devicePixelRatio || 1, Math.sqrt(12e6 / (w * h)))) {
   if (c.width !== Math.round(w * ratio) || c.height !== Math.round(h * ratio)) {
     c.width = Math.round(w * ratio);
     c.height = Math.round(h * ratio);

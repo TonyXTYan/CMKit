@@ -2,6 +2,7 @@
 .lab:has(> .lab-bench) { --page: var(--paper); max-width: none; padding: 8px var(--gutter) 24px; }
 .lab:has(> .lab-bench) > h1 { display: inline-block; margin: 0 14px 0 0; font-size: 1.35rem; line-height: 1.5; white-space: normal; }
 .lab:has(> .lab-bench) > .line { display: inline; margin: 0; font-size: 15px; }
+@media (max-width: 760px), (max-height: 520px) { .lab:has(> .lab-bench) > .line { display: none; } }
 .lab:has(> .lab-bench.bare) > :is(h1, .line) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lab-bench { --side: clamp(300px, 27vw, 380px); --high: max(240px, calc(100svh - var(--over, 100px) - 14px)); --good: #a9cf6e; --bad: #ff8f8f; margin-top: 8px; box-sizing: border-box; }
 .lab-bench *, .lab-gallery * { box-sizing: border-box; }
@@ -31,10 +32,11 @@
 .lab-bench .which .name { flex: 1; min-width: 0; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .lab-bench .which .name::after { content: " ▾"; }
 .lab-bench .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.lab-bench [data-part="time"] .row button { display: inline-flex; align-items: center; gap: 7px; }
+.lab-bench [data-part="time"] .row { gap: 8px 6px; }
+.lab-bench [data-part="time"] .row button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; }
 .lab-bench .play { min-width: 104px; font-weight: 600; color: var(--paper); background: var(--accent); border-color: var(--accent); }
 .lab-bench .play:hover { color: var(--paper); background: var(--ink); border-color: var(--ink); }
-.lab-bench .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.lab-bench .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
 .lab-bench .tools button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 4px; font-size: 13px; line-height: 1.2; }
 .lab-bench .control { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-top: 8px; font-size: 15px; }
 .lab-bench .control input[type="range"] { grid-column: 1 / -1; width: 100%; min-height: 28px; margin: 0; accent-color: var(--accent); }
@@ -79,5 +81,5 @@
 .lab-bench[data-style="chalk"] > .stage > canvas { box-shadow: 0 0 0 1px var(--edge); }
 .lab-bench[data-style="toys"] :is(button, select) { border: 0; box-shadow: 0 0 0 1.5px var(--edge), 0 4px 0 var(--edge); }
 .lab-bench[data-style="toys"] button:active { transform: translateY(3px); box-shadow: 0 0 0 1.5px var(--edge), 0 1px 0 var(--edge); }
-.lab-bench[data-style="toys"] :is(.row, .tools) { gap: 12px 9px; }
+.lab-bench[data-style="toys"] :is(.row, .tools) { row-gap: 12px; }
 .lab-bench[data-style="brass"] > .stage > canvas { box-shadow: 0 0 0 1px var(--edge); }
