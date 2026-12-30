@@ -95,6 +95,43 @@ test('a body that is removed takes along what was fixed to it', () => {
   play(world, 0.05);
 });
 
+test('every joint knows how it changes when its bodies move', () => {
+  // The rows of J against differences of C, with nothing in line with anything.
+  const joints = [{ kind: 'pin' }, { kind: 'weld' }, { kind: 'rod', length: 1 }, { kind: 'slide', axis: [0.6, 0.8] }, { kind: 'gear', ra: 0.2, rb: 0.5 }, { kind: 'gear', ra: 0.2, rb: 0.9, inside: true }, { kind: 'belt', ra: 0.2, rb: 0.5 }, { kind: 'belt', ra: 0.2, rb: 0.5, crossed: true }, { kind: 'press', axisA: [0.6, 0.8], areaA: 0.1, axisB: [0, 1], areaB: 0.4 },
+    { kind: 'rope', through: [{ body: 0, at: [0.1, 0.05] }, { at: [0.5, 1], r: 0.2, turn: 1 }, { body: 1, at: [0, 0.1] }] }];
+  for (const given of joints) {
+    const world = planarWorld({ gravity: 0, bodies: [ball([0, 0.1], { angle: 0.3 }), ball([0.7, 0.4], { angle: -0.4 })], joints: [{ a: { body: 0, at: [0.05, 0.02] }, b: { body: 1, at: [-0.03, 0.06] }, ...given }] });
+    const all = () => { for (const b of world.bodies) { b.cos = Math.cos(b.a); b.sin = Math.sin(b.a); } for (const j of world.joints) j.measure(); };
+    all();
+    for (const joint of world.joints) for (const row of joint.rows) row.bodies.forEach((body, k) => ['x', 'y', 'a'].forEach((key, i) => {
+      if (!body.im) return;
+      all();
+      const claimed = row.J[3 * k + i], was = body[key], step = 1e-5, at = to => { body[key] = to; all(); return row.C; };
+      const found = (at(was + step) - at(was - step)) / (2 * step);
+      at(was);
+      near(found, claimed, 1e-6);
+    }));
+  }
+});
+
+test('a planet gear rolls round the sun with the carrier', () => {
+  // Sun of 0.2 m held still, a planet of 0.1 m on an arm: the planet turns (0.2 + 0.1)/0.1 times as fast as the arm.
+  const world = planarWorld({ gravity: 0, bodies: [{ shape: { box: [0.3, 0.02] }, at: [0.15, 0], mass: 1, layer: 'g', spin: 2, v: [0, 0.3] }, { shape: { disc: 0.1 }, at: [0.3, 0], mass: 1, layer: 'g', spin: 6, v: [0, 0.6] }, { shape: { disc: 0.2 }, at: [0, 0], fixed: true, layer: 'g' }],
+    joints: [{ kind: 'pin', a: {}, b: { body: 0 }, at: [0, 0] }, { kind: 'pin', a: { body: 0 }, b: { body: 1 }, at: [0.3, 0] }, { kind: 'gear', a: { body: 2 }, b: { body: 1 }, ra: 0.2, rb: 0.1 }] });
+  const [arm, planet] = world.bodies, before = world.energy().total;
+  play(world, 1);
+  near(planet.w, 3 * arm.w, 1e-9);
+  near(arm.w, 2, 1e-9);
+  near(world.energy().total, before, 1e-9);
+});
+
+test('a drop that grows keeps the shape of a disc', () => {
+  const world = planarWorld({ bodies: [ball([0, 0], { mass: 0.01, sweeps: 50 })] }), [b] = world.bodies, k = b.inertia / b.m / b.parts[0].r ** 2;
+  play(world, 0.5);
+  assert.ok(b.m > 0.011);
+  near(b.inertia / b.m / b.parts[0].r ** 2, k, 1e-12);
+});
+
 test('gears turn against each other in the ratio of their radii', () => {
   const world = planarWorld({ gravity: 0, bodies: [{ shape: { disc: 0.2 }, at: [0, 0], mass: 1, spin: 6 }, { shape: { disc: 0.6 }, at: [0.8, 0], mass: 1, layer: 1 }].map(b => ({ ...b, layer: 'g' })), joints: [{ kind: 'pin', a: {}, b: { body: 0 }, at: [0, 0] }, { kind: 'pin', a: {}, b: { body: 1 }, at: [0.8, 0] }, { kind: 'gear', a: { body: 0 }, b: { body: 1 }, ra: 0.2, rb: 0.6 }] });
   play(world, 0.2);

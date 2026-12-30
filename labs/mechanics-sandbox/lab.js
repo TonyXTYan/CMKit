@@ -314,6 +314,13 @@ function pick(body) {
   const title = Object.assign(document.createElement('h3'), { textContent: body.given.face === 'cat' ? 'This cat' : body.given.face === 'duck' ? 'This duck' : body.given.teeth ? `This wheel, ${body.given.teeth} teeth` : 'This piece' });
   const parts = [title];
   const button = (words, act, on) => { const it = Object.assign(document.createElement('button'), { textContent: words, onclick: act }); if (on !== undefined) it.setAttribute('aria-pressed', on); return it; };
+  // A slider that changes the body at once. One drag of it is one step to undo.
+  const tune = (id, name, low, high, value, act) => {
+    let held = false;
+    const it = control(id, name, '', low, high, 0.01, value, to => { if (!held) { save(); touched(); held = true; } act(to); });
+    it.querySelector('input').addEventListener('change', () => { held = false; pack(); });
+    return it;
+  };
   if (!body.still) {
     const log = Math.log10(body.m);
     parts.push(control('t-mass', 'Mass', 'kg', Number((log - 2).toFixed(2)), Number((log + 2).toFixed(2)), 0.01, log, () => {}));
@@ -324,8 +331,7 @@ function pick(body) {
     tell();
   }
   for (const [key, name, low, high] of [['friction', 'Friction', 0, 1.2], ['bounce', 'Bounce', 0, 1]]) {
-    const it = control(`t-${key}`, name, '', low, high, 0.01, body[key] ?? 0, value => { if (!edited) { save(); touched(); } body[key] = body.given[key] = value; });
-    parts.push(it);
+    parts.push(tune(`t-${key}`, name, low, high, body[key] ?? 0, value => { body[key] = body.given[key] = value; }));
   }
   const row = Object.assign(document.createElement('div'), { className: 'row ticks' });
   row.append(button(body.still ? 'Let it move' : 'Nail it down', () => rewrite(body, it => { if (body.still) { delete it.fixed; it.density ??= 600; it.friction ??= 0.4; } else it.fixed = true; })),
@@ -333,7 +339,7 @@ function pick(body) {
   const clear = body.given.glass;
   if (!body.parts.some(part => part.kind === 'half' || part.kind === 'arc')) row.append(button(clear ? 'Not glass' : 'Glass', () => rewrite(body, it => { if (clear) { delete it.glass; delete it.abbe; } else { it.glass = 1.52; it.abbe = 45; } })), button('Trail', () => { if (body.given.trail) { delete body.given.trail; keep.trails?.delete(body); } else body.given.trail = true; pick(body); }, Boolean(body.given.trail)));
   parts.push(row);
-  if (clear) parts.push(control('t-index', 'Refractive index', '', 1, 2.5, 0.01, clear, value => { body.given.glass = value; }));
+  if (clear) parts.push(tune('t-index', 'Refractive index', 1, 2.5, clear, value => { body.given.glass = value; }));
   box.replaceChildren(...parts);
   reading();
 }

@@ -19,6 +19,16 @@ test('the chain reaction runs to its end', () => {
   assert.ok(duck.x > 3.375 && duck.y < 1.3); // in the pool
 });
 
+test('cats go on falling on the bridge after it was rebuilt, and no more than 24', () => {
+  const scene = scenes.find(s => s.id === 'bridge'), cats = w => w.bodies.filter(b => b.given.face === 'cat').length;
+  let world = planarWorld(scene.build({}));
+  while (world.time < 4) { world.step(); scene.each(world, {}); }
+  assert.equal(cats(world), 3);
+  world = planarWorld(world.describe());
+  while (world.time < 1.5) { world.step(); scene.each(world, {}); }
+  assert.equal(cats(world), 4);
+});
+
 test('the trebuchet hits the tower as it stands', () => {
   const scene = scenes.find(s => s.id === 'trebuchet'), p = starting(scene), world = planarWorld(scene.build(p)), cat = world.bodies.find(b => b.given.face === 'cat');
   let hit = false;

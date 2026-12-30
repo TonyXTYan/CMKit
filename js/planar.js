@@ -303,7 +303,9 @@ export function planarWorld(description = {}) {
       }
       if (b.sweeps) {
         const more = b.m + h * gain(b);
-        b.parts[0].r *= Math.cbrt(more / b.m);
+        const wider = Math.cbrt(more / b.m);
+        b.parts[0].r *= wider;
+        b.inertia *= wider ** 2;
         setMass(b, more);
         changed = true;
       }

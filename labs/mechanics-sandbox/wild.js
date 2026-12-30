@@ -49,6 +49,7 @@ function letFly(world, p) {
   const sling = world.joints.find(j => j.given.sling), load = sling?.places[1].body;
   if (load && load.vx > 3 && Math.atan2(load.vy, load.vx) < p.opens * PI / 180) world.remove(sling);
 }
+const dropped = world => world.bodies.filter(b => b.given.dropped).length;
 function chainReaction() {
   const bodies = [], joints = [], springs = [], put = it => bodies.push(it) - 1, shelf = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); return put({ shape: { box: [L, 0.1] }, at: [(x0 + x1) / 2 + 0.05 * sin(a), (y0 + y1) / 2 - 0.05 * cos(a)], angle: a, fixed: true }); };
   put(floor(0));
@@ -189,13 +190,15 @@ export const wild = [
       return { bodies, joints: [{ kind: 'pin', a: {}, b: { body: 0 }, at: [0, 0] }, { kind: 'slide', a: {}, b: { body: 5 }, axis: [1, 0] }, ...bars.map(([a, b]) => ({ kind: 'rod', a: { body: a }, b: { body: b }, breaks: 5000 })), ...[0, 1, 2, 3, 4].map(i => ({ kind: 'pin', a: { body: i }, b: { body: first + i }, at: [1.1 * i, 0], hidden: true })), ...[0, 1, 2, 3, 4].map(i => ({ kind: 'slide', a: { body: first + i }, b: { body: i + 1 }, axis: [1, 0], turns: true }))] };
     },
     each: world => {
-      world.cats ??= 0;
-      if (world.time > 0.8 + 1.5 * world.cats && world.cats < 24 && world.bodies.length > 14) {
-        const x = 2.75 + 1.3 * sin(2.4 * world.cats);
-        world.addBody({ shape: { disc: 0.24 }, at: [x, 2.6], mass: 90, face: 'cat', colour: world.cats++, friction: 0.9, bounce: 0.05, upright: true });
+      // Counted from the world itself, so that it goes on rightly after something was changed or undone.
+      const cats = dropped(world);
+      if (world.time > (world.next ?? 0.8) && cats < 24) {
+        const x = 2.75 + 1.3 * sin(2.4 * cats);
+        world.next = world.time + 1.5;
+        world.addBody({ shape: { disc: 0.24 }, at: [x, 2.6], mass: 90, face: 'cat', colour: cats, dropped: true, friction: 0.9, bounce: 0.05, upright: true });
       }
     },
-    marks: (p, w) => w.cats ? [{ kind: 'words', x: 2.75, y: 3.1, words: `${w.cats} ${w.cats > 1 ? 'cats' : 'cat'}, ${90 * w.cats} kg` }] : [],
+    marks: (p, w) => { const n = dropped(w); return n ? [{ kind: 'words', x: 2.75, y: 3.1, words: `${n} ${n > 1 ? 'cats' : 'cat'}, ${90 * n} kg` }] : []; },
     view: () => ({ x: [-1.4, 6.9], y: [-2.3, 3.4] }),
   },
   {

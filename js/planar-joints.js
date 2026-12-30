@@ -77,7 +77,7 @@ export function gear(a, ra, b, rb, inside = false) {
     const value = ra * a.a + other * b.a - reach * line;
     start ??= value;
     rows[0].C = value - start;
-    const gx = -way * reach * -dy / d2, gy = -way * reach * dx / d2;
+    const gx = -way * reach * dy / d2, gy = way * reach * dx / d2;
     rows[0].J.set([gx, gy, ra, -gx, -gy, other]);
   } };
 }
