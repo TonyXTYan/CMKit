@@ -1,6 +1,8 @@
 # Two experiments with synchronisation
 
 Run these examples from the CMKit root. Both models neglect friction and external driving.
+For unequal damping or independent cross couplings, use the
+[coupled stability test](coupled-stability.md).
 
 ## Can a spring pass a motion from one mass to another?
 

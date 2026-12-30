@@ -16,6 +16,7 @@ Open `lab/inverted-oscillator/` to start. The [contributor guide](docs/contribut
 
 - Newtonian mechanics and conservation laws
 - Oscillations, rigid bodies and constrained motion
+- [Classical fluid mechanics](docs/fluids.md)
 - Lagrangian and Hamiltonian mechanics, nonlinear dynamics and chaos
 
 See [the nonlinear pendulum](docs/pendulum.md) for the equations, units and a comparison with MathKit.
@@ -31,9 +32,13 @@ The [bottle flip backend](docs/bottle.md) couples a rotating shell to a free
 water surface and includes a benchmark for 60 Hz simulation.
 The [3D bottle flip backend](docs/bottle3d.md) adds a shaped 500 mL bottle,
 free rotation and two fluid solvers benchmarked in Node and Chromium.
+For other flows, the [fluid mechanics guide](docs/fluids.md) covers
+analytical solutions, free surfaces, viscous flow, waves, shocks and
+three-dimensional lattice Boltzmann simulations on CPU and WebGPU.
 
 Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
-Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation.
+Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation,
+or test [when two damped oscillators settle](docs/coupled-stability.md).
 Race a [cycloid against a straight ramp](docs/brachistochrone.md), find the
 [normal modes of a vibrating chain](docs/chain.md) or compare
 [billiard trajectories with and without an obstacle](docs/billiards.md).

@@ -2,7 +2,7 @@ module Oscillations
 
 include("pendulum.jl")
 using .Pendulum: numerical_period
-export coupled_motion, pendulum_wave
+export coupled_motion, coupled_stability, pendulum_wave
 
 function finite(x)
     x isa Real && !(x isa Bool) && isfinite(Float64(x)) ||
@@ -35,6 +35,37 @@ function coupled_motion(system, state, t)
     energy(x, speed) = finite((m*speed*speed + k*x*x)/2)
     (state=[left, right, p, q], energy1=energy(left,p), energy2=energy(right,q),
      coupling_energy=finite(c*(right-left)*(right-left)/2))
+end
+
+"""Strict decay for stiffness [a b; c d] in s⁻² and damping 2 diag(g,h) in s⁻¹."""
+function coupled_stability(a, b, c, d, g, h)
+    a, d, g, h = positive.((a,d,g,h))
+    b, c = finite.((b,c))
+    product, upper = finite(b*c), positive(a*d)
+    product == 0 && b != 0 && c != 0 && throw(ArgumentError("Coupling product underflows"))
+    s, t, u, v = g >= h ? (g,h,d,a) : (h,g,a,d)
+    r = t/s
+    y = (v-u)/(1+r)
+    if r < floatmin(Float64)
+        z = 2*(y*(sqrt(t)/2)/sqrt(s))
+        shift = z*sqrt(t)/sqrt(s)
+        left = right = z
+    else
+        shift = y*r
+        left, right = y, shift
+    end
+    k = 1.0
+    if u+shift < floatmin(Float64)
+        k = 2.0^54
+        shift = r < floatmin(Float64) ? left*k*sqrt(t)/sqrt(s) : left*k*r
+    end
+    w = u*k+shift
+    omega2 = positive(w/k)
+    lo, mid, hi = sort([s/k,t,w])
+    outer = lo*hi
+    scale = left*right < 1 && min(outer,outer*mid) < floatmin(Float64) ? 2.0^54 : 1.0
+    lower = -positive((left*scale*right + (lo*scale*hi)*mid*4)/scale)
+    (product=product, lower=lower, upper=upper, omega2=omega2, stable=lower < product < upper)
 end
 
 """Return consecutive cycle counts, periods (s) and tuned lengths (m)."""

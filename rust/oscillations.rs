@@ -61,6 +61,74 @@ pub fn coupled_motion(system: [f64; 3], state: [f64; 4], t: f64) -> Result<Motio
     })
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CoupledStability {
+    pub product: f64,
+    pub lower: f64,
+    pub upper: f64,
+    pub omega2: f64,
+    pub stable: bool,
+}
+
+/// Strict decay for stiffness [[a,b],[c,d]] in s⁻² and damping 2 diag(g,h) in s⁻¹.
+pub fn coupled_stability(
+    a: f64,
+    b: f64,
+    c: f64,
+    d: f64,
+    g: f64,
+    h: f64,
+) -> Result<CoupledStability, &'static str> {
+    for x in [a, d, g, h] {
+        positive(x)?;
+    }
+    let upper = positive(a * d)?;
+    let product = b * c;
+    if !product.is_finite() || (product == 0.0 && b != 0.0 && c != 0.0) {
+        return Err("Unrepresentable coupling product");
+    }
+    let (s, t, u, v) = if g >= h { (g, h, d, a) } else { (h, g, a, d) };
+    let r = t / s;
+    let y = (v - u) / (1.0 + r);
+    let (shift, left, right) = if r < f64::MIN_POSITIVE {
+        let z = 2.0 * (y * (t.sqrt() / 2.0) / s.sqrt());
+        (z * t.sqrt() / s.sqrt(), z, z)
+    } else {
+        let shift = y * r;
+        (shift, y, shift)
+    };
+    let (k, weighted) = if u + shift < f64::MIN_POSITIVE {
+        let k = 2.0_f64.powi(54);
+        let shifted = if r < f64::MIN_POSITIVE {
+            left * k * t.sqrt() / s.sqrt()
+        } else {
+            left * k * r
+        };
+        (k, shifted)
+    } else {
+        (1.0, shift)
+    };
+    let w = u * k + weighted;
+    let omega2 = positive(w / k)?;
+    let mut factors = [s / k, t, w];
+    factors.sort_by(f64::total_cmp);
+    let [lo, mid, hi] = factors;
+    let outer = lo * hi;
+    let scale = if left * right < 1.0 && outer.min(outer * mid) < f64::MIN_POSITIVE {
+        2.0_f64.powi(54)
+    } else {
+        1.0
+    };
+    let lower = -positive((left * scale * right + (lo * scale * hi) * mid * 4.0) / scale)?;
+    Ok(CoupledStability {
+        product,
+        lower,
+        upper,
+        omega2,
+        stable: lower < product && product < upper,
+    })
+}
+
 /// Tune lengths for consecutive cycle counts using the nonlinear one-metre period.
 pub fn pendulum_wave(
     count: usize,
@@ -124,6 +192,44 @@ mod tests {
             // The analytical period at 90 degrees is 4 K(1/sqrt(2)) sqrt(L/g).
             assert!((7.416298709205488 * (bob.length / 9.81).sqrt() - bob.period).abs() < 1e-10);
         }
+    }
+
+    #[test]
+    fn stability_boundaries() {
+        for c in [-6.1, -6., -5.9, -3., -2.25, 0., 3.9, 4., 4.1] {
+            let s = coupled_stability(1., 1., c, 4., 0.5, 1.).unwrap();
+            assert_eq!((s.lower, s.upper, s.omega2, s.product), (-6., 4., 2., c));
+            assert_eq!(s.stable, -6. < c && c < 4.);
+            assert_eq!(s, coupled_stability(4., c, 1., 1., 1., 0.5).unwrap());
+        }
+        assert!(coupled_stability(1., 1., 1., 1., 0., 1.).is_err());
+        assert!(coupled_stability(1., 1e-200, 1e-200, 1., 1., 1.).is_err());
+        assert!(coupled_stability(1., f64::NAN, 1., 1., 1., 1.).is_err());
+    }
+
+    #[test]
+    fn stability_scaling() {
+        for (a, g, lower) in [(1e-150, 1e200, -4e250), (1e150, 1e-200, -4e-250)] {
+            let s = coupled_stability(a, 0., 0., a, g, g).unwrap();
+            assert!((s.lower / lower - 1.).abs() < 2e-14);
+        }
+        for (g, units) in [(2.0_f64.powi(-283), 1), (2.0_f64.powf(-282.5), 2)] {
+            let a = 2.0_f64.powi(-510);
+            let s = coupled_stability(a, 1., 0., a, g, g).unwrap();
+            assert_eq!(s.lower, -f64::from_bits(units));
+        }
+        let s = coupled_stability(
+            2.0_f64.powi(150),
+            1.,
+            0.,
+            f64::from_bits(1),
+            2.0_f64.powi(800),
+            2.0_f64.powi(-426),
+        )
+        .unwrap();
+        assert!((s.lower / (-1.25 * 2.0_f64.powi(-698)) - 1.).abs() < 2e-14);
+        let s = coupled_stability(1e300, 1., -0.5, 1e-300, 1e300, 1e-300).unwrap();
+        assert!((s.omega2 / 2e-300 - 1.).abs() < 2e-14 && (s.lower + 1.).abs() < 2e-14);
     }
 
     #[test]

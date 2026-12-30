@@ -41,6 +41,39 @@ export function coupledMotion({ mass, spring, coupling }, { x1, x2, v1, v2 }, t)
 }
 
 /**
+ * Strict asymptotic stability of x'' + 2g x' + a x + b y = 0 and
+ * y'' + 2h y' + c x + d y = 0. Rates g,h in s⁻¹, stiffnesses in s⁻².
+ */
+export function coupledStability({ a, b, c, d, g, h }) {
+  [a, d, g, h].forEach(positive);
+  const product = finite(finite(b) * finite(c)), upper = positive(a * d);
+  if (product === 0 && b !== 0 && c !== 0) throw new RangeError('Coupling product underflows');
+
+  // Put the larger damping rate first. u has the larger weight in Ω².
+  const [s, t, u, v] = g >= h ? [g, h, d, a] : [h, g, a, d];
+  const r = t / s, y = (v - u) / (1 + r);
+  let shift = y * r, left = y, right = shift;
+  if (r < 2 ** -1022) {
+    // Apply √r twice. The ratio can vanish while y²r remains large.
+    const z = 2 * (y * (Math.sqrt(t) / 2) / Math.sqrt(s));
+    shift = z * Math.sqrt(t) / Math.sqrt(s);
+    left = right = z;
+  }
+  // Keep a subnormal Ω² scaled until it has been multiplied by the damping.
+  const k = u + shift < 2 ** -1022 ? 2 ** 54 : 1;
+  const weighted = k === 1 ? shift :
+    r < 2 ** -1022 ? (left * k * Math.sqrt(t)) / Math.sqrt(s) : left * k * r;
+  const w = u * k + weighted, omega2 = positive(w / k);
+  // The product g*h can overflow or underflow even when g*h*Ω² fits.
+  const [lo, mid, hi] = [s / k, t, w].sort((x, y) => x - y);
+  // Accumulate both contributions before rounding a subnormal limit.
+  const outer = lo * hi;
+  const scale = left * right < 1 && (outer < 2 ** -1022 || outer * mid < 2 ** -1022) ? 2 ** 54 : 1;
+  const lower = -positive((left * scale * right + (lo * scale * hi) * mid * 4) / scale);
+  return { product, lower, upper, omega2, stable: lower < product && product < upper };
+}
+
+/**
  * Lengths (m) for independent pendulums released together from rest at amplitude (rad).
  * During duration (s), each successive bob completes one more cycle than its predecessor.
  * The period scales as √L at fixed amplitude and gravity (m/s²).
