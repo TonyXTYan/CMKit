@@ -24,9 +24,10 @@ export function turnedTo(from, to) {
   return [from[0] + d * cos(angle), from[1] + d * sin(angle)];
 }
 /** Where a rope, spring, rod or pin takes hold when the pointer is at `at`: the middle of the thing there if it is near, or else the grid as
- *  long as that is still on the thing, or else just there. `centre` is null on open ground, and `holds` says whether a place is on the thing. */
+ *  long as that is still on the thing, or else just there. `centre` is null on open ground, and `holds` says whether a place is on the thing, or
+ *  on every thing that a pin goes through. */
 export function gripAt(at, step, near, centre = null, holds = () => true) {
-  if (centre && hypot(at[0] - centre[0], at[1] - centre[1]) < near) return [...centre];
+  if (centre && hypot(at[0] - centre[0], at[1] - centre[1]) < near && holds(...centre)) return [...centre];
   const grid = toGrid(at, step);
   return holds(...grid) ? grid : at;
 }

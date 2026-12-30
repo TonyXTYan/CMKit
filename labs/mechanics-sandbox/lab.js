@@ -465,7 +465,7 @@ function land(at, from = null) {
   const size = step();
   if (!size || tool === 'shape' || tool === 'grab' || tool === 'rub' || tool === 'motor') return at;
   if (tool === 'pin') { const body = lying(...at).at(-1); return body ? gripAt(at, size, 10 / view.scale, body.still ? null : [body.x, body.y], (x, y) => lying(...at).every(b => hits(b, x, y, 0))) : toGrid(at, size); }
-  if (['spring', 'rod', 'rope'].includes(tool)) { const body = movable(...at); return gripAt(at, size, 10 / view.scale, body && !body.still ? [body.x, body.y] : null, (x, y) => movable(x, y) === body); }
+  if (['spring', 'rod', 'rope'].includes(tool)) { const body = movable(...at); return gripAt(at, size, 10 / view.scale, body && !body.still ? [body.x, body.y] : null, (x, y) => body ? hits(body, x, y, 0) : !movable(x, y)); }
   if (!from) return toGrid(at, size);
   return tool === 'box' || tool === 'water' ? cornerOf(from, at, size) : tool === 'light' ? turnedTo(from, at) : at;
 }

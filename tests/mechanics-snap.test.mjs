@@ -43,6 +43,7 @@ test('ropes and pins take the middle first, then the grid on the thing, and neve
   assert.deepEqual(gripAt([0.62, 0.58], 0.1, 0.05, body.centre, body.on), [0.6, 0.6]);
   assert.deepEqual(gripAt([0.7, 0.4], 0.3, 0.05, body.centre, body.on), [0.7, 0.4]); // the nearest place, [0.6, 0.3], isn't on it
   assert.deepEqual(gripAt([2.04, 1.96], 0.1, 0.05), [2, 2]);
+  assert.deepEqual(gripAt([0.06, 0], 0.1, 0.1, [0, 0], x => x > 0.05 && x < 0.25), [0.1, 0]); // the middle of one thing, but not on the other that is pinned to it
 });
 
 test('an outline drawn by hand comes out with its corners on the grid', () => {
