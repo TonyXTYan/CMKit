@@ -1,7 +1,7 @@
 // Sealed 3D bottle flip. SI units, world y upwards, active scalar-first
 // quaternions. The shell origin is its own centre of mass.
 import { shape, createCavity } from './bottle3d-shape.js';
-import { createFluid3D, sound } from './bottle3d-fluid.js';
+import { createFluid3D, sound } from './particle-kernel.js';
 import { createWasmFluid3D } from './bottle3d-wasm.js';
 import { shell, rotate, inverseMass, impulse, updateSpin, floorHeight, createFloor } from './bottle3d-body.js';
 

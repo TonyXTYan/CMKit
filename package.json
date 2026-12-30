@@ -12,6 +12,7 @@
     "./collisions": "./js/collisions.js",
     "./constraints": "./js/constraints.js",
     "./double-pendulum": "./js/double-pendulum.js",
+    "./fluids": "./js/fluids.js",
     "./forces": "./js/forces.js",
     "./inverted-oscillator": "./js/inverted-oscillator.js",
     "./mechanics": "./js/mechanics.js",

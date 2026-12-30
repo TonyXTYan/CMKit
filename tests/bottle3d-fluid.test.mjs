@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createFluid3D } from '../js/bottle3d-fluid.js';
+import { createFluid3D } from '../js/particle-kernel.js';
 
 const h = 0.01; // metres
 const near = (a, b, tolerance = 1e-12) =>

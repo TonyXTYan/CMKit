@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createBottleFlip3D } from '@tonyxtyan/cmkit/bottle3d';
-import { createFluid3D } from '../js/bottle3d-fluid.js';
+import { createFluid3D } from '../js/particle-kernel.js';
 import { createWasmFluid3D } from '../js/bottle3d-wasm.js';
 
 if (process.argv.length !== 3) {
