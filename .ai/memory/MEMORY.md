@@ -8,6 +8,7 @@ Index of active memory files. One line per file.
 
 ## Results (`results/`)
 
+- [Mechanics sandbox](results/2026-12-30-mechanics-sandbox.md): what Tony asked for, and the choices behind the planar engine (30 Dec 2026, settled).
 - [Coupled stability](results/2026-12-30-coupled-stability.md) records the scope of the two-oscillator calculation (30 Dec 2026, settled).
 - [Classical fluid mechanics](results/2026-12-29-fluid-mechanics.md) records the sequence and review plan (29 Dec 2026, settled).
 - [Catching an inverted oscillator](results/2026-12-29-inverted-oscillator.md) is the first interactive lab, a game (29 Dec 2026, settled 30 Dec).

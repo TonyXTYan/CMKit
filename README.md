@@ -1,16 +1,19 @@
 # CMKit
 
 CMKit works out how things move: pendulums, springs, orbits and systems of many bodies, billiards
-and collisions, bodies that spin, and a bottle that flips with water in it. Motion can start from
-forces, from a Lagrangian or from a Hamiltonian.
+and collisions, bodies that spin, solid bodies with joints, ropes, gears and water, and a bottle
+that flips with water in it. Motion can start from forces, from a Lagrangian or from a Hamiltonian.
 
 > **Status:** Early. The JavaScript, Python and Rust versions are tested; the Julia and Wolfram ones have not been run yet. The shared repository, documentation and build architecture of PhysicsKits and PhysLib Extensions is still being reorganized, so other structure waits until the shared conventions settle.
 
-## First lab
+## Labs
 
-[Catching an inverted oscillator](docs/inverted-oscillator.md) explores the inverted oscillator.
+- [Mechanics sandbox](docs/mechanics-sandbox.md): machines to build and break, and 36 exam problems that play themselves
+  out after you guess the answer.
+- [Catching an inverted oscillator](docs/inverted-oscillator.md): balance a cat on a pole.
+
 Build the unpublished pages with `node tools/site.mjs OUT` and serve `OUT/` over HTTP.
-Open `lab/inverted-oscillator/` to start. The [contributor guide](docs/contributing.md#adding-a-lab) explains how to add a lab.
+Open `lab/mechanics-sandbox/` or `lab/inverted-oscillator/` to start. The [contributor guide](docs/contributing.md#adding-a-lab) explains how to add a lab.
 
 ## Planned scope
 
@@ -25,7 +28,8 @@ For general systems, use [N-body dynamics](docs/nbody.md) with
 Use [collisions and boundaries](docs/collisions.md) in JavaScript to find the first
 impact of a disc or sphere, resolve it or follow a ball inside a box.
 Derive motion from a [Lagrangian or Hamiltonian](docs/mechanics.md),
-[constrain bond lengths](docs/constraints.md) or integrate
+[constrain bond lengths](docs/constraints.md), move [solid bodies with joints, ropes, gears, contacts
+and water](docs/planar.md), follow [rays of light](docs/light-rays.md) through them or integrate
 [rigid bodies and charged particles](docs/rigid.md).
 For larger particle systems see [Barnes–Hut gravity, neighbour lists and Hermite steps](docs/spatial.md).
 The [bottle flip backend](docs/bottle.md) couples a rotating shell to a free

@@ -17,3 +17,5 @@ export * from './spatial.js';
 export * from './bottle.js';
 export * from './bottle3d.js';
 export * from './inverted-oscillator.js';
+export { convexPieces, planarWorld, submergedPart } from './planar.js';
+export { indexAt, refract, traceRay } from './light-rays.js';
