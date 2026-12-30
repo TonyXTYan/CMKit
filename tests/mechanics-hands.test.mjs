@@ -151,6 +151,8 @@ test('the forces that are told of a body are all that move it: hand, drag, thrus
     before = now;
   }
   for (const f of w.forcesOn(ball)) seen.add(f.kind);
+  w.hands = [];
+  assert.ok(w.forcesOn(ball).every(f => f.kind !== 'hand'), 'a hand that has let go pulls no more, before the next step too');
   for (const kind of ['weight', 'drag', 'thrust', 'mist', 'hand', 'buoyancy']) assert.ok(seen.has(kind), kind);
 });
 

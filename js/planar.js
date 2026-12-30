@@ -284,7 +284,7 @@ export function planarWorld(description = {}) {
       const most = hand.most ?? 60 * m * max(9.81, gravity), size = hypot(fx, fy);
       if (size > most) { fx *= most / size; fy *= most / size; }
       hand.force = [fx, fy];
-      told(body, 'hand', x, y, fx, fy);
+      push(body, x, y, fx, fy);
       body.ft -= 0.2 * hand.stiff * body.inertia * body.w;
     }
   }
@@ -888,6 +888,7 @@ export function planarWorld(description = {}) {
       const f = (gas.b === body ? 1 : -1) * (gas.pressure - gas.outside) * gas.area;
       add('pressure', ...pointOf(body, gas.b === body ? gas.lb : gas.la), f * gas.axis[0], f * gas.axis[1]);
     }
+    for (const hand of world.hands) if (hand.body === body && hand.force) add('hand', ...pointOf(body, hand.at), ...hand.force); // one that has let go pulls no more
     for (const f of body.others ?? []) add(f.kind, f.x, f.y, f.fx, f.fy);
     return list;
   };
