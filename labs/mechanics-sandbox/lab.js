@@ -136,6 +136,7 @@ function over() {
  */
 function nudge() {
   const free = world.bodies.filter(b => !b.still && !b.given.unseen), body = picked && !picked.still ? picked : free[Math.floor(Math.random() * free.length)];
+  if (!body) { byId('felt').hidden = false; byId('felt').textContent = 'Nothing here can move. Add something, or start over.'; return; }
   const index = world.bodies.indexOf(body), held = picked === body, was = world.bodies, [next, twin] = twins(world, planarWorld, index);
   next.onBreak = world.onBreak;
   world = next;
@@ -153,7 +154,7 @@ function listen() {
   world.bodies.forEach((b, i) => { if (!b.still && !reached.has(i) && apart(b, twin.bodies[i]) > 1e-3) { reached.set(i, world.time); echo.last = [i, world.time - from]; } });
   const some = reached.size - 1, [last, after] = echo.last ?? [], done = echo.done = reached.size >= all;
   byId('felt').hidden = false;
-  byId('felt').textContent = `A nudge to ${called(world.bodies[index])}. ${done ? `All ${all - 1} others have felt it` : `${some} of ${all - 1} others have felt it`}${last === undefined ? '.' : `, ${called(world.bodies[last])} last, after ${number(after, 2)} s.`}`;
+  byId('felt').textContent = `A nudge to ${called(world.bodies[index])}. ${all < 2 ? 'There is nothing else that can move' : done ? `All ${all - 1} others have felt it` : `${some} of ${all - 1} others have felt it`}${last === undefined ? '.' : `, ${called(world.bodies[last])} last, after ${number(after, 2)} s.`}`;
   if (done && world.time - from - after > 1.5 || world.time - from > 8) echo = null;
 }
 /** The rims of what was reached: bright at first, then fainter. */

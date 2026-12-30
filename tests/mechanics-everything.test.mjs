@@ -44,6 +44,15 @@ test('a nudge to any part moves every other by more than a millimetre within thr
   for (const i of free) assert.equal(apart(b.bodies[i], line[49][i]), 0);
 });
 
+test('it can be nudged after its rocket has burnt out', () => {
+  const plan = everything();
+  plan.bodies.find(b => b.burns).burns.fuel = 0.001;
+  const world = until(planarWorld(plan), 0.3), [a, b] = twins(world, planarWorld, world.bodies.findIndex(it => !it.still));
+  assert.equal(world.bodies.find(it => it.burns).burns.fuel, 0);
+  for (const w of [a, b]) until(w, 0.4);
+  assert.ok(apart(a.bodies.find(it => it.burns), b.bodies.find(it => it.burns)) > 0);
+});
+
 test('without motor, rocket and snow its energy only goes down', () => {
   const world = planarWorld(everything({ driven: false }));
   let least = world.energy().total, rise = 0;
