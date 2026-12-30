@@ -56,13 +56,16 @@ assert.throws(() => wasm(3, 0.01, 'unknown'), RangeError);
 
 // Also run the whole coupled trajectory, without copying positions between
 // solvers. The documented build disables multiply-add contraction.
-for (const method of ['sph', 'pbf']) {
-  const js = createBottleFlip3D({ columns: 6, method });
-  const compiledSim = createBottleFlip3D({ columns: 6, method, wasm: compiled });
+for (const columns of [6,7]) for (const method of ['sph', 'pbf']) {
+  const js = createBottleFlip3D({ columns, method });
+  const compiledSim = createBottleFlip3D({ columns, method, wasm: compiled });
+  const count = js.snapshot().particles.x.length;
+  if (columns === 7) assert.equal(count,152);
+  assert.deepEqual(compiledSim.snapshot(),js.snapshot());
   for (let i = 0; i < 120; i++) {
     js.step();
     compiledSim.step();
     assert.deepEqual(compiledSim.snapshot(), js.snapshot());
   }
-  console.log(method, 'matched over 120 coupled frames');
+  console.log(method, count, 'particles matched over 120 coupled frames');
 }

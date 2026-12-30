@@ -181,7 +181,7 @@ The shell, wall and floor contacts, integration and snapshots remain in
 JavaScript in all cases. The comparison script checks fluid velocities to
 10⁻¹² m/s on small and large lattices up to 2,048 particles. With the build
 above, the maximum difference was zero for both methods. All snapshots also
-matched exactly over 120 coupled frames at six columns.
+matched exactly over 120 coupled frames at six and seven columns.
 
 ## Measurements
 

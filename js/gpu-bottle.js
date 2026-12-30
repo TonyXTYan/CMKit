@@ -7,22 +7,22 @@ import { shape } from './bottle3d-shape.js';
 import { prepareBottle, bottleSnapshot } from './bottle3d-body.js';
 import { sound } from './particle-kernel.js';
 
-function pack(x, y, z) {
+function pack(x, y, z, origin) {
   // One unused entry for dry runs gives the shell shader valid bindings.
   const data = new Float32Array(4*Math.max(x.length,1));
   for (let i = 0; i < x.length; i++) {
-    data[4*i] = x[i];
-    data[4*i+1] = y[i];
-    data[4*i+2] = z[i];
+    data[4*i] = x[i]-origin[0];
+    data[4*i+1] = y[i]-origin[1];
+    data[4*i+2] = z[i]-origin[2];
   }
   return data;
 }
 
-function unpack(data, x, y, z) {
+function unpack(data, x, y, z, origin) {
   for (let i = 0; i < x.length; i++) {
-    x[i] = data[4*i];
-    y[i] = data[4*i+1];
-    z[i] = data[4*i+2];
+    x[i] = data[4*i]+origin[0];
+    y[i] = data[4*i+1]+origin[1];
+    z[i] = data[4*i+2]+origin[2];
   }
 }
 
@@ -40,16 +40,20 @@ export async function createWebGPUBottleFlip3D(device, options = {}) {
     if (device.limits.maxStorageBuffersPerShaderStage < (count ? 7 : 6)) {
       throw new RangeError('Insufficient storage bindings for a GPU bottle');
     }
+    // The floor fixes y = 0. Remove the horizontal launch offset and
+    // store water positions and velocities relative to the moving shell.
+    // All axes stay parallel to the world axes.
+    const origin = [b.p[0],0,b.p[2]];
     const initial = new Float32Array(36);
-    initial.set([...b.p,b.mass,...b.v,b.inv,...b.q,...b.L,b.diff,...b.w,p.mass,0,1]);
+    initial.set([0,b.p[1],0,b.mass,...b.v,b.inv,...b.q,...b.L,b.diff,...b.w,p.mass,0,1]);
     const body = ctx.buffer(initial);
-    const positions = ctx.buffer(pack(p.x,p.y,p.z));
-    const velocities = ctx.buffer(pack(p.vx,p.vy,p.vz));
+    const positions = ctx.buffer(pack(p.x,p.y,p.z,b.p));
+    const velocities = ctx.buffer(pack(p.vx,p.vy,p.vz,b.v));
     const contacts = ctx.buffer(32*Math.max(1,count));
     const rings = ctx.buffer(new Float32Array(shape.profile.flat()));
     const status = ctx.buffer(12);
     const input = new Float32Array([0,gravity,1/60,0,spacing,radius,refinement,
-      method === 'sph' ? sound : 0,Number(floor),friction,restitution,0]);
+      method === 'sph' ? sound : 0,Number(floor),friction,restitution,0,origin[0],origin[2]]);
     const params = ctx.buffer(input);
     const drift = await ctx.kernel(driftCode, 'Bottle CFL step and torque-free rotation');
     const couple = await ctx.kernel(coupleCode, 'Water and shell contact impulses');
@@ -105,14 +109,14 @@ export async function createWebGPUBottleFlip3D(device, options = {}) {
         if (!(Math.abs(length-1) < 1e-4)) throw new RangeError('Invalid GPU bottle orientation');
         return Array.from(q, x => x/length);
       }
-      b.p = xyz(0);
+      b.p = xyz(0).map((x,k) => x+origin[k]);
       b.v = xyz(4);
       b.q = orientation(8);
       b.L = xyz(12);
       b.w = xyz(16);
       if (count) {
-        unpack(await ctx.read(positions),p.x,p.y,p.z);
-        unpack(await ctx.read(velocities),p.vx,p.vy,p.vz);
+        unpack(await ctx.read(positions),p.x,p.y,p.z,b.p);
+        unpack(await ctx.read(velocities),p.vx,p.vy,p.vz,b.v);
       }
       const hit = flags[23] ? { velocity: xyz(24), time: data[27],
         orientation: orientation(28), omega: xyz(32) } : null;

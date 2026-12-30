@@ -7,9 +7,9 @@ struct Section {
   k: f32, invDen: f32, d: f32, arc: f32
 }
 @group(0) @binding(0) var<storage, read_write> positions: array<vec4f>;
-@group(0) @binding(1) var<storage, read_write> velocities: array<vec4f>;
+@group(0) @binding(1) var<storage, read> velocities: array<vec4f>;
 @group(0) @binding(2) var<storage, read> body: array<vec4f>;
-@group(0) @binding(3) var<storage, read> params: vec2f;
+@group(0) @binding(3) var<storage, read> stepSize: f32;
 @group(0) @binding(4) var<storage, read_write> contacts: array<vec4f>;
 @group(0) @binding(5) var<storage, read> profile: array<Section>;
 
@@ -79,14 +79,13 @@ fn project(point: vec2f) -> vec2f {
 @compute @workgroup_size(128)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  let dt = params.x;
+  let dt = stepSize;
   if (i >= arrayLength(&positions) || dt == 0.0) { return; }
   let p = positions[i];
   let v = velocities[i];
-  let dv = vec3f(0, -dt * params.y, 0);
-  let moved = p.xyz + dt * (v.xyz + 0.5 * dv);
-  positions[i] = vec4f(moved,p.w);
-  velocities[i] = vec4f(v.xyz + dv,v.w);
+  // Shell and water receive the same gravitational acceleration.
+  let offset = p.xyz + dt * v.xyz;
+  positions[i] = vec4f(offset,p.w);
   contacts[2u*i] = vec4f(0);
   contacts[2u*i+1u] = vec4f(0);
 
@@ -95,7 +94,6 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let q = body[2];
   let axis = normalize(vec3f(2.0*(q.y*q.z - q.x*q.w),
       1.0 - 2.0*(q.y*q.y + q.w*q.w), 2.0*(q.z*q.w + q.x*q.y)));
-  let offset = moved - body[0].xyz;
   let height = dot(offset,axis);
   let radial = offset - height*axis;
   let radius = length(radial);
@@ -107,8 +105,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   contacts[2u*i+1u] = vec4f(normalize(shift),0);
 }`;
 
-/** Drift particles and record corrections in world coordinates, leaving
- * the coupled solver to apply the displacements and reaction impulses. */
+/** Drift shell-relative positions using relative velocities in world
+ * axes. Leave the displacements and impulses to the coupled solver. */
 export async function createGPUCavity(ctx, count, spacing) {
   if (!Number.isFinite(spacing) || spacing < shape.diameter / 12 || spacing > shape.diameter / 5) {
     throw new RangeError('Expected 5 to 12 spacings across the diameter');
@@ -128,7 +126,7 @@ export async function createGPUCavity(ctx, count, spacing) {
   return (encoder, positions, velocities, body, step, contacts) => {
     const buffers = [positions, velocities, body, step, contacts, profile];
     if (positions?.size !== 16*count || velocities?.size !== 16*count || !(body?.size >= 48) ||
-        !(step?.size >= 8) || !(contacts?.size >= 32*count) || new Set(buffers).size !== 6) {
+        !(step?.size >= 4) || !(contacts?.size >= 32*count) || new Set(buffers).size !== 6) {
       throw new RangeError('Expected distinct particle, shell, step and contact buffers of the required sizes');
     }
     drift(encoder,buffers,groups);

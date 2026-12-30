@@ -2,8 +2,10 @@
 
 Measurements used a shared Linux x64 host reporting an AMD EPYC 9V74,
 four CPU cores of quota, Node 24.22.3 and headless Chromium 156.0.8078.79.
-WebGPU ran on **SwiftShader**, a software implementation. Node used Dawn
-via `webgpu` 0.6.2. Chromium's default headless configuration returned no
+The WebGPU timings use **SwiftShader**, a software implementation.
+Node used Dawn via `webgpu` 0.6.2. A separate validation run used Mesa
+llvmpipe 25.0.7 with LLVM 19.1.7, also in software.
+Chromium's default headless configuration returned no
 adapter. The isolated [browser test](gpu-profile.md#run-from-a-shell)
 requested software explicitly. Physical GPU performance is unmeasured.
 
@@ -50,7 +52,7 @@ Zig 0.17.1 emitted `f64x2.add` and `v128` loads and stores with these
 settings. This enables vectorisation in parts of the update. The
 [comparison script](../tests/compare-bottle3d-wasm.mjs) found zero
 maximum velocity difference in the kernel checks and agreement over
-120 coupled frames for each method.
+120 coupled frames for each method at six and seven columns.
 
 | Engine | Method | SIMD mean ms | SIMD p95 ms | Over 16.67 ms |
 | --- | --- | ---: | ---: | ---: |
@@ -68,9 +70,11 @@ SIMD advantage. Profile a compiled module before choosing it.
 
 Run the [13 workloads](gpu-profile.md#reference-workloads) with the
 default profile settings. All snapshots at ticks 0, 1 and 30 passed in
-both environments. The largest normalised discrepancy was 0.24 of the
-allowed error. The additional [high-spin stress case](gpu-profile.md#bottle-stress-case)
-failed particle agreement on tick 30. It is excluded from the table.
+both environments. The largest normalised discrepancy was below 0.050
+of the allowed error. All 13 also passed on llvmpipe in Node, with a
+maximum ratio below 0.053. The additional
+[high-spin stress case](gpu-profile.md#bottle-stress-case) failed particle
+agreement on tick 30 in all three runs. It is excluded from the table.
 
 Numbers below are **median batched milliseconds per tick** over five
 samples of four ticks, after one warm-up round. Each batch waits for
@@ -81,24 +85,26 @@ step-plus-snapshot metric for latency decisions.
 
 | Case | Node CPU | Node SwiftShader | Chromium CPU | Chromium SwiftShader |
 | --- | ---: | ---: | ---: | ---: |
-| N-body | 0.738 | 7.583 | 0.250 | 4.475 |
-| Boris | 6.821 | 0.535 | 4.075 | 1.025 |
-| Gentle PBF bottle, 45 particles | 1.304 | 15.415 | 3.050 | 12.100 |
-| SPH in a box | 2.262 | 1.595 | 0.625 | 1.525 |
-| Incompressible flow | 1.294 | 55.441 | 0.450 | 48.050 |
-| APIC | 1.383 | 13.878 | 0.625 | 13.425 |
-| D2Q9 | 0.284 | 3.842 | 0.100 | 2.950 |
-| D3Q19 | 1.024 | 2.128 | 0.525 | 3.150 |
-| Shallow water | 0.541 | 2.708 | 0.250 | 1.050 |
-| Compressible Euler | 0.119 | 0.866 | 0.125 | 1.300 |
-| Spring chain | 0.010 | 1.865 | 0.025 | 3.000 |
-| Hinged rotors | 9.609 | 1.209 | 3.850 | 1.575 |
-| Cloth | 0.526 | 2.171 | 0.750 | 2.850 |
+| N-body | 0.460 | 6.809 | 0.350 | 3.425 |
+| Boris | 7.010 | 0.586 | 5.500 | 0.925 |
+| Gentle PBF bottle, 45 particles | 3.401 | 28.486 | 0.975 | 13.300 |
+| SPH in a box | 0.351 | 2.045 | 0.300 | 1.625 |
+| Incompressible flow | 1.617 | 49.187 | 0.300 | 48.175 |
+| APIC | 0.959 | 9.846 | 1.050 | 8.350 |
+| D2Q9 | 0.074 | 0.410 | 0.100 | 1.525 |
+| D3Q19 | 0.754 | 0.463 | 1.200 | 2.650 |
+| Shallow water | 0.309 | 0.672 | 0.400 | 2.225 |
+| Compressible Euler | 0.093 | 0.580 | 0.125 | 1.775 |
+| Spring chain | 0.016 | 0.646 | 0.025 | 1.175 |
+| Hinged rotors | 4.545 | 0.858 | 5.700 | 3.675 |
+| Cloth | 0.604 | 1.371 | 0.950 | 2.625 |
 
-For the gentle bottle the scalar C/Wasm medians were 0.397 and 0.300 ms
-per tick. Its p95 with a full snapshot was 0.928 and 1.500 ms respectively.
-The default interactive policy selected the C/Wasm bottle and JavaScript
-for the other twelve cases. Software adapters remain available for
+For the gentle bottle the scalar C/Wasm medians were 1.296 and 0.350 ms
+per tick. Its p95 with a full snapshot was 1.933 and 1.100 ms respectively.
+In these two runs the default interactive policy selected the C/Wasm
+bottle and JavaScript for the other twelve cases. In the separate
+llvmpipe run JavaScript won the gentle bottle case. The fast throw
+selected C/Wasm in all three runs. Software adapters remain available for
 explicit comparisons. A simulation tick can represent a very different
 physical interval across these workloads.
 
@@ -112,13 +118,28 @@ of timings excludes snapshots. The last timing includes them.
 
 | Method | Median step (ms) | p95 step + snapshot (ms) | First impact (s) | CPU first impact (s) |
 | --- | ---: | ---: | ---: | ---: |
-| PBF | 112.40 | 299.08 | 0.6568524 | 0.6568530 |
-| SPH | 286.78 | 621.46 | 0.6562932 | 0.6563091 |
-| DFSPH | 396.63 | 959.90 | 0.6568540 | Unavailable |
+| PBF | 120.80 | 327.05 | 0.6568527 | 0.6568530 |
+| SPH | 365.48 | 688.90 | 0.6562580 | 0.6563091 |
+| DFSPH | 384.89 | 727.74 | 0.6568558 | Unavailable |
 
 All three passed the [invariant and geometry checks](gpu-bottle.md#checks).
-The largest in-flight centre-of-mass component error was below 2.07 µm.
+The largest in-flight centre-of-mass component error was below 1.81 µm.
 The largest required displacement to restore cavity clearance was below
-0.057 µm. These are aggregate and boundary checks. They do not imply
-that each particle follows its CPU trajectory. All three ran well
-outside the 60 Hz budget on SwiftShader.
+0.031 µm. All three ran well outside the 60 Hz budget on SwiftShader.
+
+### Launch sensitivity
+
+At frame 30 the largest individual particle coordinate difference between
+CPU and WebGPU was 60.86 mm for PBF and 35.95 mm for SPH. Both exceed
+the [selection tolerances](gpu-parity.md). The first impact times still
+agreed to within 0.4 µs and 52 µs respectively for this launch.
+
+To separate sensitivity to initial conditions from implementation
+differences, `flight` repeats the same 152-particle PBF throw entirely
+in double precision. Changing the starting z spin from 25 rad/s by
+−10⁻⁷ and +10⁻⁷ rad/s moved individual particle coordinates by up to
+30.66 and 10.13 mm at frame 30. The first impact times shifted by
++1.72 and −0.21 µs. This test measures two small perturbations. It
+does not bound trajectory error or predict whether the bottle will land
+upright. Keep the particle check enabled for applications that depend
+on individual trajectories.

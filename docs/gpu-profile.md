@@ -61,8 +61,8 @@ floor contact, so it cannot establish landing accuracy.
 
 In a separate check on SwiftShader 5.0.0, a software adapter,
 the largest absolute CPU to GPU particle coordinate difference at 30 ticks
-was about 11 µm. Changing only the starting spin to the full throw
-[2,1,25] rad/s increased that difference to about 8.4 mm. Small changes
+was about 1.1 µm. Changing only the starting spin to the full throw
+[2,1,25] rad/s increased that difference to about 12.5 mm. Small changes
 in the timing of wall impulses affect subsequent particle motion. For the
 full throw, also check [conservation, clearance and impact timing](gpu-bottle.md#checks).
 To repeat the stress case, keep the 35% fill, five spacings across

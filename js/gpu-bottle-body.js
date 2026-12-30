@@ -1,5 +1,7 @@
 // World axes, scalar-first unit quaternion and angular momentum about
-// the empty shell's centre. Keep the first three vectors in cavity order.
+// the empty shell's centre. Only the horizontal launch offset is removed
+// from the shell position. The water uses shell-relative displacements
+// and velocities. Keep the first three vectors in cavity order.
 const shared = `
 struct Body {
   p: vec3f, mass: f32,
@@ -16,6 +18,7 @@ struct Step {
   dt: f32, gravity: f32, left: f32, substeps: f32,
   spacing: f32, radius: f32, refine: f32, sound: f32,
   floorOn: f32, friction: f32, bounce: f32, endTime: f32,
+  originXZ: vec2f,
 }
 @group(0) @binding(0) var<storage,read_write> b: Body;
 @group(0) @binding(1) var<storage,read_write> ctl: Step;
@@ -45,7 +48,7 @@ var<workgroup> peak: array<f32,64>;
 fn main(@builtin(local_invocation_index) lane: u32) {
   var speed2 = 0.0;
   for (var i = lane; i < particleCount(); i += 64u) {
-    let dv = velocity[i].xyz - b.v;
+    let dv = velocity[i].xyz;
     speed2 = max(speed2, dot(dv,dv));
   }
   peak[lane] = speed2;
@@ -72,15 +75,18 @@ fn main(@builtin(local_invocation_index) lane: u32) {
   let g = vec3f(0,ctl.gravity*dt,0);
   b.p += dt*(b.v-0.5*g);
   b.v -= g;
-  let l = length(b.L);
-  if (l > 0.0) {
-    let precession = 0.5*dt*b.invT*l;
-    let spin = 0.5*dt*b.diff*dot(b.L,axis());
-    let world = vec4f(cos(precession), sin(precession)*(b.L/l));
-    let local = vec4f(cos(spin),0,sin(spin),0);
-    b.q = normalize(product(product(world,b.q),local));
-    b.w = inverseInertia(b.L);
-  }
+  // Both half-angles are below 0.019 radians by the step bound.
+  // Small-angle polynomials avoid accumulating device sin/cos errors,
+  // with sinc(0) = 1 even at zero angular momentum.
+  let precession = (0.5*dt*b.invT)*b.L;
+  let spin = 0.5*dt*b.diff*dot(b.L,axis());
+  let t = vec2f(dot(precession,precession),spin*spin);
+  let c = vec2f(1.0)+t*(t*(1.0/24.0)-vec2f(0.5));
+  let sinc = vec2f(1.0)+t*(t*(1.0/120.0)-vec2f(1.0/6.0));
+  let world = vec4f(c.x,sinc.x*precession);
+  let local = vec4f(c.y,0,sinc.y*spin,0);
+  b.q = normalize(product(product(world,b.q),local));
+  b.w = inverseInertia(b.L);
 }
 `;
 
@@ -116,7 +122,7 @@ fn correct(displacement: vec3f, angular: vec3f, n: u32) {
   var squares = vec3f(0);
   var mixed = vec3f(0);
   for (var i = 0u; i < n; i++) {
-    let r = position[i].xyz - b.p;
+    let r = position[i].xyz;
     c += r;
     v += velocity[i].xyz;
     squares += r*r;
@@ -138,9 +144,10 @@ fn correct(displacement: vec3f, angular: vec3f, n: u32) {
   let shift = displacement*(b.m/total);
   b.L += T*omega + (diff*dot(e,omega))*e;
   b.w = inverseInertia(b.L);
+  // Subtract the shell's change in velocity. A common translation
+  // cancels, and the two spin corrections differ by omega cross r.
   for (var i = 0u; i < n; i++) {
-    velocity[i] += vec4f(cross(omega,position[i].xyz-b.p-c),0);
-    position[i] -= vec4f(shift,0);
+    velocity[i] += vec4f(cross(omega,position[i].xyz)-b.v,0);
   }
   b.v -= cross(omega,c);
   b.p -= shift;
@@ -240,11 +247,15 @@ fn main() {
   var shift = vec3f(0);
   var spin = vec3f(0);
   var touched = false;
+  // Solve internal impulses in the frame translating at the shell's
+  // post-drift speed. Gravity acts equally on shell and water.
+  let oldV = b.v;
+  b.v = vec3f(0);
   for (var k = 0u; k < n; k++) {
     let i = select(k,n-1u-k,b.reverse != 0u);
     let normal = contacts[2u*i+1u].xyz;
     if (dot(normal,normal) < 0.5) { continue; }
-    wall(i,position[i].xyz-b.p,normal);
+    wall(i,position[i].xyz,normal);
     let delta = contacts[2u*i].xyz;
     position[i] += vec4f(delta,0);
     shift += delta;
@@ -252,6 +263,7 @@ fn main() {
     touched = true;
   }
   if (touched) { correct(shift,spin,n); }
+  b.v += oldV;
   b.reverse ^= 1u;
   if (ctl.floorOn > 0.0) {
     b.since += ctl.dt;
@@ -270,23 +282,29 @@ fn main() {
         b.impactV = b.v;
         b.impactW = b.w;
       }
-      let lift = max(0.0,height-b.p.y);
       b.p.y = max(height,b.p.y);
-      for (var i = 0u; i < n; i++) { position[i].y += lift; }
+      // The floor uses absolute velocities. Return to the common
+      // pre-impact frame for the second water contact pass, then
+      // express the water velocities relative to the final shell.
+      let before = b.v;
       solveFloor(height,select(0.0,ctl.bounce,b.since > 0.01));
       if (touched) {
+        b.v -= before;
         for (var k = 0u; k < n; k++) {
           let i = select(k,n-1u-k,b.reverse != 0u);
           let normal = contacts[2u*i+1u].xyz;
-          if (dot(normal,normal) > 0.5) { wall(i,position[i].xyz-b.p,normal); }
+          if (dot(normal,normal) > 0.5) { wall(i,position[i].xyz,normal); }
         }
+        b.v += before;
         solveFloor(height,0.0);
       }
+      for (var i = 0u; i < n; i++) { velocity[i] += vec4f(before-b.v,0); }
       b.touching = 1u;
       b.since = 0.0;
     }
   }
-  if (!(length(b.p) < 1000.0 && length(b.v) < 1000.0 && length(b.w) < 1e5)) {
+  let centre = b.p + vec3f(ctl.originXZ.x,0,ctl.originXZ.y);
+  if (!(length(centre) < 1000.0 && length(b.v) < 1000.0 && length(b.w) < 1e5)) {
     ctl.left = -1.0;
   }
 }

@@ -65,19 +65,19 @@ async function compare(ctx, spacing, q, centre, errors) {
   const R = shell(centre,[0,0,0],q.slice(),[0,0,0],0.025).R;
   const world = ([x,y,z]) => [0,3,6].map(k => R[k]*x+R[k+1]*y+R[k+2]*z);
   const local = ([x,y,z]) => [0,1,2].map(k => R[k]*x+R[k+3]*y+R[k+6]*z);
-  const dt = Math.fround(0.001), gravity = Math.fround(9.81);
+  const dt = Math.fround(0.001);
   const start = new Float32Array(points.length*4), speed = new Float32Array(start.length);
   for (let i=0; i<points.length; i++) {
     const target = world(points[i]);
     const velocity = i < points.length-2 ? [0.75,-0.25,-1.25] : target.map(x => x/dt);
-    const p = target.map((x,k) => centre[k]+x-dt*(velocity[k]-(k===1 ? gravity*dt/2 : 0)));
+    const p = target.map((x,k) => x-dt*velocity[k]);
     start.set([...p,11],4*i);
     speed.set([...velocity,-7],4*i);
   }
   const positions = ctx.buffer(start), velocities = ctx.buffer(speed);
   const body = ctx.buffer(new Float32Array([...centre,0, 1,2,3,0, ...q]));
-  const step = ctx.buffer(new Float32Array([dt,gravity]));
-  const skip = ctx.buffer(new Float32Array([0,gravity]));
+  const step = ctx.buffer(new Float32Array([dt]));
+  const skip = ctx.buffer(new Float32Array([0]));
   const contacts = ctx.buffer(new Float32Array(8*points.length).fill(-10));
   const encoder = ctx.encoder();
   cavity(encoder,positions,velocities,body,step,contacts);
@@ -88,15 +88,12 @@ async function compare(ctx, spacing, q, centre, errors) {
   for (let i=0; i<points.length; i++) {
     const j = 4*i;
     for (let k=0; k<3; k++) {
-      const dv = k===1 ? -dt*gravity : 0;
-      const expected = start[j+k]+dt*(speed[j+k]+dv/2);
+      const expected = start[j+k]+dt*speed[j+k];
       check(Math.abs(moved[j+k]-expected) < 1e-7,'Drift did not preserve the unprojected position');
-      const expectedSpeed = speed[j+k] + dv;
-      check(Math.abs(velocity[j+k] - expectedSpeed) < 2e-7*Math.max(1,Math.abs(expectedSpeed)),
-        'Incorrect gravitational kick');
+      check(velocity[j+k] === speed[j+k],'Drift changed a relative velocity');
     }
     check(moved[j+3] === 11 && velocity[j+3] === -7,'Drift changed the spare component');
-    const pos = difference([...moved.slice(j,j+3)],centre);
+    const pos = [...moved.slice(j,j+3)];
     const out = [];
     const hit = project(...local(pos),out);
     const shift = [...data.slice(2*j,2*j+3)], normal = [...data.slice(2*j+4,2*j+7)];
