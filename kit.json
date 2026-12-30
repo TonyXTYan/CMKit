@@ -1,12 +1,12 @@
 {
  "_": "What CMKit says about itself: its own pages and https://tonyxtyan.github.io/PhysicsKits/ are made from it. What each key means is in the README of tools/pages/.",
  "name": "CMKit",
- "line": "Pendulums, orbits, many bodies, billiards and collisions, spinning bodies, and a bottle that flips.",
- "can": "CMKit works out how things move: pendulums, springs, orbits and systems of many bodies, billiards and collisions, bodies that spin, and a bottle that flips with water in it. Motion can start from forces, from a Lagrangian or from a Hamiltonian.",
+ "line": "A sandbox of machines, pendulums, orbits, many bodies, billiards and collisions, spinning bodies, and a bottle that flips.",
+ "can": "CMKit works out how things move: pendulums, springs, orbits and systems of many bodies, billiards and collisions, bodies that spin, solid bodies with joints, ropes, gears and water, and a bottle that flips with water in it. Motion can start from forces, from a Lagrangian or from a Hamiltonian.",
  "use": "Try it in {labs} that run in your browser, or use the library, in JavaScript and for the most part in Python, Rust, Julia and the Wolfram Language.",
  "checks": [
-  {"n": 120, "what": "theorems proved in Lean", "at": "tree/main/lean"},
-  {"n": 13, "what": "topics worked out again in SymPy", "at": "tree/main/symbolic"}
+  {"n": 145, "what": "theorems proved in Lean", "at": "tree/main/lean"},
+  {"n": 16, "what": "topics worked out again in SymPy", "at": "tree/main/symbolic"}
  ],
  "pictures": {"*": "labs/*/picture"},
  "areas": {

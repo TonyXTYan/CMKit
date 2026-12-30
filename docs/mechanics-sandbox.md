@@ -1,0 +1,118 @@
+# Mechanics sandbox
+
+Machines to build, break and let run, and 36 exam problems that play themselves out. In the
+[lab](../labs/mechanics-sandbox/) every problem asks first what you expect, then the scene runs, and then
+you see your guess, what the sandbox measured and what the formula says.
+
+## What there is
+
+- **Wild:** a toy box, triple and twenty-link pendulums, forty double pendulums that start a thousandth of a degree apart,
+  a trebuchet, a double pendulum thrown by it, a falling slinky, dominoes that grow, a chain reaction, a bridge that is
+  loaded with cats until it breaks, a wrecking ball, a gear train that hardly turns, jelly, and light in glass.
+- **Problems:** pendulums and springs, pulleys and gears, friction and rolling, collisions, energy and circles, water and
+  pressure, resonance, spinning frames, statics, light, orbits and changing mass.
+- **Tools:** draw balls, boxes and other shapes, join them with springs, rods, ropes and pins, add motors, water and lamps,
+  and pick what they are made of. Click a thing for its numbers. You can draw the forces on it, and its energy, speed, height
+  or path in phase space as a graph. The link of the page keeps the scene, with what you built, as long as it isn't too big.
+
+## How far to trust it
+
+The sandbox and the formula don't share any code, except that a formula sometimes says how long to watch, or how
+long a plank to draw. The scene is only a description of bodies and joints, the
+[planar world](planar.md) moves it, and a stopwatch or ruler reads the result, which is then held against the
+answer. The [tests](../tests/play-problems.mjs) play each problem as it starts, with every slider at both ends and with three sets of other
+numbers. They fail if the two differ by more than this:
+
+| Problem | Formula | Largest difference allowed |
+| --- | --- | --- |
+| Pendulum | $2\pi\sqrt{L/g}\,/\,\mathrm{agm}(1,\cos(\theta_0/2))$ | 0.01 % |
+| Swinging stick | the same with $2L/3$ for $L$ | 0.01 % |
+| Bouncing on a spring | $2\pi\sqrt{m/k}$ | 0.01 % |
+| Two weights and a pulley | $a=(M-m)g/(M+m+W/2)$ | 0.001 % |
+| Lifting with a loose pulley | $(M+\mu)/2$ | 0.2 % |
+| A gearbox | ratio of the teeth | 0.1 % |
+| Block on a ramp | $a=g(\sin\alpha-\mu\cos\alpha)$ | 0.001 % |
+| Hoop against ball | $a=g\sin\alpha/(1+k)$ | 0.1 % |
+| A ladder slides down | leaves the wall at $2/3$ of its height | 1.2 % |
+| Newton’s cradle | as many as went in | none |
+| Small ball on a big one | $v(3M-m)/(M+m)$ | 0.1 % |
+| Bullet into a block | $u=mv/(m+M)$, then $u^2/2g$ | 0.1 % |
+| Loop the loop | $5R/2$ | 0.2 % |
+| Cannon | $v\cos\alpha\,t$ | 0.1 % |
+| Bead on a spinning hoop | $\cos\theta=g/\omega^2R$ | 0.5 % |
+| Falling through air | $\sqrt{mg/c}$ | 0.1 % |
+| Floating block | $\rho/\rho_{water}$ | 0.3 % |
+| Overboard | Archimedes before and after | 1.2 % |
+| Hydraulic press | $MA_1/A_2$ | 0.6 % |
+| Bouncing on air | $2\pi\sqrt{mL/\gamma pA}$ | 0.1 % |
+| A spring that is shaken | amplitude of a driven oscillator | 0.5 % |
+| Two pendulums and a weak spring | $\pi/(\omega_2-\omega_1)$ | 0.6 % |
+| Standing on its head | Kapitza’s average | 2.5 % |
+| Rolling across a turntable | $\Omega R/v$ | 0.2 % |
+| Foucault’s pendulum | $T/(4\sin\varphi)$ | 0.1 % |
+| A chain slides off a table | $\sqrt{L/g}\,\mathrm{arcosh}(L/a)$ | 4 % |
+| See-saw | $DM/m$ | 0.2 % |
+| A bridge of bars | method of sections | 0.1 % |
+| Light into glass | $\sin\alpha=n\sin\beta$ | rounding |
+| Trapped light | $\arcsin(1/n)$ | 0.1 % |
+| The least that a prism bends | $2\arcsin(n\sin(A/2))-A$ | 0.1 % |
+| A year | $T\propto(2-s^2)^{-3/2}$ | 0.01 % |
+| Slingshot | $\delta=2\arctan(GM/bu^2)$ | 0.4 % |
+| If gravity weren’t inverse square | $2\pi/\sqrt{3-n}$ | 0.2 % |
+| Rocket | $u\ln(m_0/m_1)$ | 0.2 % |
+| A raindrop that grows | $g/7$ | 0.1 % |
+
+Up to about half a per cent is how well the sandbox reads its own result: a search stops after enough steps, or a body still moves
+a little. Where a problem allows more, the formula describes something simpler than the scene, and the lab says so
+beside the answer:
+
+- the ladder and the chain have a thickness, and the chain also has links and a rounded edge to slide over
+- the pendulum on its head and the coupled pendulums have formulas for small and slow motions only
+- the raft still bobs when the water level is read
+
+These are left out everywhere: the air (unless a scene says otherwise), waves that push back on what floats, the water that a
+moving body drags along, bending and denting. The ripples and the bubbles are only drawn. The wild scenes have no formula to be
+held against. For them the tests check that they run for five seconds and stay finite, that the chain reaction ends
+with the duck in the pool and that the trebuchet hits its tower. After a while a double pendulum or a tower that falls depends on the
+last digit of every number, so take these as one way that it can go. The [planar world](planar.md#limits) lists the
+rest of its limits.
+
+Light follows [rays](light-rays.md). For waves, interference and polarisation there is [EMKit](https://github.com/TonyXTYan/EMKit).
+
+## Where the formulas come from
+
+**How it is worked out**, under each answer, gives the steps. [SymPy](../symbolic/planar.py) does the algebra again from the
+equations of motion or balance. That covers all of the formulas but the plain ones for free fall, the teeth of gears, the see-saw,
+the floating block, Snell's law, the turntable and Foucault's pendulum. An optional [Wolfram Language script](../tests/planar.wl)
+solves five of them by numbers and gets the same.
+
+## Using a scene elsewhere
+
+A scene in [`practice.js`](../labs/mechanics-sandbox/practice.js), [`practice-more.js`](../labs/mechanics-sandbox/practice-more.js)
+or [`wild.js`](../labs/mechanics-sandbox/wild.js) is plain data and needs no page. [`draw.js`](../labs/mechanics-sandbox/draw.js)
+draws a world on any canvas and holds no state of its own, so the same scene works on a slide.
+
+```js
+import { planarWorld } from './js/planar.js';
+import { sceneOf, starting } from './labs/mechanics-sandbox/scenes.js';
+import { draw, fitView, themes } from './labs/mechanics-sandbox/draw.js';
+
+const scene = sceneOf('atwood'), numbers = starting(scene);
+const world = planarWorld(scene.build(numbers));
+const read = scene.measure(numbers);
+let time;
+while (time === undefined) time = read(world.step());
+time;                  // what the sandbox measures, in seconds
+scene.answer(numbers); // what the formula gives
+
+const view = fitView(scene.view(numbers), canvas.width, canvas.height);
+draw(canvas.getContext('2d'), world, { view, width: canvas.width, height: canvas.height, theme: themes.dark, show: {}, keep: {}, marks: [] });
+```
+
+## Run the checks
+
+```sh
+npm test
+python3 symbolic/planar.py
+lean lean/Planar.lean
+```

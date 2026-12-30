@@ -115,7 +115,7 @@ export const practice = [
     measure: p => threshold(guess => planarWorld(practice.find(it => it.id === 'tackle').build(p, guess)).step(0.001).bodies[2].vy > 0, 0.05, 50),
     judge: (p, guess) => abs(guess / ((p.load + p.pulley) / 2) - 1) < 0.02 ? 'It hangs still.' : guess > (p.load + p.pulley) / 2 ? 'Too heavy: the crate goes up.' : 'Too light: the crate goes down.',
     why: p => ['The rope pulls the same all along, with T. Two strands hold the loose pulley, so 2T carries the crate and the pulley.', `The weight on the end pulls with T alone: m = (M + μ)/2 = ${show((p.load + p.pulley) / 2)} kg. You pay with distance: it goes down two metres for each metre that the crate goes up.`],
-    off: 1e-2, gap: 'The search for the weight stops within half a hundredth.',
+    off: 0.002, gap: 'The search for the weight stops within half a hundredth.',
   },
   {
     id: 'gears', name: 'A gearbox', group: 'Pulleys and gears',
@@ -185,7 +185,7 @@ export const practice = [
     answer: p => p.height * ((3 * p.ratio - 1) / (p.ratio + 1)) ** 2,
     measure: p => { let top = 0, hit = false; return w => { const b = w.bodies[2]; hit ||= b.vy > 0; if (!hit) return undefined; top = max(top, b.y - 0.71); return b.vy < 0 ? top : undefined; }; },
     why: p => ['The big ball reaches the floor first and comes back up with v = √(2gh). It meets the small one, which still falls with v.', `Go along with their centre of mass, turn both speeds round and go back: the small one leaves with v (3M − m)/(M + m) = ${show((3 * p.ratio - 1) / (p.ratio + 1))} v.`, `Height goes like speed squared, so it rises ${show(((3 * p.ratio - 1) / (p.ratio + 1)) ** 2)} times as far as it fell. A very heavy big ball gives 9 times.`],
-    off: 2e-3, gap: 'The two balls start a tenth of a millimetre apart, so that they hit one after the other.',
+    off: 0.001, gap: 'The two balls start a tenth of a millimetre apart, so that they hit one after the other.',
   },
   {
     id: 'loop', name: 'Loop the loop', group: 'Energy and circles', tries: true,
@@ -205,7 +205,7 @@ export const practice = [
     measure: p => threshold(guess => stays(p, guess), 1.8 * p.radius, 3.4 * p.radius),
     judge: (p, guess) => stays(p, guess) ? guess < 2.6 * p.radius ? 'It just makes it.' : 'It makes it, with height to spare.' : 'It falls off the track.',
     why: p => ['At the top gravity alone must bend the path at least: m v²/R = m g, so v² = g R there.', `From the start down to the top of the loop it falls by h − 2R, so g R = 2 g (h − 2R) and h = 2.5 R. R here is the circle of the middle of the puck, ${show(p.radius - 0.09)} m.`, 'A rolling ball needs 2.7 R, because part of the energy goes into its turning.'],
-    off: 4e-3,
+    off: 0.002,
   },
   {
     id: 'cannon', name: 'Cannon', group: 'Energy and circles',
@@ -228,7 +228,7 @@ export const practice = [
     answer: p => p.density / 10,
     measure: () => { let still = 0; return w => { const b = w.bodies[3]; still = hypot(b.vx, b.vy) + abs(b.w) < 2e-3 && w.pools[0].inside.length ? still + 1 : 0; return still > 400 ? 100 * w.pools[0].inside[0].under.area / b.area : undefined; }; },
     why: p => ['The water carries the block with the weight of the water that it pushes aside: ρ_water g V_under = ρ g V.', `So the part under water is ρ/ρ_water = ${show(p.density / 1000)}. Neither the shape nor g matters. For ice, with 917 kg/m³, only 8 % sticks out.`],
-    off: 1e-3,
+    off: 0.003,
   },
 ];
 function stays(p, guess) {

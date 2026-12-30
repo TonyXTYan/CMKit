@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { planarWorld } from '../js/planar.js';
+
+const g = 9.81, near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} differs from ${b}`);
+const ball = (at, more = {}) => ({ shape: { disc: 0.1 }, at, mass: 1, ...more });
+const floor = { shape: { box: [20, 1] }, at: [0, -0.5], fixed: true };
+const play = (world, seconds) => { while (world.time < seconds - 1e-9) world.step(); return world; };
+
+test('free fall has no error beyond rounding', () => {
+  const [b] = play(planarWorld({ bodies: [ball([0, 0], { v: [3, 4], spin: 2 })] }), 1).bodies;
+  near(b.x, 3);
+  near(b.y, 4 - g / 2);
+  near(b.a, 2);
+});
+
+test('a block slides and a ball rolls down a slope as Newton says', () => {
+  const tilt = 0.4, down = [-Math.cos(tilt), -Math.sin(tilt)], up = [-Math.sin(tilt), Math.cos(tilt)];
+  const slope = { shape: { box: [40, 1] }, at: [-0.5 * up[0], -0.5 * up[1]], angle: tilt, fixed: true, friction: 0.2 };
+  const fall = (shape, high) => {
+    const world = planarWorld({ bodies: [slope, { shape, at: [high * up[0], high * up[1]], angle: tilt, mass: 2, friction: 0.2, bounce: 0 }] }), b = world.bodies[1];
+    play(world, 1);
+    return b.vx * down[0] + b.vy * down[1];
+  };
+  near(fall({ box: [0.4, 0.4] }, 0.2), g * (Math.sin(tilt) - 0.2 * Math.cos(tilt)), 1e-6);
+  near(fall({ disc: 0.2 }, 0.2), g * Math.sin(tilt) / 1.5, 1e-6);
+});
+
+test('two weights over a heavy wheel', () => {
+  const world = planarWorld({
+    bodies: [{ shape: { disc: 0.3 }, at: [0, 0], mass: 4 }, ball([-0.3, -3], { mass: 3 }), ball([0.3, -3], { mass: 1 })],
+    joints: [{ kind: 'pin', b: { body: 0 }, a: {}, at: [0, 0] }, { kind: 'rope', through: [{ body: 1 }, { body: 0, r: 0.3, turn: -1, grip: true }, { body: 2 }] }],
+  });
+  play(world, 0.5);
+  near(world.bodies[1].vy, -0.5 * g * 2 / (3 + 1 + 4 / 2), 1e-6);
+});
+
+test('a swinging bob keeps its energy and its length', () => {
+  const world = planarWorld({ bodies: [ball([1, 0], { inertia: 1e-9 })], joints: [{ kind: 'rod', a: { at: [0, 0] }, b: { body: 0 } }] }), [b] = world.bodies;
+  play(world, 5);
+  near(Math.hypot(b.x, b.y), 1, 1e-11);
+  near(0.5 * (b.vx ** 2 + b.vy ** 2) + g * b.y, 0, 1e-4);
+});
+
+test('an elastic blow keeps momentum, angular momentum and energy', () => {
+  const world = planarWorld({ gravity: 0, bodies: [
+    { shape: { box: [0.6, 0.3] }, at: [-1, 0.1], angle: 0.4, v: [3, 0], spin: 1, mass: 2, friction: 0, bounce: 1 },
+    { shape: { polygon: [[-0.3, -0.2], [0.4, -0.1], [0, 0.4]] }, at: [0.4, 0], v: [-1, 0], mass: 1, friction: 0, bounce: 1 }] });
+  const sum = () => { const [a, b] = world.bodies, turn = q => q.m * (q.x * q.vy - q.y * q.vx) + q.inertia * q.w; return [2 * a.vx + b.vx, 2 * a.vy + b.vy, turn(a) + turn(b), world.energy().total]; };
+  const before = sum();
+  play(world, 1);
+  assert.ok(world.impacts > 0);
+  sum().forEach((x, i) => near(x, before[i], 1e-9));
+});
+
+test('a joint feels what leans on the things it holds', () => {
+  const world = planarWorld({ bodies: [ball([0, -1]), ball([0, -0.8])], joints: [{ kind: 'rod', a: { at: [0, 0] }, b: { body: 0 } }, { kind: 'slide', a: { at: [0, 0] }, b: { body: 1 }, axis: [0, 1] }] });
+  play(world, 0.1);
+  near(Math.abs(world.joints[0].force), 2 * g, 1e-6);
+});
+
+test('a rope pulls and never pushes', () => {
+  // Hit from below, a hanging ball flies up, and the rope stops it at its full length when it comes back down.
+  const world = planarWorld({ bodies: [ball([0, -1], { bounce: 1 }), ball([0, -1.5], { v: [0, 6], bounce: 1 })], joints: [{ kind: 'rope', through: [{ at: [0, 0] }, { body: 0 }] }] });
+  play(world, 0.15);
+  const [hit, came] = world.bodies;
+  // They swap speeds after 0.3 m, and only the ball that is on its way feels gravity: v² = 36 − 2g·0.3.
+  const fast = Math.sqrt(36 - 0.6 * g), then = (6 - fast) / g;
+  near(hit.vy, fast - g * (0.15 - then), 1e-2);
+  near(came.vy, -g * (0.15 - then), 1e-2);
+  play(world, 3);
+  assert.ok(Math.hypot(hit.x, hit.y) < 1 + 1e-6);
+});
+
+test('a bar breaks when it is pulled past its limit, and only then', () => {
+  const hang = breaks => { const world = planarWorld({ bodies: [ball([0, -1], { mass: 10 })], joints: [{ kind: 'rod', a: { at: [0, 0] }, b: { body: 0 }, breaks }] }); play(world, 0.5); return world.joints.length; };
+  assert.equal(hang(10 * g + 0.1), 1);
+  assert.equal(hang(10 * g - 0.1), 0);
+});
+
+test('gears turn against each other in the ratio of their radii', () => {
+  const world = planarWorld({ gravity: 0, bodies: [{ shape: { disc: 0.2 }, at: [0, 0], mass: 1, spin: 6 }, { shape: { disc: 0.6 }, at: [0.8, 0], mass: 1, layer: 1 }].map(b => ({ ...b, layer: 'g' })), joints: [{ kind: 'pin', a: {}, b: { body: 0 }, at: [0, 0] }, { kind: 'pin', a: {}, b: { body: 1 }, at: [0.8, 0] }, { kind: 'gear', a: { body: 0 }, b: { body: 1 }, ra: 0.2, rb: 0.6 }] });
+  play(world, 0.2);
+  near(world.bodies[0].w * 0.2 + world.bodies[1].w * 0.6, 0, 1e-12);
+});
+
+test('a floating box displaces its own mass, and lifts the water by as much', () => {
+  const side = x => ({ shape: { box: [0.4, 3] }, at: [x, 1.5], fixed: true });
+  const world = planarWorld({ bodies: [floor, side(-2.2), side(2.2), { shape: { box: [1, 0.5] }, at: [0, 2.2], density: 400, bounce: 0 }], pools: [{ x: [-2, 2], bottom: 0, level: 1.5 }] });
+  play(world, 20);
+  const [pool] = world.pools, b = world.bodies[3];
+  near((pool.level - (b.y - 0.25)) / 0.5, 0.4, 1e-6);
+  near(pool.level, 1.5 + 0.4 * 0.5 / 4, 1e-6);
+});
+
+test('ten boxes stay stacked', () => {
+  const world = planarWorld({ bodies: [floor, ...Array.from({ length: 10 }, (_, i) => ({ shape: { box: [0.4, 0.4] }, at: [0, 0.2 + 0.4 * i], mass: 1, friction: 0.5, bounce: 0 }))] });
+  play(world, 2);
+  world.bodies.slice(1).forEach((b, i) => { near(b.x, 0, 1e-3); near(b.y, 0.2 + 0.4 * i, 1e-3); });
+});
+
+test('a described world plays on as the first one does', () => {
+  const world = planarWorld({ bodies: [floor, ball([0, 2], { v: [1, 0], bounce: 0.6 }), ball([1, 1])], springs: [{ a: { body: 1 }, b: { body: 2 }, k: 20 }] });
+  const twin = planarWorld(JSON.parse(JSON.stringify(world.describe())));
+  play(world, 1);
+  play(twin, 1);
+  world.bodies.forEach((b, i) => { assert.equal(b.x, twin.bodies[i].x); assert.equal(b.y, twin.bodies[i].y); });
+});
+
+test('nonsense is refused', () => {
+  assert.throws(() => planarWorld({ bodies: [ball([0, NaN])] }), RangeError);
+  assert.throws(() => planarWorld({ bodies: [{ shape: { box: [0, 1] }, at: [0, 0] }] }), RangeError);
+  assert.throws(() => planarWorld({ bodies: [ball([0, 0], { mass: -1 })] }), RangeError);
+});

@@ -171,6 +171,7 @@ export function planarWorld(description = {}) {
     const inside = [];
     for (const body of world.bodies) {
       if (body.x < pool.x0 || body.x > pool.x1 || body.y0 >= level || body.given.dry) continue;
+      if (body.still && (body.x0 < pool.x0 - 1e-9 || body.x1 > pool.x1 + 1e-9 || body.y0 < pool.bottom - 1e-9)) continue; // this is the tank
       const under = submergedPart(body, level);
       if (!under.area) continue;
       area += under.area;
@@ -484,7 +485,14 @@ export function planarWorld(description = {}) {
       }
       return false;
     };
-    if (rows.length) { if (!close()) world.lost++; } else drift();
+    // A chain that whips round can turn too far in one step for the joints to be found again. Then take a shorter one.
+    const shorter = () => {
+      back();
+      bodies.forEach(place);
+      for (const joint of world.joints) joint.measure();
+      return advance(h / 4, whole);
+    };
+    if (!rows.length) drift(); else if (!close()) { if (h > 1e-6) return shorter(); world.lost++; }
     const again = () => {
       back();
       bodies.forEach(place);
@@ -530,7 +538,7 @@ export function planarWorld(description = {}) {
           let worst = 0;
           if (rows.length) {
             const was = pushes.slice();
-            close();
+            if (!close()) { if (h > 1e-6) return shorter(); world.lost++; }
             pushes.forEach((p, k) => { if (abs(p - was[k]) > 1e-9 * (1 + abs(p))) worst = 1; });
           } else drift();
           // On something round the path bends within the step, so the straight way misses the surface by a little. Aim again.
@@ -663,14 +671,14 @@ export function planarWorld(description = {}) {
   }
 
   /** Move on by dt seconds, in one step that stops at up to `stops` impacts on the way. */
-  world.step = (dt = 0.001, stops = world.contacts.length > 40 ? 1 : 6) => {
+  world.step = (dt = world.dt, stops = world.contacts.length > 40 ? 1 : 6) => {
     positive(dt, 'a positive step');
     if (!ready) { start(); forces(); }
     let left = dt;
     for (let i = 0; left > 1e-12 * dt; i++) left -= advance(left, i < stops ? 1 : -1);
     return world;
   };
-  world.run = (seconds, dt = 0.001, each) => {
+  world.run = (seconds, dt = world.dt, each) => {
     for (let i = 0, n = Math.round(seconds / dt); i < n; i++) { world.step(dt); if (each?.(world) === false) break; }
     return world;
   };

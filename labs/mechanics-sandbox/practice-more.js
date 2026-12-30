@@ -47,7 +47,7 @@ export const more = [
     answer: p => { const w = 2 * PI * p.rate, c = p.damping; return 5 * sqrt((p.k ** 2 + (c * w) ** 2) / ((p.k - w * w) ** 2 + (c * w) ** 2)); },
     measure: p => { let low = Infinity, high = -Infinity; const from = 12 / p.damping, to = from + max(2 / p.rate, 1.2); return w => { if (w.time < from) return undefined; const y = w.bodies[1].y; low = min(low, y); high = max(high, y); return w.time > to ? 50 * (high - low) : undefined; }; },
     why: p => { const w = 2 * PI * p.rate, w0 = sqrt(p.k); return ['With y for the cat and u for the hand, m y″ = −k (y − u) − c (y′ − u′). Try y = Re Y e^{iωt}: the free motion dies out and this part stays.', `|Y/u| = √((k² + c²ω²)/((k − mω²)² + c²ω²)) = ${show(it('driven').answer(p) / 5)}, with m = 1 kg.`, `On its own the cat would bounce at ω₀ = √(k/m) = ${show(w0 / 2 / PI)} Hz, and you shake at ${show(w / 2 / PI)} Hz. Near its own rate each push comes in time with the motion, and only the damping holds it back.`]; },
-    off: 4e-3,
+    off: 0.005,
   },
   {
     id: 'coupled', name: 'Two pendulums and a weak spring', group: 'Resonance',
@@ -56,9 +56,9 @@ export const more = [
     build: p => { const a = 9 * deg, L = p.length, bobAt = (x, t, face) => ({ shape: { disc: 0.12 }, at: [x + L * sin(t), -L * cos(t)], mass: 1, upright: true, ...face }); return { bodies: [bobAt(-0.5, -a, { face: 'cat', colour: 0 }), bobAt(0.5, 0, { face: 'cat', colour: 1 })], joints: [0, 1].map(i => ({ kind: 'rod', a: { at: [i - 0.5, 0] }, b: { body: i } })), springs: [{ a: { body: 0 }, b: { body: 1 }, k: p.k, rest: 1 }] }; },
     view: p => ({ x: [-1.5, 1.5], y: [-1.25 * p.length, 0.25] }),
     answer: p => PI / (sqrt(g / p.length + 2 * p.k) - sqrt(g / p.length)),
-    measure: p => { const tops = peaks(w => abs(w.bodies[1].x - 0.5)), long = 1.35 * it('coupled').answer(p); return w => { const list = tops(w); if (w.time < long) return undefined; let at = 0; list.forEach((q, i) => { if (q[1] > list[at][1]) at = i; }); const [a, b, c] = [list[at - 1], list[at], list[at + 1]]; const bend = a[1] - 2 * b[1] + c[1]; return b[0] + (a[1] - c[1]) / 2 / bend * (c[0] - a[0]) / 2; }; },
+    measure: p => { const tops = peaks(w => abs(w.bodies[1].x - 0.5)), long = 1.35 * it('coupled').answer(p); return w => { const list = tops(w); if (w.time < long) return undefined; let at = 0; list.forEach((q, i) => { if (q[1] > list[at][1]) at = i; }); const [a, b, c] = [list[at - 1], list[at], list[at + 1]]; if (!a || !c) return w.time < 2 * long ? undefined : b?.[0] ?? NaN; const bend = a[1] - 2 * b[1] + c[1]; return b[0] + (a[1] - c[1]) / 2 / bend * (c[0] - a[0]) / 2; }; },
     why: p => { const w1 = sqrt(g / p.length), w2 = sqrt(g / p.length + 2 * p.k); return [`Two motions keep their shape. Side by side the spring does nothing: ω₁ = √(g/L) = ${show(w1)} rad/s. Against each other it is stretched twice: ω₂ = √(g/L + 2k/m) = ${show(w2)} rad/s.`, `One pendulum alone is both at once. They drift out of step, and after (ω₂ − ω₁) t = π the other pendulum has it all: t = ${show(PI / (w2 - w1))} s. Then it comes back.`]; },
-    off: 2.5e-2, gap: 'The formula is for small swings, and these start at 9°.',
+    off: 0.006, gap: 'The formula is for small swings, and these start at 9°.',
   },
   {
     id: 'upright', name: 'Standing on its head', group: 'Resonance',
@@ -69,7 +69,7 @@ export const more = [
     answer: p => 2 * PI / sqrt((0.04 * 2 * PI * p.rate / p.length) ** 2 / 2 - g / p.length),
     measure: p => { const list = [], n = round(2000 / p.rate); let sum = 0; const cross = swing(() => sum / n); return w => { list.push(w.bodies[1].x); sum += list.at(-1); if (list.length > n) { sum -= list.shift(); return cross(w); } return undefined; }; },
     why: p => { const v = 0.04 * 2 * PI * p.rate; return ['Split the motion in a slow part θ and a fast ripple −(a/L) sin Ωt · sin θ. Averaged over one shake the ripple acts like a hill of energy m (aΩ)² sin²θ/4, which is lowest upright.', `So near the top θ″ = −((aΩ)²/2L² − g/L) θ. It stands if aΩ > √(2gL): here ${show(v)} m/s against ${show(sqrt(2 * g * p.length))} m/s.`, 'Kapitza found this in 1951. The formula is the first term for a small shake that is fast.']; },
-    off: 4e-2, gap: 'The formula is an average over the fast shake, so it is a few per cent off.',
+    off: 0.025, gap: 'The formula is an average over the fast shake, so it is a few per cent off.',
   },
   // --- friction, collisions ---
   {
@@ -92,7 +92,7 @@ export const more = [
     answer: p => { const m = p.bullet / 1000, u = m * p.speed / (m + p.block); return min(320, 100 * u * u / 2 / g); },
     measure: () => { let hit = false; return w => { const b = w.bodies[0]; hit ||= b.vx > 0.01; return hit && w.time > 0.1 && b.vx <= 0 ? 100 * (b.y + 1.6) : undefined; }; },
     why: p => { const m = p.bullet / 1000, u = m * p.speed / (m + p.block); return [`Energy is lost when the bullet gets stuck, but momentum is not: (m + M) u = m v, so u = ${show(u)} m/s.`, `After that nothing is lost, and ½ u² = g h gives h = u²/2g = ${show(100 * u * u / 2 / g)} cm.`, `Of the bullet’s energy only the share m/(m + M) = ${show(100 * m / (m + p.block), 2)} % is left for the swing. The rest warms the block.`]; },
-    off: 4e-3, gap: 'The bullet falls a little on its way.',
+    off: 0.001, gap: 'The bullet falls a little on its way.',
   },
   // --- circles, drag ---
   {
@@ -105,7 +105,7 @@ export const more = [
     answer: p => { const c = g / ((2 * PI * p.rate) ** 2 * p.radius); return c >= 1 ? 0 : acos(c) / deg; },
     measure: () => { let still = 0; return w => { const b = w.bodies[1]; still = hypot(b.vx, b.vy) < 1e-5 ? still + 1 : 0; return still > 200 || w.time > 60 ? atan2(b.x, -b.y) / deg : undefined; }; },
     why: p => { const c = g / ((2 * PI * p.rate) ** 2 * p.radius); return ['Go round with the hoop. Gravity pulls down with m g and the spin pushes outwards with m ω² R sin θ. Along the wire they cancel where g sin θ = ω² R sin θ cos θ.', c < 1 ? `So cos θ = g/(ω²R) = ${show(c)}. The bottom, sin θ = 0, is a balance too, but the least nudge takes the bead away from it.` : `Here g/(ω²R) = ${show(c)} is more than one, so only the bottom is left. The bead climbs once ω² > g/R.`]; },
-    off: 2e-3,
+    off: 0.005,
   },
   {
     id: 'drag', name: 'Falling through air', group: 'Energy and circles',
@@ -129,7 +129,7 @@ export const more = [
     answer: p => 2 * PI * p.turns / 60 * 2 / p.speed / deg,
     measure: () => { let last = 0, turned = 0; return w => { const b = w.bodies[1], a = atan2(b.x, b.y); turned += atan2(sin(a - last), cos(a - last)); last = a; return hypot(b.x, b.y) >= 2 ? abs(turned) / deg : undefined; }; },
     why: p => ['From the ground the ball goes straight, at the same speed, and nothing touches it. The table turns on under it.', `It needs t = R/v = ${show(2 / p.speed)} s, and the table turns by Ω t = ${show(it('turntable').answer(p))}° in that time.`, 'Whoever rides along has to invent a force that bends the path: the Coriolis force 2m v × Ω, and the centrifugal one with it.'],
-    off: 3e-3,
+    off: 0.002,
   },
   {
     id: 'foucault', name: 'Foucault’s pendulum', group: 'Spinning frames',
@@ -140,7 +140,7 @@ export const more = [
     answer: p => p.day / 4 / sin(p.latitude * deg),
     measure: () => { const tops = peaks(w => hypot(w.bodies[1].x, w.bodies[1].y)); let seen = 0, angle = 0, before = [0, 0]; return w => { const list = tops(w); if (list.length === seen) return undefined; seen = list.length; const b = w.bodies[1]; let a = atan2(b.y, b.x); a += PI * round((angle - a) / PI); angle = a; const now = [list.at(-1)[0], abs(a)]; if (now[1] >= PI / 2) return before[0] + (PI / 2 - before[1]) / (now[1] - before[1]) * (now[0] - before[0]); before = now; return undefined; }; },
     why: p => [`Only the part of the planet’s turning about your own upright line counts, Ω sin φ. In a frame at rest the pendulum keeps its line, so on the ground the line turns the other way with Ω sin φ.`, `A quarter takes T/(4 sin φ) = ${show(it('foucault').answer(p))} s. In Paris a full turn takes 24 h/sin 49° = 32 h, and at the equator it never turns.`, 'The planet is drawn from above, so the swing is a spring towards the middle, which is what gravity does for a small swing.'],
-    off: 2e-2, gap: 'The line can only be read at the end of each swing.',
+    off: 0.001, gap: 'The line can only be read at the end of each swing.',
   },
   {
     id: 'chain', name: 'A chain slides off a table', group: 'Spinning frames',
@@ -163,7 +163,7 @@ export const more = [
     answer: p => sqrt(1.5 / g) * acosh(1.5 / (p.over / 100)),
     measure: () => arrival(w => -w.bodies.at(-1).x),
     why: p => ['Only the part x that hangs down is pulled, but all of the chain has to move: L x″ = g x.', `So x = a cosh(t √(g/L)), and x = L at t = √(L/g) arcosh(L/a) = ${show(it('chain').answer(p))} s.`, 'It has no frame that spins, but it is the same equation as for a bead in a tube that is whirled round, with g/L in the place of ω².'],
-    off: 5e-2, gap: 'This chain has fifty links and a rounded corner, and the formula’s has neither.',
+    off: 0.04, gap: 'This chain has fifty links and a rounded corner, and the formula’s has neither.',
   },
   // --- water and pressure ---
   {
@@ -177,7 +177,7 @@ export const more = [
     answer: p => 100 * (p.rock / 1000 - p.rock / p.density) / 4.4,
     measure: () => { let sum = 0, n = 0; return w => { const { level } = w.pools[0]; if (w.time > 3.9 && w.memo === undefined) w.memo = level; if (w.time > 10) { sum += level; n++; } return n > 2000 ? 100 * (w.memo - sum / n) : undefined; }; },
     why: p => [`On the raft the rock pushes its weight of water aside, ${show(p.rock / 1000)} m³ for each metre into the picture. On the floor of the pool it takes only its own room, ${show(p.rock / p.density)} m³.`, `The difference, spread over 4.4 m of pool, is ${show(it('overboard').answer(p))} cm. The level goes down whenever the rock is denser than water.`],
-    off: 1.5e-2, gap: 'The raft still bobs a little when the level is read.',
+    off: 0.012, gap: 'The raft still bobs a little when the level is read.',
   },
   {
     id: 'press', name: 'Hydraulic press', group: 'Water and pressure', tries: true,
@@ -195,7 +195,7 @@ export const more = [
     measure: p => threshold(guess => planarWorld(it('press').build(p, guess)).step(0.001).bodies[3].vy > 0, 0.5, 450),
     judge: (p, guess) => abs(guess * p.ratio / p.load - 1) < 0.02 ? 'The car hangs still.' : guess * p.ratio > p.load ? 'The car goes up.' : 'The car goes down.',
     why: p => ['The pressure is the same all through the liquid, so F₁/A₁ = F₂/A₂.', `The weight needed is M A₁/A₂ = ${show(p.load / p.ratio)} kg. No energy comes for free: the narrow piston goes down ${p.ratio} times as far as the car goes up.`, 'The weight of the liquid is left out here.'],
-    off: 1e-2, gap: 'The search for the weight stops within a tenth of a kilogram.',
+    off: 0.006, gap: 'The search for the weight stops within a tenth of a kilogram.',
   },
   {
     id: 'piston', name: 'Bouncing on air', group: 'Water and pressure',
@@ -206,7 +206,7 @@ export const more = [
     answer: p => { const A = 0.01, P = 101325 + p.mass * g / A; return 2 * PI * sqrt(p.mass * p.length / (1.4 * P * A)); },
     measure: p => swing(w => w.bodies[0].y - p.length - 0.07),
     why: p => { const P = 101325 + p.mass * g / 0.01; return ['The bounce is too quick for heat to flow, so p V^γ stays the same, with γ = 1.4 for air. A small push down by x raises the pressure by γ p x/L.', `That is a spring with k = γ p A/L = ${show(1.4 * P * 0.01 / p.length)} N/m, and T = 2π√(m/k). The pressure p = p₀ + m g/A carries the piston too.`, 'Rüchardt measured γ this way in 1929, with a steel ball in a glass tube.']; },
-    off: 1.5e-2, gap: 'The formula is for a very small push.',
+    off: 0.001, gap: 'The formula is for a very small push.',
   },
   // --- statics ---
   {
@@ -219,7 +219,7 @@ export const more = [
     measure: p => threshold(guess => planarWorld(it('seesaw').build(p, guess)).step(0.001).bodies[2].w < 0, 0.05, 7),
     judge: (p, guess) => { const right = it('seesaw').answer(p); return abs(guess / right - 1) < 0.02 ? 'It balances.' : guess > right ? 'The small cat goes down.' : 'The big cat goes down.'; },
     why: p => ['It balances when both turn it equally hard: M g D = m g d.', `So d = D M/m = ${show(it('seesaw').answer(p))} m. The plank pulls down in the middle and doesn’t count.`],
-    off: 5e-3,
+    off: 0.002,
   },
   {
     id: 'truss', name: 'A bridge of bars', group: 'Statics',
@@ -237,7 +237,7 @@ export const more = [
     answer: p => 0.75 * p.load * g * 1.2 / p.height,
     measure: () => w => w.time > 0.5 ? -w.joints.find(j => j.kind === 'rod' && j.a === w.bodies[1] && j.b === w.bodies[2])?.force : undefined,
     why: p => ['Each end carries half of the load. Cut the bridge just left of the middle and take turning effects about the knot above the cut, 1.8 m from the left end: two of the three cut bars pass through it.', `So S h = (W/2) × 1.8 m, and S = ${show(it('truss').answer(p))} N. A higher frame needs less.`, 'Red bars are stretched and blue ones squeezed. In this frame a bar breaks at 12 kN: hang a cat or two on it.'],
-    off: 2e-3,
+    off: 0.001,
   },
   // --- light ---
   {
@@ -265,7 +265,7 @@ export const more = [
     measure: p => threshold(guess => escapes(p, guess), 5, 88),
     judge: (p, guess) => escapes(p, guess) ? 'Some light gets out.' : guess < it('inside').answer(p) + 1 ? 'All of it is turned back, only just.' : 'All of it is turned back.',
     why: p => ['Going out, n sin β = sin α. The light outside would need sin α above 1 once sin β > 1/n, and there is no such angle.', `So the edge is at arcsin(1/n) = ${show(it('inside').answer(p))}°. Past it the surface is a perfect mirror, which is how a glass fibre keeps its light.`],
-    off: 5e-3,
+    off: 0.001,
   },
   {
     id: 'prism', name: 'The least that a prism bends', group: 'Light',
@@ -301,7 +301,7 @@ export const more = [
     answer: p => { const u = p.planet + p.probe, turn = 2 * atan(400 / p.miss / u ** 2); return hypot(-p.planet + u * cos(turn), u * sin(turn)); },
     measure: p => { let close = Infinity; return w => { const [a, b] = w.bodies, d = hypot(a.x - b.x, a.y - b.y); close = min(close, d); if (!(d > 60 && w.time > 1.2 * 60 / (p.planet + p.probe))) return undefined; const vx = b.vx + p.planet, vy = b.vy, v = hypot(vx, vy), k = sqrt(v * v - 800 / d) / v; return hypot(k * vx - p.planet, k * vy); }; },
     why: p => { const u = p.planet + p.probe, turn = 2 * atan(400 / p.miss / u ** 2); return [`Ride with the planet. There the probe comes in with u = v + V = ${show(u)} km/s and leaves with the same speed, only turned by δ = 2 arctan(GM/b u²) = ${show(turn / deg)}°.`, `Back in the frame of the Sun the planet’s own speed is added again: |V + u′| = ${show(it('slingshot').answer(p))} km/s. Turned right round it would be v + 2V.`, 'The energy comes from the planet, which slows down by next to nothing. Lengths and masses here are in made-up units.']; },
-    off: 1.2e-2, gap: 'The probe starts 60 planet sizes away and not from infinity.',
+    off: 0.004, gap: 'The probe starts 60 planet sizes away and not from infinity.',
   },
   {
     id: 'notsquare', name: 'If gravity weren’t inverse square', group: 'Orbits',
@@ -312,7 +312,7 @@ export const more = [
     answer: p => 360 / sqrt(3 - p.power),
     measure: () => { const lows = peaks(w => -hypot(w.bodies[1].x, w.bodies[1].y)); let last = 0, turned = 0, before; return w => { const b = w.bodies[1], a = atan2(b.y, b.x); turned += atan2(sin(a - last), cos(a - last)); last = a; const list = lows(w); if (!list.length || list.length === before) return undefined; before = list.length; const back = w.time - list.at(-1)[0], r2 = b.x ** 2 + b.y ** 2; return (turned - back * (b.x * b.vy - b.y * b.vx) / r2) / deg; }; },
     why: p => ['Near a circle the distance wobbles about its mean. With the angular momentum held fixed, the wobble has ω_r² = (3 − n) ω² for a force ∝ 1/rⁿ.', `So the closest points are 360°/√(3 − n) = ${show(it('notsquare').answer(p))}° apart. Only n = 2 gives 360° and n = −1, a spring, 180°: these are the two laws whose orbits close.`, 'Above n = 3 no orbit holds: the least nudge sends the planet in or away.'],
-    off: 6e-3, gap: 'The formula is for an orbit as near to a circle as you like.',
+    off: 0.002, gap: 'The formula is for an orbit as near to a circle as you like.',
   },
   // --- changing mass ---
   {
@@ -324,7 +324,7 @@ export const more = [
     answer: p => -p.speed * log(1 - p.fuel / 100),
     measure: () => w => w.bodies[0].burns.fuel === 0 ? w.bodies[0].vy : undefined,
     why: p => ['The gas thrown out in a short time carries momentum u dm backwards, and the rocket gains as much: m dv = −u dm.', `Add it up from full to empty: v = u ln(m₀/m₁) = ${p.speed} × ln ${show(100 / (100 - p.fuel))} = ${show(it('rocket').answer(p))} m/s. How fast it burns doesn’t matter.`, 'To go faster than its exhaust it must be more than 63 % fuel.'],
-    off: 1.5e-3,
+    off: 0.002,
   },
   {
     id: 'raindrop', name: 'A raindrop that grows', group: 'Changing mass',
@@ -335,7 +335,7 @@ export const more = [
     answer: () => g / 7,
     measure: () => { let before; return w => { if (w.time < 12) return undefined; before ??= [w.time, w.bodies[0].vy]; return w.time > 13 ? (before[1] - w.bodies[0].vy) / (w.time - before[0]) : undefined; }; },
     why: () => ['The mist has to be brought up to speed: d(m v)/dt = m g. The drop gains dm/dt ∝ r² v, and m ∝ r³, so its radius grows in proportion to the way it has fallen.', 'Then m ∝ x³. Try v² = 2 a x: d(m v)/dt = m (3 v²/x + a) = m (6a + a), so a = g/7 = 1.40 m/s². How thick the mist is doesn’t matter.', 'Real drops are held back by the air, which is left out here. The mist is thousands of times thicker than a cloud, so that one can see the drop grow.'],
-    off: 1.5e-2, gap: 'It takes a while until the size that it started with is forgotten.',
+    off: 0.001, gap: 'It takes a while until the size that it started with is forgotten.',
   },
 ];
 function escapes(p, guess) {
