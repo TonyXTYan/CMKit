@@ -166,6 +166,11 @@ export function planarWorld(description = {}) {
     body.fy += fy;
     body.ft += (x - body.x) * fy - (y - body.y) * fx;
   }
+  /** A push that depends on the moment, and that `forcesOn` can tell of afterwards. */
+  function told(body, kind, x, y, fx, fy) {
+    push(body, x, y, fx, fy);
+    body.others.push({ kind, x, y, fx, fy });
+  }
   const speedAt = (body, x, y) => [body.vx - body.w * (y - body.y), body.vy + body.w * (x - body.x)];
 
   function wet(pool, level) {
@@ -205,6 +210,7 @@ export function planarWorld(description = {}) {
       b.fx = 0;
       b.fy = b.weightless ? 0 : -b.m * gravity;
       b.ft = 0;
+      if (!b.others || b.others.length) b.others = [];
       if (b.still) continue;
       if (turning) { // centrifugal and Coriolis forces in a view that turns anticlockwise
         b.fx += b.m * (turning * turning * b.x + 2 * turning * b.vy);
@@ -212,19 +218,17 @@ export function planarWorld(description = {}) {
       }
       if (whirl) b.fx += b.m * whirl * whirl * b.x;
       const speed = hypot(b.vx, b.vy), hold = air * hypot(b.x1 - b.x0, b.y1 - b.y0) / Math.SQRT2 + b.drag;
-      if (hold || b.syrup) { const all = min(hold * speed + b.syrup, b.m / 2 / stride); b.fx -= all * b.vx; b.fy -= all * b.vy; }
+      if (hold || b.syrup) { const all = min(hold * speed + b.syrup, b.m / 2 / stride); told(b, 'drag', b.x, b.y, -all * b.vx, -all * b.vy); }
     }
     if (world.attraction) attract();
     for (const b of world.bodies) {
       if (b.burns?.fuel > 0) { // the gas leaves against `way`, a direction fixed in the body
         const push = b.burns.rate * b.burns.speed, [x, y] = b.burns.way;
-        b.fx += push * (b.cos * x - b.sin * y);
-        b.fy += push * (b.sin * x + b.cos * y);
+        told(b, 'thrust', b.x, b.y, push * (b.cos * x - b.sin * y), push * (b.sin * x + b.cos * y));
       }
       if (b.sweeps) { // mist at rest that the drop picks up has to be brought to its speed
         const rate = gain(b);
-        b.fx -= rate * b.vx;
-        b.fy -= rate * b.vy;
+        told(b, 'mist', b.x, b.y, -rate * b.vx, -rate * b.vy);
       }
     }
     for (const s of world.springs) {
@@ -253,7 +257,7 @@ export function planarWorld(description = {}) {
           // Drag may slow a body and never turn it round within a step, which it would do to something light and fast.
           const arm = hypot(under.x - body.x, under.y - body.y), most = 0.5 / stride;
           const hold = min(pool.drag * pool.density * wide * (0.5 * speed + 0.6), most / (body.im + arm * arm * body.ii));
-          push(body, under.x, under.y, -hold * vx, -hold * vy);
+          told(body, 'drag', under.x, under.y, -hold * vx, -hold * vy);
           body.ft -= min(pool.drag * pool.density * under.area * wide * wide * (0.5 * abs(body.w) + 0.6), most * body.inertia) * body.w;
         }
       }
@@ -280,7 +284,7 @@ export function planarWorld(description = {}) {
       const most = hand.most ?? 60 * m * max(9.81, gravity), size = hypot(fx, fy);
       if (size > most) { fx *= most / size; fy *= most / size; }
       hand.force = [fx, fy];
-      push(body, x, y, fx, fy);
+      told(body, 'hand', x, y, fx, fy);
       body.ft -= 0.2 * hand.stiff * body.inertia * body.w;
     }
   }
@@ -880,7 +884,11 @@ export function planarWorld(description = {}) {
       add('spring', way > 0 ? ax : bx, way > 0 ? ay : by, way * s.force * (bx - ax) / d, way * s.force * (by - ay) / d);
     }
     for (const pool of world.pools) for (const it of pool.inside) if (it.body === body) add('buoyancy', it.under.x, it.under.y, 0, pool.density * world.gravity * it.under.area);
-    for (const gas of world.gases) if (gas.b === body) add('pressure', ...pointOf(body, gas.lb), (gas.pressure - gas.outside) * gas.area * gas.axis[0], (gas.pressure - gas.outside) * gas.area * gas.axis[1]);
+    for (const gas of world.gases) if (gas.a === body || gas.b === body) {
+      const f = (gas.b === body ? 1 : -1) * (gas.pressure - gas.outside) * gas.area;
+      add('pressure', ...pointOf(body, gas.b === body ? gas.lb : gas.la), f * gas.axis[0], f * gas.axis[1]);
+    }
+    for (const f of body.others ?? []) add(f.kind, f.x, f.y, f.fx, f.fy);
     return list;
   };
   const ropeEnd = ({ places, spans }, body) => {

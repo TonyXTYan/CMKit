@@ -941,9 +941,11 @@ const all = gallery(byId('gallery'), { scenes, groups, still, now: () => scene, 
 // It has the very moment that is shown while the time stands still, and one of less than a second ago while it runs.
 let changes = 0, packing = false, packed = {};
 const pack = () => { changes++; };
-const fresh = now => packed.changes === changes && (packed.time === world.time || running && now - packed.at < 700);
+/** Not on the way to another time, and nothing in a hand that time doesn't tell of. */
+const settled = () => wanted === null && !scrub?.short && !(act?.moved && (['lamp', 'set', 'turn'].includes(act.kind) || act.kind === 'hold' && !running));
+const fresh = now => settled() && packed.changes === changes && (packed.time === world.time || running && now - packed.at < 700);
 async function keepLink(now) {
-  if (!edited || packing || now - (packed.at ?? -Infinity) < (running ? 500 : 100) || packed.changes === changes && packed.time === world.time) return;
+  if (!edited || packing || !settled() || now - (packed.at ?? -Infinity) < (running ? 500 : 100) || packed.changes === changes && packed.time === world.time) return;
   packing = true;
   const it = { changes, time: world.time, at: now }, plain = JSON.stringify({ ...freeze(world), forces: undefined, way: undefined }, (key, value) => typeof value === 'number' ? Number(value.toPrecision(7)) : value);
   let text = '';

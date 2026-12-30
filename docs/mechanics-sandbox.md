@@ -12,7 +12,7 @@ you see your guess, what the sandbox measured and what the formula says.
 - **Problems:** pendulums and springs, pulleys and gears, friction and rolling, collisions, energy and circles, water and
   pressure, resonance, spinning frames, statics, light, orbits and changing mass.
 - **Tools:** draw balls, boxes and other shapes, join them with springs, rods, ropes and pins, add motors, water and lamps,
-  and pick what they are made of. Click a thing for its numbers. You can draw the forces on it, and its energy, speed, height
+  and pick what they are made of. Click a thing for its numbers. You can draw all the forces on it, drag, thrust and your hand among them, and its energy, speed, height
   or path in phase space as a graph. The link of the page keeps the scene, with what you built as it stands at that moment, as long as it isn't too big.
 - **Grab:** drag anything that has a rim under the pointer. [More on that below](#moving-things-by-hand).
 - **Snap**, or the G key: what you build lands on the grid, and so does what you drag while the time stands still. The lines that it uses are 12 to
@@ -22,6 +22,9 @@ you see your guess, what the sandbox measured and what the formula says.
 ## Moving things by hand
 
 While the time runs, the hand pulls what moves with a soft spring, so you can throw it. It is made for what hangs on the thing too, so a link of a chain can lift the chain.
+An arrow shows the force of the hand on the thing, from where it holds, with its size in newtons. Hold something still in the air and it is the weight of all that hangs there. It doesn't always point at the
+pointer, because the hand also brakes what it holds. The square of its length grows with the force, so that a gentle lift and a throw both fit;
+with the other forces shown it has their scale. While the time stands still, things are put in place without a force.
 While the time stands still, a thing goes where you put it. If it is joined to others, it turns and they follow, as little as that takes when each move is weighed by its mass, and it stops
 where the joints let it come no nearer.
 
