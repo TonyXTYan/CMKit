@@ -26,7 +26,8 @@ architecture and no dependency pins beyond this skeleton.
    [`tools/pages/site.mjs`](../tools/pages/site.mjs) says what goes in each.
 2. Add its title, area, level, tags and related labs under `labs` in [`kit.json`](../kit.json). Its `area` is one of `areas` there.
    With the first lab, take `soon` out and let `can` and `use` say what the kit can do now.
-3. Run `npm test`. It fails for a lab without an entry, an entry without a lab, or a missing file.
+3. A large lab takes its panel, looks and canvas from [`js/lab-panel/`](../js/lab-panel/README.md), so that the labs of all kits work alike.
+4. Run `npm test`. It fails for a lab without an entry, an entry without a lab, or a missing file.
 
 The front page, the page around the lab, its links to the documentation and to Lean, and the related labs are built
 from these.

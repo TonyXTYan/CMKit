@@ -113,10 +113,21 @@ equations of motion or balance. That covers all of the formulas but the plain on
 the floating block, Snell's law, the turntable and Foucault's pendulum. An optional [Wolfram Language script](../tests/planar.wl)
 solves five of them by numbers and gets the same.
 
+## The panel and the canvas
+
+All controls are in the panel beside the picture, or under it on a phone: the scene, playing it, the tools, the settings of the scene, the look, the canvas, and what the physics
+says. Space plays, R starts over, a full stop is one step, L is slow motion, G snaps to the grid, S hides the panel and F fills the screen.
+
+The canvas fills the room beside the panel. It can also be 16:9, 4:3, square, tall, or a size of your own from 200 to 4000 pixels a side. Nothing is stretched, and the whole scene stays in
+view: a larger canvas shows more of the world around it. Its size never enters the sums. A scene runs the same on any of them, but one that stops when everything has left the picture stops later
+on a larger one. The choice is remembered, and it is in the link.
+
+The panel, the looks and the canvas are in [`js/lab-panel/`](../js/lab-panel/README.md), which other kits can copy.
+
 ## The looks
 
-The menu at the top right of the picture changes how things are drawn, and nothing else. [`looks.js`](../labs/mechanics-sandbox/looks.js)
-holds them, each with a dark and a light theme:
+The menu Look changes how things are drawn, and nothing else. [`js/lab-panel/looks.js`](../js/lab-panel/looks.js) holds them, each with a dark and a light theme, and
+[`looks.js`](../labs/mechanics-sandbox/looks.js) of the sandbox adds the colours of what only mechanics draws:
 
 - **Chalk and paper**: a blackboard in the dark, squared paper in the light. What cannot move is hatched, as in a textbook.
 - **Toys**: painted wood and plastic with a shadow behind it.

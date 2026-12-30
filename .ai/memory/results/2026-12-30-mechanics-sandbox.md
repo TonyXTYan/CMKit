@@ -17,8 +17,10 @@ Choices, with their reasons:
 - **A problem is only a scene, a reading and a formula.** The tests play all of them. A new problem needs those three and `off`, the difference that is
   allowed, with a reason in `gap` if the formula describes something simpler.
 - **The drawing holds no state** (`draw.js`), so that scenes can go on slides.
-- **A look is colours and a skin** (`looks.js`): how paper, ground and solid things are painted. A new one needs no change in `draw.js`, but the checks
-  for contrast and colour blindness hold for it, and `lab.html` needs its colours for the panel. Tony chose Chalk and paper to open with.
+- **A look is colours and a skin** (`js/lab-panel/looks.js`): how paper, ground and solid things are painted. A new one needs no change in `draw.js`, but the checks
+  for contrast and colour blindness hold for it, and `panel.css` needs its colours for the panel. Tony chose Chalk and paper to open with.
+- **One panel, one set of looks, any canvas** (`js/lab-panel/`). Tony asked on 30 December for the large labs of the kits to have the same theme, their controls in the panel, and
+  canvases of any size with one that fills the screen. The files know nothing of mechanics, and ThermoKit copies them at a pinned commit. The size of the canvas never enters the sums.
 - **JavaScript only for now.** The load of a scene is under a third of real time, so Rust or a graphics card would only pay for heaps of
   hundreds of bodies.
 - No scene or picture was copied from Algodoo.

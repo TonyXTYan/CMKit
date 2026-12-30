@@ -545,7 +545,7 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     c.fillText(words, x, y);
   }
   // Things that a scene marks: a flag at a place, a line at a height, words.
-  function sign({ kind, x = 0, y = 0, words, tone = 'ink', to, points }) {
+  function sign({ kind, x = 0, y = 0, words, tone = 'ink', to, points, room = Infinity }) {
     const ink = theme[tone] ?? tone;
     c.strokeStyle = c.fillStyle = ink;
     c.lineWidth = 2;
@@ -573,7 +573,18 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
       c.beginPath(); c.moveTo(X(x), Y(y)); c.lineTo(X(to[0]), Y(to[1])); c.stroke();
       c.setLineDash([]);
       c.globalAlpha = 1;
-    } else if (kind === 'path') { c.beginPath(); points.forEach(([px, py], i) => c[i ? 'lineTo' : 'moveTo'](X(px), Y(py))); c.stroke(); } else if (kind === 'dot') { c.beginPath(); c.arc(X(x), Y(y), 5, 0, 7); c.fill(); } else if (kind === 'words') { c.textAlign = 'center'; say(words, X(x), Y(y)); }
+    } else if (kind === 'path') { c.beginPath(); points.forEach(([px, py], i) => c[i ? 'lineTo' : 'moveTo'](X(px), Y(py))); c.stroke(); } else if (kind === 'dot') { c.beginPath(); c.arc(X(x), Y(y), 5, 0, 7); c.fill(); } else if (kind === 'words') write(words, X(x), Y(y), room * scale);
+  }
+  /** Words about a point. They stay in the picture, on two lines where it is narrow, and those that belong to a thing `most` pixels long are as small as it asks, or left out. */
+  function write(words, x, y, most) {
+    c.textAlign = 'center';
+    const font = theme.board ? 15 : 14, full = width - 12, across = line => c.measureText(line).width, wide = across(words);
+    const all = words.split(' '), half = wide > full && !(most < wide) ? all.findIndex((_, i) => across(all.slice(0, i + 1).join(' ')) > wide / 2) : 0;
+    const lines = half > 0 ? [all.slice(0, half).join(' '), all.slice(half).join(' ')] : [words], least = max(...lines.map(across)), size = font * min(1, most / wide, full / least);
+    if (most < wide && size < 8) return;
+    c.font = `600 ${size}px ${theme.font}`;
+    const step = 1.25 * size, last = max((lines.length - 0.5) * step + 3, min(height - 0.5 * step - 3, y));
+    lines.forEach((line, i) => { const side = across(line) / 2 + 6; say(line, max(side, min(width - side, x)), last + (i - lines.length + 1) * step); });
   }
 }
 

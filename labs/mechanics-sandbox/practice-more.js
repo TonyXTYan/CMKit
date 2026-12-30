@@ -242,7 +242,7 @@ export const more = [
     // The formula leaves out the weight of the bars, and so does this, until one breaks: then the pieces must fall.
     each: w => { if (w.joints.filter(j => j.kind === 'rod').length < 15) for (const b of w.bodies) b.weightless = false; },
     view: () => ({ x: [-1, 5.8], y: [-2.3, 2.25] }),
-    marks: (p, w) => w.joints.filter(j => j.kind === 'rod').length < 15 ? [] : w.joints.filter(j => j.kind === 'rod' && abs(j.force) > 1).map(j => ({ kind: 'words', ...(abs(j.a.y - j.b.y) < 0.1 ? { x: (j.a.x + j.b.x) / 2, y: (j.a.y + j.b.y) / 2 + (j.a.y > 0.1 ? 0.15 : -0.16) } : { x: 0.66 * j.a.x + 0.34 * j.b.x, y: 0.66 * j.a.y + 0.34 * j.b.y }), // the slanting ones take turns, high and low
+    marks: (p, w) => w.joints.filter(j => j.kind === 'rod').length < 15 ? [] : w.joints.filter(j => j.kind === 'rod' && abs(j.force) > 1).map(j => ({ kind: 'words', room: 0.8 * j.length, ...(abs(j.a.y - j.b.y) < 0.1 ? { x: (j.a.x + j.b.x) / 2, y: (j.a.y + j.b.y) / 2 + (j.a.y > 0.1 ? 0.15 : -0.16) } : { x: 0.66 * j.a.x + 0.34 * j.b.x, y: 0.66 * j.a.y + 0.34 * j.b.y }), // the slanting ones take turns, high and low
       words: (j.a.y + j.b.y) / 2 < 0.1 && abs((j.a.x + j.b.x) / 2 - 1.8) < 0.1 && w.time <= 0.5 ? '?' : show(abs(j.force), 3), tone: j.force < 0 ? 'pull' : 'press' })),
     answer: p => 0.75 * p.load * g * 1.2 / p.height,
     measure: () => w => w.time > 0.5 ? -w.joints.find(j => j.kind === 'rod' && j.a === w.bodies[1] && j.b === w.bodies[2])?.force : undefined,
