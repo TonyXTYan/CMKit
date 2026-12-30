@@ -1,0 +1,91 @@
+engine,profile_adapter,simulation,workload,backend,chosen,status,eligible,p50_batched_ms_per_tick,p50_snapshot_ms,p95_tick_including_snapshot_ms,cold_setup_ms,worst_parity_ratio,worst_field,tick,reason
+Node v24.22.3,swiftshader,nbody,Inclined ring with softened gravity,cpu,True,ok,True,0.459561,0.5639,2.47199,2.65495,0,,0,
+Node v24.22.3,swiftshader,nbody,Inclined ring with softened gravity,webgpu,False,ok,False,6.80913,0.777122,20.4456,853.252,0.0251032,v[155][0],30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,boris,"Positive, negative and neutral particles in uniform fields",cpu,True,ok,True,7.01032,0.401696,10.78,9.52678,0,,0,
+Node v24.22.3,swiftshader,boris,"Positive, negative and neutral particles in uniform fields",webgpu,False,ok,False,0.586294,4.18928,6.26621,71.6829,0.0138735,q[768][1],30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,bottle3d,PBF bottle in flight at 35% fill,cpu,False,ok,True,3.4007,0.145449,9.52399,1.82647,0,,0,
+Node v24.22.3,swiftshader,bottle3d,PBF bottle in flight at 35% fill,wasm,True,ok,True,1.29583,0.069925,1.93333,3.03251,0,,0,
+Node v24.22.3,swiftshader,bottle3d,PBF bottle in flight at 35% fill,webgpu,False,ok,False,28.486,0.795499,52.458,2091.58,0.0323684,particles.vx[21],1,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,particle,3D SPH water column in a box,cpu,True,ok,True,0.350674,0.558592,1.69459,3.53323,0,,0,
+Node v24.22.3,swiftshader,particle,3D SPH water column in a box,webgpu,False,ok,False,2.04463,1.13224,9.71323,227.068,0.0149948,maxCompression,30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,flow2d,Periodic Taylor–Green vortex carrying dye,cpu,True,ok,True,1.61653,0.327433,4.43889,3.54758,0,,0,
+Node v24.22.3,swiftshader,flow2d,Periodic Taylor–Green vortex carrying dye,webgpu,False,ok,False,49.1872,2.77404,110.283,1620.67,0.0190348,maxDivergence,30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,hybrid2d,APIC dam release,cpu,True,ok,True,0.958713,0.22657,2.79939,3.69957,0,,0,
+Node v24.22.3,swiftshader,hybrid2d,APIC dam release,webgpu,False,ok,False,9.84615,0.969617,16.6143,607.077,0.021958,grid.pressure[4],30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,lattice2d,D2Q9 flow past an interpolated circular obstacle,cpu,True,ok,True,0.0739565,0.1264,0.369386,5.43009,0,,0,
+Node v24.22.3,swiftshader,lattice2d,D2Q9 flow past an interpolated circular obstacle,webgpu,False,ok,False,0.410303,0.116335,1.24524,205.593,0.00224245,momentum[1],30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,lattice3d,D3Q19 flow around a sphere with Smagorinsky viscosity,cpu,True,ok,True,0.753548,0.420243,1.77929,11.5327,0,,0,
+Node v24.22.3,swiftshader,lattice3d,D3Q19 flow around a sphere with Smagorinsky viscosity,webgpu,False,ok,False,0.46318,0.510509,0.999225,109.422,0.010225,momentum[1],30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,shallow,Periodic oblique shallow-water wave,cpu,True,ok,True,0.309366,0.115454,2.99334,0.580245,0,,0,
+Node v24.22.3,swiftshader,shallow,Periodic oblique shallow-water wave,webgpu,False,ok,False,0.671652,0.181704,5.37986,236.511,0.0495461,v[232],30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,euler,Sod shock tube with second-order HLLC fluxes,cpu,True,ok,True,0.0932857,0.105059,0.262505,0.88937,0,,0,
+Node v24.22.3,swiftshader,euler,Sod shock tube with second-order HLLC fluxes,webgpu,False,ok,False,0.579901,0.200422,1.2612,287.963,0.0136456,u[55],30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,chain,Heterogeneous fixed-end spring chain,cpu,True,ok,True,0.015596,0.054972,0.348886,0.998334,0,,0,
+Node v24.22.3,swiftshader,chain,Heterogeneous fixed-end spring chain,webgpu,False,ok,False,0.646411,0.19899,3.03289,262.358,0.0205942,v[500],30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,rigid,Eight independent rigid rotors on offset hinges,cpu,True,ok,True,4.54495,0.095454,16.3073,2.33658,0,,0,
+Node v24.22.3,swiftshader,rigid,Eight independent rigid rotors on offset hinges,webgpu,False,ok,False,0.857532,0.529909,3.2912,875.315,0.0058597,kineticEnergy,30,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,deformable,Pinned XPBD sheet with edge and area constraints,cpu,True,ok,True,0.603752,0.154893,1.50677,4.43363,0,,0,
+Node v24.22.3,swiftshader,deformable,Pinned XPBD sheet with edge and area constraints,webgpu,False,ok,False,1.37084,0.466873,1.84889,433.32,0.0402146,velocities[15][0],1,Software adapter measured for comparison only
+Node v24.22.3,swiftshader,bottle3d,Fast spin stress case,cpu,False,ok,True,0.566671,0.041823,1.11267,1.06771,0,,0,
+Node v24.22.3,swiftshader,bottle3d,Fast spin stress case,wasm,True,ok,True,0.224721,0.020221,0.846415,0.633264,0,,0,
+Node v24.22.3,swiftshader,bottle3d,Fast spin stress case,webgpu,False,mismatch,False,23.5075,0.688096,181.448,2238.68,122.093,particles.x[37],30,Numerical mismatch at tick 30 in particles.x[37]
+Chromium 156.0.8078.79,swiftshader,nbody,Inclined ring with softened gravity,cpu,True,ok,True,0.35,0.2,0.9,1.6,0,,0,
+Chromium 156.0.8078.79,swiftshader,nbody,Inclined ring with softened gravity,webgpu,False,ok,False,3.425,1.2,12.9,493.3,0.0251032,v[155][0],30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,boris,"Positive, negative and neutral particles in uniform fields",cpu,True,ok,True,5.5,0.1,12.7,4.9,0,,0,
+Chromium 156.0.8078.79,swiftshader,boris,"Positive, negative and neutral particles in uniform fields",webgpu,False,ok,False,0.925,4.6,8.7,36,0.0138735,q[768][1],30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,bottle3d,PBF bottle in flight at 35% fill,cpu,False,ok,True,0.975,0.2,2.2,0.9,0,,0,
+Chromium 156.0.8078.79,swiftshader,bottle3d,PBF bottle in flight at 35% fill,wasm,True,ok,True,0.35,0.1,1.1,5,0,,0,
+Chromium 156.0.8078.79,swiftshader,bottle3d,PBF bottle in flight at 35% fill,webgpu,False,ok,False,13.3,8.6,34.3,1848.2,0.0323684,particles.vx[21],1,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,particle,3D SPH water column in a box,cpu,True,ok,True,0.3,0.2,6.5,2.5,0,,0,
+Chromium 156.0.8078.79,swiftshader,particle,3D SPH water column in a box,webgpu,False,ok,False,1.625,6.8,30.6,299.3,0.0149948,maxCompression,30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,flow2d,Periodic Taylor–Green vortex carrying dye,cpu,True,ok,True,0.3,0.1,2.7,6,0,,0,
+Chromium 156.0.8078.79,swiftshader,flow2d,Periodic Taylor–Green vortex carrying dye,webgpu,False,ok,False,48.175,5.4,64.8,2106.4,0.0190348,maxDivergence,30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,hybrid2d,APIC dam release,cpu,True,ok,True,1.05,0.3,4,0.6,0,,0,
+Chromium 156.0.8078.79,swiftshader,hybrid2d,APIC dam release,webgpu,False,ok,False,8.35,7.7,20,641.1,0.021958,grid.pressure[4],30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,lattice2d,D2Q9 flow past an interpolated circular obstacle,cpu,True,ok,True,0.1,0.3,2.6,5,0,,0,
+Chromium 156.0.8078.79,swiftshader,lattice2d,D2Q9 flow past an interpolated circular obstacle,webgpu,False,ok,False,1.525,1.4,12.1,157.6,0.00224245,momentum[1],30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,lattice3d,D3Q19 flow around a sphere with Smagorinsky viscosity,cpu,True,ok,True,1.2,0.8,3.8,69.7,0,,0,
+Chromium 156.0.8078.79,swiftshader,lattice3d,D3Q19 flow around a sphere with Smagorinsky viscosity,webgpu,False,ok,False,2.65,7.5,19.9,277.9,0.010225,momentum[1],30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,shallow,Periodic oblique shallow-water wave,cpu,True,ok,True,0.4,0.2,9.7,1.5,0,,0,
+Chromium 156.0.8078.79,swiftshader,shallow,Periodic oblique shallow-water wave,webgpu,False,ok,False,2.225,3.9,10.9,498.3,0.0495461,v[232],30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,euler,Sod shock tube with second-order HLLC fluxes,cpu,True,ok,True,0.125,0.2,0.6,1.5,0,,0,
+Chromium 156.0.8078.79,swiftshader,euler,Sod shock tube with second-order HLLC fluxes,webgpu,False,ok,False,1.775,4.2,17.2,685,0.0136456,u[55],30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,chain,Heterogeneous fixed-end spring chain,cpu,True,ok,True,0.025,0.1,0.9,2.4,0,,0,
+Chromium 156.0.8078.79,swiftshader,chain,Heterogeneous fixed-end spring chain,webgpu,False,ok,False,1.175,2.3,11.1,438.5,0.0205942,v[500],30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,rigid,Eight independent rigid rotors on offset hinges,cpu,True,ok,True,5.7,0.1,7.5,3.9,0,,0,
+Chromium 156.0.8078.79,swiftshader,rigid,Eight independent rigid rotors on offset hinges,webgpu,False,ok,False,3.675,5.6,28.7,1397.7,0.0058597,kineticEnergy,30,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,deformable,Pinned XPBD sheet with edge and area constraints,cpu,True,ok,True,0.95,0.2,1.3,2.1,0,,0,
+Chromium 156.0.8078.79,swiftshader,deformable,Pinned XPBD sheet with edge and area constraints,webgpu,False,ok,False,2.625,5.2,12.6,751.7,0.0402146,velocities[15][0],1,Software adapter measured for comparison only
+Chromium 156.0.8078.79,swiftshader,bottle3d,Fast spin stress case,cpu,False,ok,True,1.525,0,4.7,1.1,0,,0,
+Chromium 156.0.8078.79,swiftshader,bottle3d,Fast spin stress case,wasm,True,ok,True,0.95,0.1,0.7,2.3,0,,0,
+Chromium 156.0.8078.79,swiftshader,bottle3d,Fast spin stress case,webgpu,False,mismatch,False,18.625,8.2,25.5,2570,122.093,particles.x[37],30,Numerical mismatch at tick 30 in particles.x[37]
+Node v24.22.3,llvmpipe,nbody,Inclined ring with softened gravity,cpu,True,ok,True,0.362885,0.458792,1.61047,1.34053,0,,0,
+Node v24.22.3,llvmpipe,nbody,Inclined ring with softened gravity,webgpu,False,ok,False,1.13876,1.26084,4.74158,21.8984,0.0251032,v[155][0],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,boris,"Positive, negative and neutral particles in uniform fields",cpu,True,ok,True,6.9441,0.519814,7.88013,7.40954,0,,0,
+Node v24.22.3,llvmpipe,boris,"Positive, negative and neutral particles in uniform fields",webgpu,False,ok,False,0.100437,1.32277,5.92147,28.811,0.0138735,q[768][1],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,bottle3d,PBF bottle in flight at 35% fill,cpu,True,ok,True,1.08207,0.144969,2.42159,0.475277,0,,0,
+Node v24.22.3,llvmpipe,bottle3d,PBF bottle in flight at 35% fill,wasm,False,ok,True,0.681481,0.06693,2.68032,1.79086,0,,0,
+Node v24.22.3,llvmpipe,bottle3d,PBF bottle in flight at 35% fill,webgpu,False,ok,False,4.74996,0.433003,6.42581,328.746,0.0323758,particles.vx[21],1,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,particle,3D SPH water column in a box,cpu,True,ok,True,0.663569,0.684181,1.52373,1.54421,0,,0,
+Node v24.22.3,llvmpipe,particle,3D SPH water column in a box,webgpu,False,ok,False,0.44897,0.679505,4.10486,36.784,0.0149948,maxCompression,30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,flow2d,Periodic Taylor–Green vortex carrying dye,cpu,True,ok,True,1.05604,0.063716,2.13621,7.17996,0,,0,
+Node v24.22.3,llvmpipe,flow2d,Periodic Taylor–Green vortex carrying dye,webgpu,False,ok,False,12.4003,3.37232,20.2778,148.016,0.0197549,maxDivergence,30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,hybrid2d,APIC dam release,cpu,True,ok,True,0.655579,0.34505,1.78691,0.646876,0,,0,
+Node v24.22.3,llvmpipe,hybrid2d,APIC dam release,webgpu,False,ok,False,2.82443,1.24875,8.49804,314.953,0.0338453,grid.u[68],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,lattice2d,D2Q9 flow past an interpolated circular obstacle,cpu,True,ok,True,0.407347,0.149155,0.927368,3.83922,0,,0,
+Node v24.22.3,llvmpipe,lattice2d,D2Q9 flow past an interpolated circular obstacle,webgpu,False,ok,False,0.939672,0.354124,7.53838,48.9165,0.000942964,momentum[1],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,lattice3d,D3Q19 flow around a sphere with Smagorinsky viscosity,cpu,True,ok,True,1.89651,1.1797,9.00731,73.6617,0,,0,
+Node v24.22.3,llvmpipe,lattice3d,D3Q19 flow around a sphere with Smagorinsky viscosity,webgpu,False,ok,False,0.385872,1.36684,6.58076,213.887,0.00908495,momentum[1],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,shallow,Periodic oblique shallow-water wave,cpu,True,ok,True,0.469055,0.044277,1.17148,0.680456,0,,0,
+Node v24.22.3,llvmpipe,shallow,Periodic oblique shallow-water wave,webgpu,False,ok,False,0.45437,0.239591,5.47739,46.0269,0.0495461,v[232],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,euler,Sod shock tube with second-order HLLC fluxes,cpu,True,ok,True,0.131754,0.110457,0.61697,1.29074,0,,0,
+Node v24.22.3,llvmpipe,euler,Sod shock tube with second-order HLLC fluxes,webgpu,False,ok,False,1.26686,0.566414,2.48218,62.8637,0.00713746,u[55],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,chain,Heterogeneous fixed-end spring chain,cpu,True,ok,True,0.0103305,0.054372,0.321134,2.03525,0,,0,
+Node v24.22.3,llvmpipe,chain,Heterogeneous fixed-end spring chain,webgpu,False,ok,False,0.23028,0.144317,1.60209,10.4117,0.0205942,v[500],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,rigid,Eight independent rigid rotors on offset hinges,cpu,True,ok,True,5.01036,0.135374,8.97001,1.79961,0,,0,
+Node v24.22.3,llvmpipe,rigid,Eight independent rigid rotors on offset hinges,webgpu,False,ok,False,0.596412,0.387945,1.77023,54.2757,0.0111735,angularMomentum[1],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,deformable,Pinned XPBD sheet with edge and area constraints,cpu,True,ok,True,0.576977,0.176837,0.631382,2.11566,0,,0,
+Node v24.22.3,llvmpipe,deformable,Pinned XPBD sheet with edge and area constraints,webgpu,False,ok,False,0.239606,0.57636,2.56328,43.1948,0.0522953,momentum[1],30,Software adapter measured for comparison only
+Node v24.22.3,llvmpipe,bottle3d,Fast spin stress case,cpu,False,ok,True,0.97296,0.038328,1.81029,1.52851,0,,0,
+Node v24.22.3,llvmpipe,bottle3d,Fast spin stress case,wasm,True,ok,True,0.204213,0.019729,1.18789,0.771854,0,,0,
+Node v24.22.3,llvmpipe,bottle3d,Fast spin stress case,webgpu,False,mismatch,False,11.4343,0.758033,16.706,194.591,141.798,particles.x[37],30,Numerical mismatch at tick 30 in particles.x[37]

@@ -1,0 +1,22 @@
+@tonyxtyan/cmkit/billiards 3
+@tonyxtyan/cmkit/bottle 1
+@tonyxtyan/cmkit/bottle3d 1
+@tonyxtyan/cmkit/brachistochrone 1
+@tonyxtyan/cmkit/chain 3
+@tonyxtyan/cmkit/collisions 10
+@tonyxtyan/cmkit/constraints 2
+@tonyxtyan/cmkit/double-pendulum 4
+@tonyxtyan/cmkit/fluids 20
+@tonyxtyan/cmkit/gpu 31
+@tonyxtyan/cmkit/forces 8
+@tonyxtyan/cmkit/inverted-oscillator 2
+@tonyxtyan/cmkit/mechanics 4
+@tonyxtyan/cmkit/nbody 5
+@tonyxtyan/cmkit/orbit 4
+@tonyxtyan/cmkit/oscillations 2
+@tonyxtyan/cmkit 117
+@tonyxtyan/cmkit/particles 4
+@tonyxtyan/cmkit/rigid 4
+@tonyxtyan/cmkit/spatial 3
+@tonyxtyan/cmkit/pendulum 6
+21 package paths, 117 root exports, 117 named exports

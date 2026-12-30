@@ -1,0 +1,2492 @@
+{
+  "engine": "Node v24.22.3",
+  "adapter": {
+    "vendor": "mesa",
+    "architecture": "software",
+    "model": "llvmpipe-llvm-19-1-7-256-bits-",
+    "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+    "isFallbackAdapter": true,
+    "software": true
+  },
+  "rows": [
+    {
+      "kind": "nbody",
+      "scenario": {
+        "description": "Inclined ring with softened gravity",
+        "count": 257,
+        "dt": 0.001,
+        "ticks": 30,
+        "duration": 0.03,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "nbody",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 1.3405309999999986,
+            "timing": {
+              "adapter": null,
+              "setupMs": 1.087299999999999,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.7429037500000006,
+                "p50": 0.3628847499999992,
+                "p95": 2.3711105000000003,
+                "max": 2.3711105000000003
+              },
+              "snapshotMs": {
+                "mean": 0.44358280000000716,
+                "p50": 0.45879200000001674,
+                "p95": 0.6565399999999784,
+                "max": 0.6565399999999784
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.8602075999999954,
+                "p50": 0.7347879999999805,
+                "p95": 1.6104689999999948,
+                "max": 1.6104689999999948
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 4629,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1543,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1543,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1543,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 21.89837300000002,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 15.242696000000024,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.1340350999999997,
+                "p50": 1.1387645000000077,
+                "p95": 1.3885464999999897,
+                "max": 1.3885464999999897
+              },
+              "snapshotMs": {
+                "mean": 1.4550123999999756,
+                "p50": 1.2608419999999683,
+                "p95": 3.431204999999977,
+                "max": 3.431204999999977
+              },
+              "stepAndSnapshotMs": {
+                "mean": 2.785646600000007,
+                "p50": 2.1557810000000472,
+                "p95": 4.741579999999999,
+                "max": 4.741579999999999
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "v[155][0]",
+              "maxError": 8.201664319917867e-7,
+              "maxRatio": 0.02510319896246438,
+              "compared": 4629,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "v[106][0]",
+                  "maxError": 2.957514033674613e-8,
+                  "maxRatio": 0.000960721688045066,
+                  "compared": 1543,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "v[6][1]",
+                  "maxError": 7.982590277677559e-8,
+                  "maxRatio": 0.002504725799407363,
+                  "compared": 1543,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "v[155][0]",
+                  "maxError": 8.201664319917867e-7,
+                  "maxRatio": 0.02510319896246438,
+                  "compared": 1543,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "boris",
+      "scenario": {
+        "description": "Positive, negative and neutral particles in uniform fields",
+        "count": 1025,
+        "dt": 0.0078125,
+        "ticks": 30,
+        "duration": 0.234375,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "boris",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 7.409544000000039,
+            "timing": {
+              "adapter": null,
+              "setupMs": 5.785865000000001,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 18.1192983,
+                "p50": 6.944095749999974,
+                "p95": 67.95436925,
+                "max": 67.95436925
+              },
+              "snapshotMs": {
+                "mean": 0.6930569999999989,
+                "p50": 0.5198139999999967,
+                "p95": 1.1660980000000336,
+                "max": 1.1660980000000336
+              },
+              "stepAndSnapshotMs": {
+                "mean": 6.334179200000017,
+                "p50": 6.920757999999978,
+                "p95": 7.880126000000018,
+                "max": 7.880126000000018
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 18453,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 6151,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 6151,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 6151,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 28.810973999999987,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 11.164259000000015,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.13003759999999714,
+                "p50": 0.1004365000000007,
+                "p95": 0.21332424999999944,
+                "max": 0.21332424999999944
+              },
+              "snapshotMs": {
+                "mean": 1.3984509999999546,
+                "p50": 1.322765000000004,
+                "p95": 1.968578999999977,
+                "max": 1.968578999999977
+              },
+              "stepAndSnapshotMs": {
+                "mean": 3.6653623999999807,
+                "p50": 3.8275330000000167,
+                "p95": 5.921471999999994,
+                "max": 5.921471999999994
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "q[768][1]",
+              "maxError": 0.0000021877856841712173,
+              "maxRatio": 0.01387347586416852,
+              "compared": 18453,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 6151,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "v[38][0]",
+                  "maxError": 8.63224001168561e-8,
+                  "maxRatio": 0.0007192253023322532,
+                  "compared": 6151,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "q[768][1]",
+                  "maxError": 0.0000021877856841712173,
+                  "maxRatio": 0.01387347586416852,
+                  "compared": 6151,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "bottle3d",
+      "scenario": {
+        "description": "PBF bottle in flight at 35% fill",
+        "count": 45,
+        "dt": 0.016666666666666666,
+        "ticks": 30,
+        "duration": 0.5,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "bottle3d",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 0.4752770000000055,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.509698999999955,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.4247429000000067,
+                "p50": 1.0820695000000171,
+                "p95": 3.0201877500000194,
+                "max": 3.0201877500000194
+              },
+              "snapshotMs": {
+                "mean": 0.41805839999999533,
+                "p50": 0.1449689999999464,
+                "p95": 1.493963000000008,
+                "max": 1.493963000000008
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.482153399999993,
+                "p50": 1.774355999999898,
+                "p95": 2.4215920000000324,
+                "max": 2.4215920000000324
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 996,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "wasm",
+            "coldSetupMs": 1.7908609999999499,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.32630200000016885,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.6646299500000055,
+                "p50": 0.6814805000000206,
+                "p95": 0.9562847500000089,
+                "max": 0.9562847500000089
+              },
+              "snapshotMs": {
+                "mean": 0.09349299999998947,
+                "p50": 0.06693000000018401,
+                "p95": 0.20922599999994418,
+                "max": 0.20922599999994418
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.9444864000000507,
+                "p50": 0.5317820000000211,
+                "p95": 2.680323000000044,
+                "max": 2.680323000000044
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 996,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 328.74602100000016,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 233.8796740000007,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 4.263792699999977,
+                "p50": 4.7499639999998635,
+                "p95": 5.2053445000001375,
+                "max": 5.2053445000001375
+              },
+              "snapshotMs": {
+                "mean": 0.5174124000001029,
+                "p50": 0.43300300000009884,
+                "p95": 0.7078370000008363,
+                "max": 0.7078370000008363
+              },
+              "stepAndSnapshotMs": {
+                "mean": 5.140032200000315,
+                "p50": 5.5619290000004185,
+                "p95": 6.425811000000067,
+                "max": 6.425811000000067
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "particles.vx[21]",
+              "maxError": 0.0001239855321979455,
+              "maxRatio": 0.03237584530471875,
+              "compared": 996,
+              "tick": 1,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "totals.potential",
+                  "maxError": 4.561555577708987e-8,
+                  "maxRatio": 0.0003760490499222234,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "particles.vx[21]",
+                  "maxError": 0.0001239855321979455,
+                  "maxRatio": 0.03237584530471875,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "particles.vz[18]",
+                  "maxError": 0.00005468299557109043,
+                  "maxRatio": 0.012319589050911567,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU had the lowest p95 step and snapshot"
+      }
+    },
+    {
+      "kind": "particle",
+      "scenario": {
+        "description": "3D SPH water column in a box",
+        "count": 64,
+        "dt": 0.00025,
+        "ticks": 30,
+        "duration": 0.0075,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "particle",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 1.5442089999996824,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.3973100000002887,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.7768302000000403,
+                "p50": 0.6635685000001104,
+                "p95": 1.3308210000000145,
+                "max": 1.3308210000000145
+              },
+              "snapshotMs": {
+                "mean": 0.6647744000001694,
+                "p50": 0.6841810000005353,
+                "p95": 1.1273899999996502,
+                "max": 1.1273899999996502
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.0704463999996734,
+                "p50": 1.10981399999946,
+                "p95": 1.5237279999992097,
+                "max": 1.5237279999992097
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 1590,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 530,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 530,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 530,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 36.78400899999997,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 148.049258,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.5067918499999905,
+                "p50": 0.44896975000006023,
+                "p95": 0.890132499999936,
+                "max": 0.890132499999936
+              },
+              "snapshotMs": {
+                "mean": 0.7917741999999635,
+                "p50": 0.6795050000000629,
+                "p95": 1.3778680000004897,
+                "max": 1.3778680000004897
+              },
+              "stepAndSnapshotMs": {
+                "mean": 2.1526983999998266,
+                "p50": 1.9021789999997054,
+                "p95": 4.104860999999801,
+                "max": 4.104860999999801
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "maxCompression",
+              "maxError": 0.0002081704678857932,
+              "maxRatio": 0.014994830954093926,
+              "compared": 1590,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "maxCompression",
+                  "maxError": 0.00006371247400238644,
+                  "maxRatio": 0.006371246495657072,
+                  "compared": 530,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "maxCompression",
+                  "maxError": 0.00006371247343395225,
+                  "maxRatio": 0.00562353470987008,
+                  "compared": 530,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "maxCompression",
+                  "maxError": 0.0002081704678857932,
+                  "maxRatio": 0.014994830954093926,
+                  "compared": 530,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "flow2d",
+      "scenario": {
+        "description": "Periodic Taylor–Green vortex carrying dye",
+        "shape": [
+          16,
+          16
+        ],
+        "dt": 0.001,
+        "ticks": 30,
+        "duration": 0.03,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "flow2d",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 7.179955000000518,
+            "timing": {
+              "adapter": null,
+              "setupMs": 2.4175810000006095,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.2044327500000236,
+                "p50": 1.0560377500000868,
+                "p95": 2.267026499999929,
+                "max": 2.267026499999929
+              },
+              "snapshotMs": {
+                "mean": 0.0700697999998738,
+                "p50": 0.06371599999965838,
+                "p95": 0.10351600000012695,
+                "max": 0.10351600000012695
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.0289418000000297,
+                "p50": 0.458451999999852,
+                "p95": 2.1362120000003415,
+                "max": 2.1362120000003415
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 3960,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1320,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1320,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1320,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 148.01592299999993,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 205.33136699999977,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 13.078896300000087,
+                "p50": 12.400271500000144,
+                "p95": 18.722545499999796,
+                "max": 18.722545499999796
+              },
+              "snapshotMs": {
+                "mean": 3.5772307999995974,
+                "p50": 3.372315000000526,
+                "p95": 7.8112549999987095,
+                "max": 7.8112549999987095
+              },
+              "stepAndSnapshotMs": {
+                "mean": 15.31896179999967,
+                "p50": 15.210321000000476,
+                "p95": 20.277796999998827,
+                "max": 20.277796999998827
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "maxDivergence",
+              "maxError": 0.000003888736536325488,
+              "maxRatio": 0.019754876485789444,
+              "compared": 3960,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "maxDivergence",
+                  "maxError": 4.768371573149466e-7,
+                  "maxRatio": 0.009536741327309816,
+                  "compared": 1320,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "maxDivergence",
+                  "maxError": 0.0000029175737675801727,
+                  "maxRatio": 0.014444224262834898,
+                  "compared": 1320,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "maxDivergence",
+                  "maxError": 0.000003888736536325488,
+                  "maxRatio": 0.019754876485789444,
+                  "compared": 1320,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "hybrid2d",
+      "scenario": {
+        "description": "APIC dam release",
+        "shape": [
+          10,
+          10
+        ],
+        "count": 96,
+        "dt": 0.005,
+        "ticks": 30,
+        "duration": 0.15,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "hybrid2d",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 0.6468759999988833,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.16297599999961676,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.7678175500001089,
+                "p50": 0.6555785000000469,
+                "p95": 1.5340909999999894,
+                "max": 1.5340909999999894
+              },
+              "snapshotMs": {
+                "mean": 0.301442400000451,
+                "p50": 0.34504999999990105,
+                "p95": 0.4338850000003731,
+                "max": 0.4338850000003731
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.9066791999997804,
+                "p50": 0.8076679999994667,
+                "p95": 1.7869149999987712,
+                "max": 1.7869149999987712
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 3180,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 778,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1201,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1201,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 314.9527799999996,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 91.31227000000035,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 3.001734250000027,
+                "p50": 2.8244330000002265,
+                "p95": 4.3996619999998074,
+                "max": 4.3996619999998074
+              },
+              "snapshotMs": {
+                "mean": 1.233924599999591,
+                "p50": 1.2487529999998515,
+                "p95": 1.6653609999993932,
+                "max": 1.6653609999993932
+              },
+              "stepAndSnapshotMs": {
+                "mean": 5.490048800000295,
+                "p50": 5.805174000000989,
+                "p95": 8.498035000000527,
+                "max": 8.498035000000527
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "grid.u[68]",
+              "maxError": 0.0015643031360923487,
+              "maxRatio": 0.033845313168829314,
+              "compared": 3180,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "positions[80][1]",
+                  "maxError": 2.384185793236071e-8,
+                  "maxRatio": 0.0019073486345888568,
+                  "compared": 778,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "positions[82][1]",
+                  "maxError": 0.00009461466584070877,
+                  "maxRatio": 0.004072609340560446,
+                  "compared": 1201,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "grid.u[68]",
+                  "maxError": 0.0015643031360923487,
+                  "maxRatio": 0.033845313168829314,
+                  "compared": 1201,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "lattice2d",
+      "scenario": {
+        "description": "D2Q9 flow past an interpolated circular obstacle",
+        "shape": [
+          32,
+          16
+        ],
+        "dt": 1,
+        "ticks": 30,
+        "duration": 30,
+        "units": "lattice ticks"
+      },
+      "profile": {
+        "kind": "lattice2d",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 3.8392189999995026,
+            "timing": {
+              "adapter": null,
+              "setupMs": 2.425917999999001,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.38557180000007063,
+                "p50": 0.4073465000001306,
+                "p95": 0.8550192500001685,
+                "max": 0.8550192500001685
+              },
+              "snapshotMs": {
+                "mean": 0.14723419999972975,
+                "p50": 0.14915499999915482,
+                "p95": 0.17686700000012934,
+                "max": 0.17686700000012934
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.38687339999996767,
+                "p50": 0.25860999999895284,
+                "p95": 0.9273680000005697,
+                "max": 0.9273680000005697
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 7710,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2570,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2570,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2570,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 48.916472999999314,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 28.312635000000228,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.343099649999931,
+                "p50": 0.9396719999999732,
+                "p95": 2.8717729999998483,
+                "max": 2.8717729999998483
+              },
+              "snapshotMs": {
+                "mean": 0.4165902000000642,
+                "p50": 0.3541239999995014,
+                "p95": 0.6165099999998347,
+                "max": 0.6165099999998347
+              },
+              "stepAndSnapshotMs": {
+                "mean": 3.358213800000158,
+                "p50": 2.869767000000138,
+                "p95": 7.538377000000764,
+                "max": 7.538377000000764
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "momentum[1]",
+              "maxError": 0.000002918434859111585,
+              "maxRatio": 0.0009429640373197876,
+              "compared": 7710,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "momentum[0]",
+                  "maxError": 5.448237629934738e-7,
+                  "maxRatio": 0.0002009143704749911,
+                  "compared": 2570,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "obstacleForce[0]",
+                  "maxError": 9.955838891073654e-7,
+                  "maxRatio": 0.00033080496010538655,
+                  "compared": 2570,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "momentum[1]",
+                  "maxError": 0.000002918434859111585,
+                  "maxRatio": 0.0009429640373197876,
+                  "compared": 2570,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "lattice3d",
+      "scenario": {
+        "description": "D3Q19 flow around a sphere with Smagorinsky viscosity",
+        "shape": [
+          16,
+          12,
+          10
+        ],
+        "dt": 1,
+        "ticks": 30,
+        "duration": 30,
+        "units": "lattice ticks"
+      },
+      "profile": {
+        "kind": "lattice3d",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 73.66171899999972,
+            "timing": {
+              "adapter": null,
+              "setupMs": 9.31267299999854,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 2.4788104000001114,
+                "p50": 1.8965122500003417,
+                "p95": 4.480849500000204,
+                "max": 4.480849500000204
+              },
+              "snapshotMs": {
+                "mean": 2.4046664000001328,
+                "p50": 1.1796990000002552,
+                "p95": 7.827463999999964,
+                "max": 7.827463999999964
+              },
+              "stepAndSnapshotMs": {
+                "mean": 5.813974999999846,
+                "p50": 5.897723000000042,
+                "p95": 9.007311999999729,
+                "max": 9.007311999999729
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 40353,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 13451,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 13451,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 13451,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 213.88706100000127,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 54.6506100000006,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.5226587500000278,
+                "p50": 0.3858720000002904,
+                "p95": 1.2920734999997876,
+                "max": 1.2920734999997876
+              },
+              "snapshotMs": {
+                "mean": 1.2351236000002246,
+                "p50": 1.3668420000012702,
+                "p95": 2.026326000001063,
+                "max": 2.026326000001063
+              },
+              "stepAndSnapshotMs": {
+                "mean": 2.9353855999997904,
+                "p50": 1.512630999999601,
+                "p95": 6.580764000000272,
+                "max": 6.580764000000272
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "momentum[1]",
+              "maxError": 2.728114598671283e-7,
+              "maxRatio": 0.009084950034636415,
+              "compared": 40353,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "momentum[2]",
+                  "maxError": 3.766034615271252e-7,
+                  "maxRatio": 0.007326658179522341,
+                  "compared": 13451,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "momentum[0]",
+                  "maxError": 3.913875481487139e-7,
+                  "maxRatio": 0.005862676356039574,
+                  "compared": 13451,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "momentum[1]",
+                  "maxError": 2.728114598671283e-7,
+                  "maxRatio": 0.009084950034636415,
+                  "compared": 13451,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "shallow",
+      "scenario": {
+        "description": "Periodic oblique shallow-water wave",
+        "shape": [
+          21,
+          13
+        ],
+        "dt": 0.002,
+        "ticks": 30,
+        "duration": 0.06,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "shallow",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 0.6804560000000492,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.4464429999989079,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.4848997000001873,
+                "p50": 0.46905475000039587,
+                "p95": 0.6800680000001194,
+                "max": 0.6800680000001194
+              },
+              "snapshotMs": {
+                "mean": 0.050616399999853456,
+                "p50": 0.04427699999905599,
+                "p95": 0.06984600000032515,
+                "max": 0.06984600000032515
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.8218572000001586,
+                "p50": 0.944363999999041,
+                "p95": 1.171476999999868,
+                "max": 1.171476999999868
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 3306,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1102,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1102,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1102,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 46.02688599999965,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 55.61261000000013,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.42461585000010016,
+                "p50": 0.45437025000001086,
+                "p95": 0.475184000000354,
+                "max": 0.475184000000354
+              },
+              "snapshotMs": {
+                "mean": 0.2376803999999538,
+                "p50": 0.2395909999995638,
+                "p95": 0.33216100000026927,
+                "max": 0.33216100000026927
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.9470342000004166,
+                "p50": 0.8516039999994973,
+                "p95": 5.477390000000014,
+                "max": 5.477390000000014
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "v[232]",
+              "maxError": 5.484668694488715e-7,
+              "maxRatio": 0.04954611414312892,
+              "compared": 3306,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "v[20]",
+                  "maxError": 5.9131184171334894e-8,
+                  "maxRatio": 0.0025470714774270555,
+                  "compared": 1102,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "v[40]",
+                  "maxError": 1.3415005817307701e-7,
+                  "maxRatio": 0.005506093580648579,
+                  "compared": 1102,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "v[232]",
+                  "maxError": 5.484668694488715e-7,
+                  "maxRatio": 0.04954611414312892,
+                  "compared": 1102,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "euler",
+      "scenario": {
+        "description": "Sod shock tube with second-order HLLC fluxes",
+        "shape": [
+          100
+        ],
+        "dt": 0.001,
+        "ticks": 30,
+        "duration": 0.03,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "euler",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 1.290735999999015,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.16970600000058766,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.15641139999997905,
+                "p50": 0.13175374999991618,
+                "p95": 0.2761915000000954,
+                "max": 0.2761915000000954
+              },
+              "snapshotMs": {
+                "mean": 0.14289559999997437,
+                "p50": 0.11045700000067882,
+                "p95": 0.2755249999991065,
+                "max": 0.2755249999991065
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.2686308000000281,
+                "p50": 0.20042199999988952,
+                "p95": 0.616969999999128,
+                "max": 0.616969999999128
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 2133,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 711,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 711,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 711,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 62.863735999999335,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 47.79729099999895,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.4015840000000026,
+                "p50": 1.266860500000348,
+                "p95": 2.227398749999793,
+                "max": 2.227398749999793
+              },
+              "snapshotMs": {
+                "mean": 0.5559806000001117,
+                "p50": 0.5664139999989857,
+                "p95": 0.6811870000001363,
+                "max": 0.6811870000001363
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.823070999999618,
+                "p50": 1.6704379999991943,
+                "p95": 2.482183999998597,
+                "max": 2.482183999998597
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "u[55]",
+              "maxError": 2.8674179852750115e-7,
+              "maxRatio": 0.007137460011486848,
+              "compared": 2133,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "energy[0]",
+                  "maxError": 4.440892098500626e-16,
+                  "maxRatio": 6.344131569286607e-12,
+                  "compared": 711,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "energy[50]",
+                  "maxError": 3.2108666836450084e-8,
+                  "maxRatio": 0.0007647682624518306,
+                  "compared": 711,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "u[55]",
+                  "maxError": 2.8674179852750115e-7,
+                  "maxRatio": 0.007137460011486848,
+                  "compared": 711,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "chain",
+      "scenario": {
+        "description": "Heterogeneous fixed-end spring chain",
+        "count": 1025,
+        "dt": 0.025,
+        "ticks": 30,
+        "duration": 0.75,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "chain",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 2.0352489999986574,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.25836900000103924,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.02809340000012526,
+                "p50": 0.010330500000236498,
+                "p95": 0.09832825000012235,
+                "max": 0.09832825000012235
+              },
+              "snapshotMs": {
+                "mean": 0.19240979999958654,
+                "p50": 0.054371999998693354,
+                "p95": 0.745783999998821,
+                "max": 0.745783999998821
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.16655100000025413,
+                "p50": 0.14168299999982992,
+                "p95": 0.32113399999980174,
+                "max": 0.32113399999980174
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 6165,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2055,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2055,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2055,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 10.411701000000903,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 13.353627000000415,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.3304167499999494,
+                "p50": 0.23027974999968137,
+                "p95": 0.8251817499999561,
+                "max": 0.8251817499999561
+              },
+              "snapshotMs": {
+                "mean": 0.41575080000002346,
+                "p50": 0.1443170000002283,
+                "p95": 1.3805320000010397,
+                "max": 1.3805320000010397
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.9027013999992051,
+                "p50": 0.6815379999989091,
+                "p95": 1.6020859999989625,
+                "max": 1.6020859999989625
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "v[500]",
+              "maxError": 0.000003849762947538693,
+              "maxRatio": 0.020594171005455162,
+              "compared": 6165,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "v[235]",
+                  "maxError": 1.5003405451352592e-7,
+                  "maxRatio": 0.0009597736534634319,
+                  "compared": 2055,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "v[212]",
+                  "maxError": 9.581923450241447e-7,
+                  "maxRatio": 0.0025995310607957053,
+                  "compared": 2055,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "v[500]",
+                  "maxError": 0.000003849762947538693,
+                  "maxRatio": 0.020594171005455162,
+                  "compared": 2055,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "rigid",
+      "scenario": {
+        "description": "Eight independent rigid rotors on offset hinges",
+        "count": 16,
+        "dt": 0.01,
+        "ticks": 30,
+        "duration": 0.3,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "rigid",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 1.7996139999995648,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.3708390000010695,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 5.027904250000029,
+                "p50": 5.010357750000367,
+                "p95": 5.798348499999975,
+                "max": 5.798348499999975
+              },
+              "snapshotMs": {
+                "mean": 0.1535575999994762,
+                "p50": 0.1353739999995014,
+                "p95": 0.21119799999905808,
+                "max": 0.21119799999905808
+              },
+              "stepAndSnapshotMs": {
+                "mean": 5.9693478000004685,
+                "p50": 5.085338000000775,
+                "p95": 8.970006999999896,
+                "max": 8.970006999999896
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 660,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 220,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 220,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 220,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 54.275729999999385,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 40.510127999999895,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.5968289499998718,
+                "p50": 0.5964117499997883,
+                "p95": 0.6382924999998068,
+                "max": 0.6382924999998068
+              },
+              "snapshotMs": {
+                "mean": 0.40603640000008456,
+                "p50": 0.3879450000003999,
+                "p95": 0.512522999999419,
+                "max": 0.512522999999419
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.1918612000001303,
+                "p50": 1.1021120000004885,
+                "p95": 1.7702289999997447,
+                "max": 1.7702289999997447
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "angularMomentum[1]",
+              "maxError": 0.000005611195177834816,
+              "maxRatio": 0.01117352355408625,
+              "compared": 660,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 220,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "bodies[13].velocity[1]",
+                  "maxError": 8.436151404112024e-7,
+                  "maxRatio": 0.002639557614032439,
+                  "compared": 220,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "angularMomentum[1]",
+                  "maxError": 0.000005611195177834816,
+                  "maxRatio": 0.01117352355408625,
+                  "compared": 220,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "deformable",
+      "scenario": {
+        "description": "Pinned XPBD sheet with edge and area constraints",
+        "count": 30,
+        "dt": 0.01,
+        "ticks": 30,
+        "duration": 0.3,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "deformable",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 2.115660999999818,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.6509920000007696,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.649362149999979,
+                "p50": 0.5769774999998845,
+                "p95": 1.0091189999998278,
+                "max": 1.0091189999998278
+              },
+              "snapshotMs": {
+                "mean": 0.2666801999999734,
+                "p50": 0.1768369999990682,
+                "p95": 0.6498400000000402,
+                "max": 0.6498400000000402
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.5614745999995648,
+                "p50": 0.5363889999989624,
+                "p95": 0.6313819999995758,
+                "max": 0.6313819999995758
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 1005,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 335,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 335,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 335,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 43.19480599999952,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 21.74395899999945,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.8913432999999713,
+                "p50": 0.23960624999972424,
+                "p95": 3.5103395000001,
+                "max": 3.5103395000001
+              },
+              "snapshotMs": {
+                "mean": 0.6047032000002218,
+                "p50": 0.5763600000009319,
+                "p95": 0.800427000000127,
+                "max": 0.800427000000127
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.320106599999781,
+                "p50": 1.166599000000133,
+                "p95": 2.5632750000004307,
+                "max": 2.5632750000004307
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "momentum[1]",
+              "maxError": 0.000010253409576574044,
+              "maxRatio": 0.05229533416401373,
+              "compared": 1005,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "maxError.distance",
+                  "maxError": 1.2644054497856771e-8,
+                  "maxRatio": 0.0006322027168992329,
+                  "compared": 335,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "velocities[15][0]",
+                  "maxError": 0.0000201135899821972,
+                  "maxRatio": 0.04021834722173781,
+                  "compared": 335,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "momentum[1]",
+                  "maxError": 0.000010253409576574044,
+                  "maxRatio": 0.05229533416401373,
+                  "compared": 335,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "bottle3d",
+      "scenario": {
+        "description": "Fast spin stress case",
+        "omega": [
+          2,
+          1,
+          25
+        ],
+        "columns": 5,
+        "fill": 0.35,
+        "ticks": 30,
+        "dt": 0.016666666666666666,
+        "duration": 0.5,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "bottle3d",
+        "adapter": {
+          "vendor": "mesa",
+          "architecture": "software",
+          "model": "llvmpipe-llvm-19-1-7-256-bits-",
+          "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 1.528505000000223,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.2840680000008433,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.9643166000000747,
+                "p50": 0.9729595000003428,
+                "p95": 1.6857045000001563,
+                "max": 1.6857045000001563
+              },
+              "snapshotMs": {
+                "mean": 0.03898300000037125,
+                "p50": 0.038328000000547036,
+                "p95": 0.0524199999999837,
+                "max": 0.0524199999999837
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.9907017999994423,
+                "p50": 0.896761999998489,
+                "p95": 1.8102899999994406,
+                "max": 1.8102899999994406
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 996,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "wasm",
+            "coldSetupMs": 0.7718540000005305,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.27288099999896076,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.25090780000009544,
+                "p50": 0.20421299999998155,
+                "p95": 0.40613224999970043,
+                "max": 0.40613224999970043
+              },
+              "snapshotMs": {
+                "mean": 0.031529399999635645,
+                "p50": 0.019728999999642838,
+                "p95": 0.08818299999984447,
+                "max": 0.08818299999984447
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.43818260000043663,
+                "p50": 0.27237000000059197,
+                "p95": 1.1878910000014002,
+                "max": 1.1878910000014002
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 996,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 194.5913100000016,
+            "timing": {
+              "adapter": {
+                "vendor": "mesa",
+                "architecture": "software",
+                "model": "llvmpipe-llvm-19-1-7-256-bits-",
+                "description": "llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 116.34254899999905,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 11.25975025000007,
+                "p50": 11.434304999999767,
+                "p95": 15.600330750000012,
+                "max": 15.600330750000012
+              },
+              "snapshotMs": {
+                "mean": 0.7760701999999583,
+                "p50": 0.7580330000000686,
+                "p95": 1.257316000001083,
+                "max": 1.257316000001083
+              },
+              "stepAndSnapshotMs": {
+                "mean": 11.26955960000014,
+                "p50": 9.775136000000202,
+                "p95": 16.70596099999966,
+                "max": 16.70596099999966
+              }
+            },
+            "parity": {
+              "ok": false,
+              "field": "particles.x[37]",
+              "maxError": 0.20120402378854574,
+              "maxRatio": 141.79758451167683,
+              "compared": 996,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "totals.potential",
+                  "maxError": 8.79023058786288e-8,
+                  "maxRatio": 0.0003760490499222234,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "body.omega[2]",
+                  "maxError": 0.000014310525394023443,
+                  "maxRatio": 0.000923707456000333,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": false,
+                  "field": "particles.x[37]",
+                  "maxError": 0.20120402378854574,
+                  "maxRatio": 141.79758451167683,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "mismatch",
+            "reason": "Numerical mismatch at tick 30 in particles.x[37]",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "wasm",
+        "reason": "Lowest p95 step and snapshot after numerical checks"
+      }
+    }
+  ]
+}

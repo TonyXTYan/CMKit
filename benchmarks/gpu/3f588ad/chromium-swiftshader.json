@@ -1,0 +1,2492 @@
+{
+  "engine": "Chromium 156.0.8078.79",
+  "adapter": {
+    "vendor": "google",
+    "architecture": "swiftshader",
+    "model": "",
+    "description": "",
+    "isFallbackAdapter": true,
+    "software": true
+  },
+  "rows": [
+    {
+      "kind": "nbody",
+      "scenario": {
+        "description": "Inclined ring with softened gravity",
+        "count": 257,
+        "dt": 0.001,
+        "ticks": 30,
+        "duration": 0.03,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "nbody",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 1.6000000014901161,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.7999999970197678,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.4550000000745058,
+                "p50": 0.34999999962747097,
+                "p95": 0.849999999627471,
+                "max": 0.849999999627471
+              },
+              "snapshotMs": {
+                "mean": 0.23999999910593034,
+                "p50": 0.20000000298023224,
+                "p95": 0.29999999701976776,
+                "max": 0.29999999701976776
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.6,
+                "p50": 0.6000000014901161,
+                "p95": 0.8999999985098839,
+                "max": 0.8999999985098839
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 4629,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1543,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1543,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1543,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 493.29999999701977,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 434.1000000014901,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 3.5850000001490114,
+                "p50": 3.425000000745058,
+                "p95": 4.774999998509884,
+                "max": 4.774999998509884
+              },
+              "snapshotMs": {
+                "mean": 1.719999997317791,
+                "p50": 1.1999999955296516,
+                "p95": 3.899999998509884,
+                "max": 3.899999998509884
+              },
+              "stepAndSnapshotMs": {
+                "mean": 8.980000001192092,
+                "p50": 10.100000001490116,
+                "p95": 12.900000005960464,
+                "max": 12.900000005960464
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "v[155][0]",
+              "maxError": 8.201664319917867e-7,
+              "maxRatio": 0.02510319896246438,
+              "compared": 4629,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "v[106][0]",
+                  "maxError": 2.957514033674613e-8,
+                  "maxRatio": 0.000960721688045066,
+                  "compared": 1543,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "v[6][1]",
+                  "maxError": 7.982590277677559e-8,
+                  "maxRatio": 0.002504725799407363,
+                  "compared": 1543,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "v[155][0]",
+                  "maxError": 8.201664319917867e-7,
+                  "maxRatio": 0.02510319896246438,
+                  "compared": 1543,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "boris",
+      "scenario": {
+        "description": "Positive, negative and neutral particles in uniform fields",
+        "count": 1025,
+        "dt": 0.0078125,
+        "ticks": 30,
+        "duration": 0.234375,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "boris",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 4.899999998509884,
+            "timing": {
+              "adapter": null,
+              "setupMs": 7.699999995529652,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 7.030000000447035,
+                "p50": 5.5,
+                "p95": 12.775000000372529,
+                "max": 12.775000000372529
+              },
+              "snapshotMs": {
+                "mean": 0.3,
+                "p50": 0.10000000149011612,
+                "p95": 0.7999999970197678,
+                "max": 0.7999999970197678
+              },
+              "stepAndSnapshotMs": {
+                "mean": 6.079999998211861,
+                "p50": 4.699999995529652,
+                "p95": 12.699999995529652,
+                "max": 12.699999995529652
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 18453,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 6151,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 6151,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 6151,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 36,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 28,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.0099999997764826,
+                "p50": 0.9250000007450581,
+                "p95": 1.449999999254942,
+                "max": 1.449999999254942
+              },
+              "snapshotMs": {
+                "mean": 4.480000001192093,
+                "p50": 4.600000001490116,
+                "p95": 7.5,
+                "max": 7.5
+              },
+              "stepAndSnapshotMs": {
+                "mean": 7.33999999910593,
+                "p50": 7.5,
+                "p95": 8.699999995529652,
+                "max": 8.699999995529652
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "q[768][1]",
+              "maxError": 0.0000021877856841712173,
+              "maxRatio": 0.01387347586416852,
+              "compared": 18453,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 6151,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "v[491][0]",
+                  "maxError": 5.949266479454707e-8,
+                  "maxRatio": 0.0004955770051025675,
+                  "compared": 6151,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "q[768][1]",
+                  "maxError": 0.0000021877856841712173,
+                  "maxRatio": 0.01387347586416852,
+                  "compared": 6151,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "bottle3d",
+      "scenario": {
+        "description": "PBF bottle in flight at 35% fill",
+        "count": 45,
+        "dt": 0.016666666666666666,
+        "ticks": 30,
+        "duration": 0.5,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "bottle3d",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 0.8999999985098839,
+            "timing": {
+              "adapter": null,
+              "setupMs": 1.3999999985098839,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.2200000002980231,
+                "p50": 0.974999999627471,
+                "p95": 2.5,
+                "max": 2.5
+              },
+              "snapshotMs": {
+                "mean": 0.5999999985098838,
+                "p50": 0.19999999552965164,
+                "p95": 1.7000000029802322,
+                "max": 1.7000000029802322
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.280000001192093,
+                "p50": 1.2999999970197678,
+                "p95": 2.2000000029802322,
+                "max": 2.2000000029802322
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 996,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "wasm",
+            "coldSetupMs": 5,
+            "timing": {
+              "adapter": null,
+              "setupMs": 1.1000000014901161,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.35499999932944776,
+                "p50": 0.34999999962747097,
+                "p95": 0.724999999627471,
+                "max": 0.724999999627471
+              },
+              "snapshotMs": {
+                "mean": 0.10000000149011612,
+                "p50": 0.10000000149011612,
+                "p95": 0.10000000149011612,
+                "max": 0.10000000149011612
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.44000000059604644,
+                "p50": 0.3999999985098839,
+                "p95": 1.1000000014901161,
+                "max": 1.1000000014901161
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 996,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 1848.2000000029802,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 1315.2000000029802,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 13.460000000149012,
+                "p50": 13.300000000745058,
+                "p95": 16.575000001117587,
+                "max": 16.575000001117587
+              },
+              "snapshotMs": {
+                "mean": 8.440000000596047,
+                "p50": 8.600000001490116,
+                "p95": 9.5,
+                "max": 9.5
+              },
+              "stepAndSnapshotMs": {
+                "mean": 25.35999999791384,
+                "p50": 27.69999999552965,
+                "p95": 34.29999999701977,
+                "max": 34.29999999701977
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "particles.vx[21]",
+              "maxError": 0.00012422395077704707,
+              "maxRatio": 0.03236839714398744,
+              "compared": 996,
+              "tick": 1,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "totals.potential",
+                  "maxError": 4.561555577708987e-8,
+                  "maxRatio": 0.0003760490499222234,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "particles.vx[21]",
+                  "maxError": 0.00012422395077704707,
+                  "maxRatio": 0.03236839714398744,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "particles.vz[18]",
+                  "maxError": 0.00005468401420515641,
+                  "maxRatio": 0.012305327536746428,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "wasm",
+        "reason": "Lowest p95 step and snapshot after numerical checks"
+      }
+    },
+    {
+      "kind": "particle",
+      "scenario": {
+        "description": "3D SPH water column in a box",
+        "count": 64,
+        "dt": 0.00025,
+        "ticks": 30,
+        "duration": 0.0075,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "particle",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 2.5,
+            "timing": {
+              "adapter": null,
+              "setupMs": 1.6999999955296516,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.4699999995529652,
+                "p50": 0.2999999988824129,
+                "p95": 1.150000000372529,
+                "max": 1.150000000372529
+              },
+              "snapshotMs": {
+                "mean": 0.8799999997019767,
+                "p50": 0.20000000298023224,
+                "p95": 3.5,
+                "max": 3.5
+              },
+              "stepAndSnapshotMs": {
+                "mean": 2.7600000008940695,
+                "p50": 1.7999999970197678,
+                "p95": 6.5,
+                "max": 6.5
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 1590,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 530,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 530,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 530,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 299.30000000447035,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 290.29999999701977,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.7349999994039536,
+                "p50": 1.625,
+                "p95": 2.424999998882413,
+                "max": 2.424999998882413
+              },
+              "snapshotMs": {
+                "mean": 5.760000002384186,
+                "p50": 6.800000004470348,
+                "p95": 8,
+                "max": 8
+              },
+              "stepAndSnapshotMs": {
+                "mean": 16.579999999701975,
+                "p50": 15.699999995529652,
+                "p95": 30.600000001490116,
+                "max": 30.600000001490116
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "maxCompression",
+              "maxError": 0.0002081704678857932,
+              "maxRatio": 0.014994830954093926,
+              "compared": 1590,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "maxCompression",
+                  "maxError": 0.00006371247400238644,
+                  "maxRatio": 0.006371246495657072,
+                  "compared": 530,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "maxCompression",
+                  "maxError": 0.00006371247343395225,
+                  "maxRatio": 0.00562353470987008,
+                  "compared": 530,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "maxCompression",
+                  "maxError": 0.0002081704678857932,
+                  "maxRatio": 0.014994830954093926,
+                  "compared": 530,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "flow2d",
+      "scenario": {
+        "description": "Periodic Taylor–Green vortex carrying dye",
+        "shape": [
+          16,
+          16
+        ],
+        "dt": 0.001,
+        "ticks": 30,
+        "duration": 0.03,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "flow2d",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 6,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.6000000014901161,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.3699999999254942,
+                "p50": 0.30000000074505806,
+                "p95": 0.625,
+                "max": 0.625
+              },
+              "snapshotMs": {
+                "mean": 0.319999997317791,
+                "p50": 0.09999999403953552,
+                "p95": 1.2999999970197678,
+                "max": 1.2999999970197678
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.3000000029802323,
+                "p50": 0.5,
+                "p95": 2.7000000029802322,
+                "max": 2.7000000029802322
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 3960,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1320,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1320,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1320,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 2106.39999999851,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 2143.5999999940395,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 46.55499999970198,
+                "p50": 48.17499999888241,
+                "p95": 53.02500000037253,
+                "max": 53.02500000037253
+              },
+              "snapshotMs": {
+                "mean": 6.320000000298023,
+                "p50": 5.4000000059604645,
+                "p95": 10.399999998509884,
+                "max": 10.399999998509884
+              },
+              "stepAndSnapshotMs": {
+                "mean": 50.74000000059605,
+                "p50": 47.70000000298023,
+                "p95": 64.79999999701977,
+                "max": 64.79999999701977
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "maxDivergence",
+              "maxError": 0.000003829870060063674,
+              "maxRatio": 0.019034826963174885,
+              "compared": 3960,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "maxDivergence",
+                  "maxError": 4.768371573149466e-7,
+                  "maxRatio": 0.009536741327309816,
+                  "compared": 1320,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "maxDivergence",
+                  "maxError": 0.000002956529255554452,
+                  "maxRatio": 0.014482021224289359,
+                  "compared": 1320,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "maxDivergence",
+                  "maxError": 0.000003829870060063674,
+                  "maxRatio": 0.019034826963174885,
+                  "compared": 1320,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "hybrid2d",
+      "scenario": {
+        "description": "APIC dam release",
+        "shape": [
+          10,
+          10
+        ],
+        "count": 96,
+        "dt": 0.005,
+        "ticks": 30,
+        "duration": 0.15,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "hybrid2d",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 0.6000000014901161,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.19999999552965164,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.0800000000745058,
+                "p50": 1.050000000745058,
+                "p95": 2,
+                "max": 2
+              },
+              "snapshotMs": {
+                "mean": 0.3200000002980232,
+                "p50": 0.30000000447034836,
+                "p95": 0.5,
+                "max": 0.5
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.2999999985098838,
+                "p50": 0.6999999955296516,
+                "p95": 4,
+                "max": 4
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 3180,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 778,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1201,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1201,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 641.1000000014901,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 559.3000000044703,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 8.205000000074506,
+                "p50": 8.349999999627471,
+                "p95": 9.425000000745058,
+                "max": 9.425000000745058
+              },
+              "snapshotMs": {
+                "mean": 7.979999999701977,
+                "p50": 7.699999995529652,
+                "p95": 12.299999997019768,
+                "max": 12.299999997019768
+              },
+              "stepAndSnapshotMs": {
+                "mean": 17,
+                "p50": 17.5,
+                "p95": 20,
+                "max": 20
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "grid.pressure[4]",
+              "maxError": 0.0028340801163722062,
+              "maxRatio": 0.021957988669423327,
+              "compared": 3180,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "positions[80][1]",
+                  "maxError": 2.384185793236071e-8,
+                  "maxRatio": 0.0019073486345888568,
+                  "compared": 778,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "positions[82][1]",
+                  "maxError": 0.00009461466584070877,
+                  "maxRatio": 0.004072609340560446,
+                  "compared": 1201,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "grid.pressure[4]",
+                  "maxError": 0.0028340801163722062,
+                  "maxRatio": 0.021957988669423327,
+                  "compared": 1201,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "lattice2d",
+      "scenario": {
+        "description": "D2Q9 flow past an interpolated circular obstacle",
+        "shape": [
+          32,
+          16
+        ],
+        "dt": 1,
+        "ticks": 30,
+        "duration": 30,
+        "units": "lattice ticks"
+      },
+      "profile": {
+        "kind": "lattice2d",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 5,
+            "timing": {
+              "adapter": null,
+              "setupMs": 1.7000000029802322,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.11500000059604645,
+                "p50": 0.10000000149011612,
+                "p95": 0.15000000037252903,
+                "max": 0.15000000037252903
+              },
+              "snapshotMs": {
+                "mean": 0.4200000002980232,
+                "p50": 0.30000000447034836,
+                "p95": 0.8999999985098839,
+                "max": 0.8999999985098839
+              },
+              "stepAndSnapshotMs": {
+                "mean": 1.419999997317791,
+                "p50": 1.1999999955296516,
+                "p95": 2.600000001490116,
+                "max": 2.600000001490116
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 7710,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2570,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2570,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2570,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 157.60000000149012,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 162.69999999552965,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.6850000005215406,
+                "p50": 1.525000000372529,
+                "p95": 2.5,
+                "max": 2.5
+              },
+              "snapshotMs": {
+                "mean": 1.9599999994039536,
+                "p50": 1.3999999985098839,
+                "p95": 3.2000000029802322,
+                "max": 3.2000000029802322
+              },
+              "stepAndSnapshotMs": {
+                "mean": 8.059999999403953,
+                "p50": 7.200000002980232,
+                "p95": 12.100000001490116,
+                "max": 12.100000001490116
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "momentum[1]",
+              "maxError": 0.0000026993412234332936,
+              "maxRatio": 0.0022424499844249266,
+              "compared": 7710,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "momentum[0]",
+                  "maxError": 5.448237629934738e-7,
+                  "maxRatio": 0.0002009143704749911,
+                  "compared": 2570,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "obstacleForce[0]",
+                  "maxError": 9.955838891073654e-7,
+                  "maxRatio": 0.00033080496010538655,
+                  "compared": 2570,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "momentum[1]",
+                  "maxError": 0.0000026993412234332936,
+                  "maxRatio": 0.0022424499844249266,
+                  "compared": 2570,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "lattice3d",
+      "scenario": {
+        "description": "D3Q19 flow around a sphere with Smagorinsky viscosity",
+        "shape": [
+          16,
+          12,
+          10
+        ],
+        "dt": 1,
+        "ticks": 30,
+        "duration": 30,
+        "units": "lattice ticks"
+      },
+      "profile": {
+        "kind": "lattice3d",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 69.70000000298023,
+            "timing": {
+              "adapter": null,
+              "setupMs": 19.69999999552965,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.1349999997764826,
+                "p50": 1.199999999254942,
+                "p95": 1.575000001117587,
+                "max": 1.575000001117587
+              },
+              "snapshotMs": {
+                "mean": 1.0399999991059303,
+                "p50": 0.8000000044703484,
+                "p95": 2.0999999940395355,
+                "max": 2.0999999940395355
+              },
+              "stepAndSnapshotMs": {
+                "mean": 2.380000002682209,
+                "p50": 2.2000000029802322,
+                "p95": 3.8000000044703484,
+                "max": 3.8000000044703484
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 40353,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 13451,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 13451,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 13451,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 277.8999999985099,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 309.8999999985099,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 2.925,
+                "p50": 2.650000000372529,
+                "p95": 3.799999998882413,
+                "max": 3.799999998882413
+              },
+              "snapshotMs": {
+                "mean": 7.220000000298024,
+                "p50": 7.5,
+                "p95": 9.700000002980232,
+                "max": 9.700000002980232
+              },
+              "stepAndSnapshotMs": {
+                "mean": 12.059999999403953,
+                "p50": 10.100000001490116,
+                "p95": 19.899999998509884,
+                "max": 19.899999998509884
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "momentum[1]",
+              "maxError": 3.0704661424518775e-7,
+              "maxRatio": 0.010225021889037997,
+              "compared": 40353,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "momentum[2]",
+                  "maxError": 3.766034615271252e-7,
+                  "maxRatio": 0.007326658179522341,
+                  "compared": 13451,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "momentum[0]",
+                  "maxError": 3.913875481487139e-7,
+                  "maxRatio": 0.005862676351268287,
+                  "compared": 13451,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "momentum[1]",
+                  "maxError": 3.0704661424518775e-7,
+                  "maxRatio": 0.010225021889037997,
+                  "compared": 13451,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "shallow",
+      "scenario": {
+        "description": "Periodic oblique shallow-water wave",
+        "shape": [
+          21,
+          13
+        ],
+        "dt": 0.002,
+        "ticks": 30,
+        "duration": 0.06,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "shallow",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 1.5,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.8999999985098839,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.4600000001490116,
+                "p50": 0.40000000037252903,
+                "p95": 1,
+                "max": 1
+              },
+              "snapshotMs": {
+                "mean": 0.4199999988079071,
+                "p50": 0.19999999552965164,
+                "p95": 1.3999999985098839,
+                "max": 1.3999999985098839
+              },
+              "stepAndSnapshotMs": {
+                "mean": 2.3400000005960466,
+                "p50": 0.6000000014901161,
+                "p95": 9.700000002980232,
+                "max": 9.700000002980232
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 3306,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1102,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1102,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 1102,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 498.29999999701977,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 375.80000000447035,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 2.4800000000745057,
+                "p50": 2.224999999627471,
+                "p95": 3.525000000372529,
+                "max": 3.525000000372529
+              },
+              "snapshotMs": {
+                "mean": 3.280000001192093,
+                "p50": 3.9000000059604645,
+                "p95": 5.799999997019768,
+                "max": 5.799999997019768
+              },
+              "stepAndSnapshotMs": {
+                "mean": 8.720000000298024,
+                "p50": 9.800000004470348,
+                "p95": 10.899999998509884,
+                "max": 10.899999998509884
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "v[232]",
+              "maxError": 5.484668694488715e-7,
+              "maxRatio": 0.04954611414312892,
+              "compared": 3306,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "v[20]",
+                  "maxError": 5.9131184171334894e-8,
+                  "maxRatio": 0.0025470714774270555,
+                  "compared": 1102,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "v[40]",
+                  "maxError": 1.3415005817307701e-7,
+                  "maxRatio": 0.005506093580648579,
+                  "compared": 1102,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "v[232]",
+                  "maxError": 5.484668694488715e-7,
+                  "maxRatio": 0.04954611414312892,
+                  "compared": 1102,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "euler",
+      "scenario": {
+        "description": "Sod shock tube with second-order HLLC fluxes",
+        "shape": [
+          100
+        ],
+        "dt": 0.001,
+        "ticks": 30,
+        "duration": 0.03,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "euler",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 1.5,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.20000000298023224,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.15000000037252903,
+                "p50": 0.125,
+                "p95": 0.25,
+                "max": 0.25
+              },
+              "snapshotMs": {
+                "mean": 0.23999999910593034,
+                "p50": 0.19999999552965164,
+                "p95": 0.5,
+                "max": 0.5
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.3,
+                "p50": 0.29999999701976776,
+                "p95": 0.6000000014901161,
+                "max": 0.6000000014901161
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 2133,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 711,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 711,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 711,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 685,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 582.2000000029802,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 2.319999999552965,
+                "p50": 1.775000000372529,
+                "p95": 4.875,
+                "max": 4.875
+              },
+              "snapshotMs": {
+                "mean": 5.680000001192093,
+                "p50": 4.200000002980232,
+                "p95": 11.899999998509884,
+                "max": 11.899999998509884
+              },
+              "stepAndSnapshotMs": {
+                "mean": 10.36000000089407,
+                "p50": 8.599999994039536,
+                "p95": 17.200000002980232,
+                "max": 17.200000002980232
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "u[55]",
+              "maxError": 3.7406786862481667e-7,
+              "maxRatio": 0.01364564385727943,
+              "compared": 2133,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "energy[0]",
+                  "maxError": 4.440892098500626e-16,
+                  "maxRatio": 6.344131569286607e-12,
+                  "compared": 711,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "energy[50]",
+                  "maxError": 3.2108666836450084e-8,
+                  "maxRatio": 0.0007647682624518306,
+                  "compared": 711,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "u[55]",
+                  "maxError": 3.7406786862481667e-7,
+                  "maxRatio": 0.01364564385727943,
+                  "compared": 711,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "chain",
+      "scenario": {
+        "description": "Heterogeneous fixed-end spring chain",
+        "count": 1025,
+        "dt": 0.025,
+        "ticks": 30,
+        "duration": 0.75,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "chain",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 2.399999998509884,
+            "timing": {
+              "adapter": null,
+              "setupMs": 1.5,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.04999999962747097,
+                "p50": 0.02499999850988388,
+                "p95": 0.125,
+                "max": 0.125
+              },
+              "snapshotMs": {
+                "mean": 0.1,
+                "p50": 0.10000000149011612,
+                "p95": 0.20000000298023224,
+                "max": 0.20000000298023224
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.3800000011920929,
+                "p50": 0.29999999701976776,
+                "p95": 0.8999999985098839,
+                "max": 0.8999999985098839
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 6165,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2055,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2055,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 2055,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 438.5,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 333.8999999985099,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.6599999997764825,
+                "p50": 1.175000000745058,
+                "p95": 3.125,
+                "max": 3.125
+              },
+              "snapshotMs": {
+                "mean": 2.4,
+                "p50": 2.3000000044703484,
+                "p95": 4.200000002980232,
+                "max": 4.200000002980232
+              },
+              "stepAndSnapshotMs": {
+                "mean": 8.76000000089407,
+                "p50": 8.100000001490116,
+                "p95": 11.100000001490116,
+                "max": 11.100000001490116
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "v[500]",
+              "maxError": 0.000003849763004382112,
+              "maxRatio": 0.02059417101235132,
+              "compared": 6165,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "v[235]",
+                  "maxError": 1.5003405451352592e-7,
+                  "maxRatio": 0.0009597736534634319,
+                  "compared": 2055,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "v[212]",
+                  "maxError": 9.581923450241447e-7,
+                  "maxRatio": 0.0025995310607957053,
+                  "compared": 2055,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "v[500]",
+                  "maxError": 0.000003849763004382112,
+                  "maxRatio": 0.02059417101235132,
+                  "compared": 2055,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "rigid",
+      "scenario": {
+        "description": "Eight independent rigid rotors on offset hinges",
+        "count": 16,
+        "dt": 0.01,
+        "ticks": 30,
+        "duration": 0.3,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "rigid",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 3.899999998509884,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.3999999985098839,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 4.684999999403954,
+                "p50": 5.699999999254942,
+                "p95": 5.974999999627471,
+                "max": 5.974999999627471
+              },
+              "snapshotMs": {
+                "mean": 0.4000000014901161,
+                "p50": 0.10000000149011612,
+                "p95": 1.6000000014901161,
+                "max": 1.6000000014901161
+              },
+              "stepAndSnapshotMs": {
+                "mean": 5.3800000011920925,
+                "p50": 4.899999998509884,
+                "p95": 7.5,
+                "max": 7.5
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 660,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 220,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 220,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 220,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 1397.6999999955297,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 1528.2000000029802,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 4.425000000372529,
+                "p50": 3.675000000745058,
+                "p95": 8.099999999627471,
+                "max": 8.099999999627471
+              },
+              "snapshotMs": {
+                "mean": 4.959999999403953,
+                "p50": 5.600000001490116,
+                "p95": 6.399999998509884,
+                "max": 6.399999998509884
+              },
+              "stepAndSnapshotMs": {
+                "mean": 20.599999998509883,
+                "p50": 21.299999997019768,
+                "p95": 28.69999999552965,
+                "max": 28.69999999552965
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "kineticEnergy",
+              "maxError": 0.000002733455090719872,
+              "maxRatio": 0.005859703473700186,
+              "compared": 660,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 220,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "bodies[9].orientation[0]",
+                  "maxError": 0.000001082033719512765,
+                  "maxRatio": 0.002049722784427408,
+                  "compared": 220,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "kineticEnergy",
+                  "maxError": 0.000002733455090719872,
+                  "maxRatio": 0.005859703473700186,
+                  "compared": 220,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "deformable",
+      "scenario": {
+        "description": "Pinned XPBD sheet with edge and area constraints",
+        "count": 30,
+        "dt": 0.01,
+        "ticks": 30,
+        "duration": 0.3,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "deformable",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 2.0999999940395355,
+            "timing": {
+              "adapter": null,
+              "setupMs": 1.1999999955296516,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 1.6600000001490116,
+                "p50": 0.9499999992549419,
+                "p95": 4.75,
+                "max": 4.75
+              },
+              "snapshotMs": {
+                "mean": 0.34000000208616254,
+                "p50": 0.20000000298023224,
+                "p95": 0.7000000029802322,
+                "max": 0.7000000029802322
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.8399999991059304,
+                "p50": 0.7999999970197678,
+                "p95": 1.3000000044703484,
+                "max": 1.3000000044703484
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 1005,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 335,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 335,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 335,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 751.6999999955297,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 700,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 3.7550000000745056,
+                "p50": 2.625,
+                "p95": 8.574999999254942,
+                "max": 8.574999999254942
+              },
+              "snapshotMs": {
+                "mean": 4.63999999910593,
+                "p50": 5.200000002980232,
+                "p95": 6.699999995529652,
+                "max": 6.699999995529652
+              },
+              "stepAndSnapshotMs": {
+                "mean": 9.96000000089407,
+                "p50": 11.399999998509884,
+                "p95": 12.600000001490116,
+                "max": 12.600000001490116
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "velocities[15][0]",
+              "maxError": 0.00002011172733704797,
+              "maxRatio": 0.040214622749406966,
+              "compared": 1005,
+              "tick": 1,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "maxError.distance",
+                  "maxError": 1.2644054497856771e-8,
+                  "maxRatio": 0.0006322027168992329,
+                  "compared": 335,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "velocities[15][0]",
+                  "maxError": 0.00002011172733704797,
+                  "maxRatio": 0.040214622749406966,
+                  "compared": 335,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "velocities[22][0]",
+                  "maxError": 0.000016249264311948494,
+                  "maxRatio": 0.03248571035569573,
+                  "compared": 335,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "reason": "Software adapter measured for comparison only",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "cpu",
+        "reason": "CPU was the only eligible result"
+      }
+    },
+    {
+      "kind": "bottle3d",
+      "scenario": {
+        "description": "Fast spin stress case",
+        "omega": [
+          2,
+          1,
+          25
+        ],
+        "columns": 5,
+        "fill": 0.35,
+        "ticks": 30,
+        "dt": 0.016666666666666666,
+        "duration": 0.5,
+        "units": "s"
+      },
+      "profile": {
+        "kind": "bottle3d",
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "model": "",
+          "description": "",
+          "isFallbackAdapter": true,
+          "software": true
+        },
+        "objective": "interactive",
+        "minimumGain": 0.1,
+        "candidates": [
+          {
+            "backend": "cpu",
+            "coldSetupMs": 1.1000000014901161,
+            "timing": {
+              "adapter": null,
+              "setupMs": 0.3999999985098839,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 2.3800000000745056,
+                "p50": 1.525000000372529,
+                "p95": 5.599999999627471,
+                "max": 5.599999999627471
+              },
+              "snapshotMs": {
+                "mean": 0.3,
+                "p50": 0,
+                "p95": 1.3999999985098839,
+                "max": 1.3999999985098839
+              },
+              "stepAndSnapshotMs": {
+                "mean": 2.2399999991059305,
+                "p50": 1.7999999970197678,
+                "p95": 4.699999995529652,
+                "max": 4.699999995529652
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 996,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "wasm",
+            "coldSetupMs": 2.2999999970197678,
+            "timing": {
+              "adapter": null,
+              "setupMs": 3.2999999970197678,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 0.8400000002235174,
+                "p50": 0.9499999992549419,
+                "p95": 1.175000000745058,
+                "max": 1.175000000745058
+              },
+              "snapshotMs": {
+                "mean": 0.07999999970197677,
+                "p50": 0.10000000149011612,
+                "p95": 0.19999999552965164,
+                "max": 0.19999999552965164
+              },
+              "stepAndSnapshotMs": {
+                "mean": 0.5,
+                "p50": 0.5999999940395355,
+                "p95": 0.7000000029802322,
+                "max": 0.7000000029802322
+              }
+            },
+            "parity": {
+              "ok": true,
+              "field": "",
+              "maxError": 0,
+              "maxRatio": 0,
+              "compared": 996,
+              "tick": 0,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": true,
+                  "field": "",
+                  "maxError": 0,
+                  "maxRatio": 0,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "ok",
+            "eligible": true
+          },
+          {
+            "backend": "webgpu",
+            "coldSetupMs": 2570,
+            "timing": {
+              "adapter": {
+                "vendor": "google",
+                "architecture": "swiftshader",
+                "model": "",
+                "description": "",
+                "isFallbackAdapter": true,
+                "software": true
+              },
+              "setupMs": 2672.89999999851,
+              "warmup": 1,
+              "samples": 5,
+              "batch": 4,
+              "msPerTick": {
+                "mean": 18.96499999985099,
+                "p50": 18.625,
+                "p95": 30.799999998882413,
+                "max": 30.799999998882413
+              },
+              "snapshotMs": {
+                "mean": 16.140000000596046,
+                "p50": 8.199999995529652,
+                "p95": 36.400000005960464,
+                "max": 36.400000005960464
+              },
+              "stepAndSnapshotMs": {
+                "mean": 20.379999999701976,
+                "p50": 21.5,
+                "p95": 25.5,
+                "max": 25.5
+              }
+            },
+            "parity": {
+              "ok": false,
+              "field": "particles.x[37]",
+              "maxError": 0.22960735207630745,
+              "maxRatio": 122.09268663605957,
+              "compared": 996,
+              "tick": 30,
+              "checks": [
+                {
+                  "ok": true,
+                  "field": "totals.potential",
+                  "maxError": 8.79023058786288e-8,
+                  "maxRatio": 0.0003760490499222234,
+                  "compared": 332,
+                  "tick": 0
+                },
+                {
+                  "ok": true,
+                  "field": "totals.potential",
+                  "maxError": 0.000004773782229960943,
+                  "maxRatio": 0.0011962870373670815,
+                  "compared": 332,
+                  "tick": 1
+                },
+                {
+                  "ok": false,
+                  "field": "particles.x[37]",
+                  "maxError": 0.22960735207630745,
+                  "maxRatio": 122.09268663605957,
+                  "compared": 332,
+                  "tick": 30
+                }
+              ]
+            },
+            "status": "mismatch",
+            "reason": "Numerical mismatch at tick 30 in particles.x[37]",
+            "eligible": false
+          }
+        ],
+        "chosenBackend": "wasm",
+        "reason": "Lowest p95 step and snapshot after numerical checks"
+      }
+    }
+  ]
+}

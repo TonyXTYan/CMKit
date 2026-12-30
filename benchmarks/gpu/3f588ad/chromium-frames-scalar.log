@@ -1,0 +1,5 @@
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36
+JS SPH, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 13.947, p50 10.700, p95 28.000, p99 52.300, max 150.500, 71.7 compute fps, 52/240 over 16.67 ms | idle 60.5 Hz, RAF 51.3 Hz, ~41 missed refreshes
+JS PBF, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 5.488, p50 5.000, p95 10.400, p99 12.400, max 14.800, 182.2 compute fps, 0/240 over 16.67 ms | idle 60.5 Hz, RAF 60.0 Hz, ~0 missed refreshes
+C/Wasm SPH, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 6.246, p50 5.300, p95 14.200, p99 24.300, max 28.600, 160.1 compute fps, 5/240 over 16.67 ms | idle 60.5 Hz, RAF 59.8 Hz, ~1 missed refreshes
+C/Wasm PBF, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 3.737, p50 3.000, p95 8.200, p99 10.900, max 12.700, 267.6 compute fps, 0/240 over 16.67 ms | idle 60.5 Hz, RAF 59.5 Hz, ~2 missed refreshes

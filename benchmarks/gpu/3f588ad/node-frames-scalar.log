@@ -1,0 +1,4 @@
+JS SPH, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 8.859, p50 7.876, p95 17.350, p99 26.295, max 50.792, 112.9 compute fps, 14/240 over 16.67 ms | uncapped
+JS PBF, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 4.686, p50 3.783, p95 10.142, p99 13.477, max 16.086, 213.4 compute fps, 0/240 over 16.67 ms | uncapped
+C/Wasm SPH, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 4.385, p50 3.870, p95 6.605, p99 10.499, max 50.446, 228.0 compute fps, 2/240 over 16.67 ms | uncapped
+C/Wasm PBF, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 1.760, p50 1.406, p95 2.978, p99 7.804, max 13.640, 568.2 compute fps, 0/240 over 16.67 ms | uncapped

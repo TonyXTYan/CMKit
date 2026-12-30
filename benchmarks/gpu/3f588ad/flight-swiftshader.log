@@ -1,0 +1,77 @@
+v24.22.3 {
+  vendor: 'google',
+  architecture: 'swiftshader',
+  model: 'swiftshader-device-subzero-',
+  description: 'SwiftShader driver 5.0.0',
+  isFallbackAdapter: true,
+  software: true
+}
+{
+  cpuSensitivity: [
+    {
+      spinChange: -1e-7,
+      waterAt30: 0.030661759358738473,
+      impactChange: 0.0000017211908771574969
+    },
+    {
+      spinChange: 1e-7,
+      waterAt30: 0.010133422108769295,
+      impactChange: -2.1463960242495972e-7
+    }
+  ]
+}
+{
+  method: 'pbf',
+  count: 152,
+  frames: 72,
+  errors: {
+    centre: 5.535264240297266e-7,
+    momentum: 1.822268042017683e-7,
+    angularMomentum: 1.1935770869060669e-8,
+    wall: 1.9462600162977992e-8,
+    ground: 1.034890870221794e-8
+  },
+  impact: 0.656852662563324,
+  cpuImpact: 0.6568530279947262,
+  waterAt30: 0.0608629051506994,
+  p50Ms: 120.8040090000004,
+  p95Ms: 279.5853619999998,
+  p95WithSnapshotMs: 327.05416199999854
+}
+{
+  method: 'sph',
+  count: 152,
+  frames: 72,
+  errors: {
+    centre: 0.000001805050011793874,
+    momentum: 3.5169466350293277e-7,
+    angularMomentum: 3.898937791981666e-8,
+    wall: 3.06987135711978e-8,
+    ground: 9.735530728804953e-9
+  },
+  impact: 0.6562580466270447,
+  cpuImpact: 0.6563090956024419,
+  waterAt30: 0.03595111069210101,
+  p50Ms: 365.47701000000234,
+  p95Ms: 688.2030999999988,
+  p95WithSnapshotMs: 688.8980009999977
+}
+{
+  method: 'dfsph',
+  count: 152,
+  frames: 72,
+  errors: {
+    centre: 7.550651877075154e-7,
+    momentum: 6.9778346989402e-7,
+    angularMomentum: 7.203881915475441e-9,
+    wall: 2.5650699877931034e-8,
+    ground: 9.58167108155994e-9
+  },
+  impact: 0.6568558216094971,
+  cpuImpact: undefined,
+  waterAt30: undefined,
+  p50Ms: 384.88977200000227,
+  p95Ms: 707.390913999996,
+  p95WithSnapshotMs: 727.7374039999995
+}
+validateFlights: 1:19.706 (m:ss.mmm)

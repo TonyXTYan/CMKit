@@ -1,0 +1,472 @@
+v24.22.3 {
+  vendor: 'google',
+  architecture: 'swiftshader',
+  model: 'swiftshader-device-subzero-',
+  description: 'SwiftShader driver 5.0.0',
+  isFallbackAdapter: true,
+  software: true
+}
+{
+  label: 'CPU scan',
+  count: 65537,
+  adapter: null,
+  setupMs: 0.12988599999999906,
+  warmup: 2,
+  samples: 20,
+  batch: 8,
+  msPerTick: {
+    mean: 0.1275180812500004,
+    p50: 0.10795900000000103,
+    p95: 0.24288862499999908,
+    max: 0.3080243749999987
+  },
+  snapshotMs: {
+    mean: 0.21459529999999916,
+    p50: 0.1445179999999766,
+    p95: 0.5028580000000034,
+    max: 1.0143600000000106
+  },
+  stepAndSnapshotMs: {
+    mean: 0.7041277499999978,
+    p50: 0.25297199999999975,
+    p95: 1.2203599999999994,
+    max: 7.720433999999983
+  }
+}
+{
+  label: 'WebGPU scan',
+  count: 65537,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 95.26270999999997,
+  warmup: 2,
+  samples: 20,
+  batch: 8,
+  msPerTick: {
+    mean: 42.06486855000001,
+    p50: 30.508325499999955,
+    p95: 82.14118662500005,
+    max: 85.20812212499993
+  },
+  snapshotMs: {
+    mean: 18.70905444999995,
+    p50: 14.843929000000571,
+    p95: 39.32826699999987,
+    max: 84.79434700000002
+  },
+  stepAndSnapshotMs: {
+    mean: 59.7379103499999,
+    p50: 34.440293999999994,
+    p95: 126.58019799999965,
+    max: 175.71106399999985
+  }
+}
+benchmarkGPU: 9.297s
+{
+  label: 'CPU gravity',
+  count: 8,
+  maxPositionError: 6.730764612328244e-9,
+  maxVelocityError: 2.0301235414965646e-9,
+  adapter: null,
+  setupMs: 1.9165389999998297,
+  warmup: 2,
+  samples: 20,
+  batch: 8,
+  msPerTick: {
+    mean: 0.007075493750016903,
+    p50: 0.00531924999995681,
+    p95: 0.019373000000086904,
+    max: 0.025034000000005108
+  },
+  snapshotMs: {
+    mean: 0.028158449999864388,
+    p50: 0.016976000000795466,
+    p95: 0.06162199999926088,
+    max: 0.1596110000009503
+  },
+  stepAndSnapshotMs: {
+    mean: 0.03075189999981376,
+    p50: 0.023574999999254942,
+    p95: 0.0792089999995369,
+    max: 0.0827449999997043
+  }
+}
+{
+  label: 'WebGPU gravity',
+  count: 8,
+  maxPositionError: 3.91988427272949e-7,
+  maxVelocityError: 7.643957414260605e-7,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 538.2021429999986,
+  warmup: 2,
+  samples: 20,
+  batch: 8,
+  msPerTick: {
+    mean: 1.5537624937500027,
+    p50: 1.4687906249998832,
+    p95: 2.7951028750001115,
+    max: 3.60443424999994
+  },
+  snapshotMs: {
+    mean: 1.211066949999804,
+    p50: 0.2991909999982454,
+    p95: 3.6975039999997534,
+    max: 13.705471999999645
+  },
+  stepAndSnapshotMs: {
+    mean: 7.402501899999879,
+    p50: 1.8905899999990652,
+    p95: 4.344429999999193,
+    max: 109.98404800000026
+  }
+}
+{
+  label: 'CPU gravity',
+  count: 129,
+  maxPositionError: 1.4248040636211101e-8,
+  maxVelocityError: 5.597051877526127e-9,
+  adapter: null,
+  setupMs: 0.2234470000003057,
+  warmup: 2,
+  samples: 20,
+  batch: 8,
+  msPerTick: {
+    mean: 0.17734738125001287,
+    p50: 0.0756127499998911,
+    p95: 0.4731019999999262,
+    max: 0.48359912499995517
+  },
+  snapshotMs: {
+    mean: 0.1992831999998998,
+    p50: 0.18253499999991618,
+    p95: 0.2400660000002972,
+    max: 0.4755270000005112
+  },
+  stepAndSnapshotMs: {
+    mean: 0.38391284999997877,
+    p50: 0.23223000000143657,
+    p95: 1.3507269999990967,
+    max: 1.5037179999999353
+  }
+}
+{
+  label: 'WebGPU gravity',
+  count: 129,
+  maxPositionError: 6.821713677274133e-7,
+  maxVelocityError: 0.0000021612046198216106,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 477.58996000000116,
+  warmup: 2,
+  samples: 20,
+  batch: 8,
+  msPerTick: {
+    mean: 4.01952180000003,
+    p50: 3.28456062500004,
+    p95: 9.913253250000025,
+    max: 12.438673249999965
+  },
+  snapshotMs: {
+    mean: 4.96987214999981,
+    p50: 0.757170999999289,
+    p95: 25.652855999998792,
+    max: 53.860021999998935
+  },
+  stepAndSnapshotMs: {
+    mean: 6.301406850000058,
+    p50: 4.790592999999717,
+    p95: 8.839877000000342,
+    max: 33.20837200000096
+  }
+}
+{
+  label: 'CPU gravity',
+  count: 512,
+  maxPositionError: 1.4249519925124687e-8,
+  maxVelocityError: 5.5977878027357875e-9,
+  adapter: null,
+  setupMs: 0.7952889999996842,
+  warmup: 2,
+  samples: 20,
+  batch: 8,
+  msPerTick: {
+    mean: 1.330559506250006,
+    p50: 1.0517382499999712,
+    p95: 1.474858499999982,
+    max: 5.462928749999946
+  },
+  snapshotMs: {
+    mean: 3.0631649500000093,
+    p50: 2.6441869999998744,
+    p95: 5.224796999998944,
+    max: 10.77636799999891
+  },
+  stepAndSnapshotMs: {
+    mean: 4.981347549999919,
+    p50: 2.8273929999995744,
+    p95: 4.420453999999154,
+    max: 46.80447399999866
+  }
+}
+{
+  label: 'WebGPU gravity',
+  count: 512,
+  maxPositionError: 8.243237007432569e-7,
+  maxVelocityError: 0.000004034887806342313,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 382.1712920000009,
+  warmup: 2,
+  samples: 20,
+  batch: 8,
+  msPerTick: {
+    mean: 16.853436112499956,
+    p50: 15.871919374999834,
+    p95: 24.333110874999875,
+    max: 36.737597625000035
+  },
+  snapshotMs: {
+    mean: 9.169955650000247,
+    p50: 1.8369889999994484,
+    p95: 29.938968000000386,
+    max: 30.314833999998882
+  },
+  stepAndSnapshotMs: {
+    mean: 17.37790265000003,
+    p50: 13.540313000001333,
+    p95: 41.54765899999984,
+    max: 51.858664999999746
+  }
+}
+benchmarkNBody: 6.866s
+{
+  label: 'WebGPU cubic neighbours',
+  n: 125,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 29.20760599999994,
+  warmup: 2,
+  samples: 10,
+  batch: 4,
+  msPerTick: {
+    mean: 3.5407697500000266,
+    p50: 1.3271232500001133,
+    p95: 19.514929250000023,
+    max: 19.514929250000023
+  },
+  snapshotMs: {
+    mean: 2.792654300000322,
+    p50: 0.6022179999999935,
+    p95: 15.293277000000671,
+    max: 15.293277000000671
+  },
+  stepAndSnapshotMs: {
+    mean: 4.1064817999997105,
+    p50: 2.680080000001908,
+    p95: 10.675685999998677,
+    max: 10.675685999998677
+  }
+}
+{
+  label: 'WebGPU cubic neighbours',
+  n: 1000,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 151.2113449999997,
+  warmup: 2,
+  samples: 10,
+  batch: 4,
+  msPerTick: {
+    mean: 4.999195275000057,
+    p50: 4.2658165000002555,
+    p95: 8.348432750000029,
+    max: 8.348432750000029
+  },
+  snapshotMs: {
+    mean: 0.7989330999997037,
+    p50: 0.3249199999991106,
+    p95: 3.8757130000012694,
+    max: 3.8757130000012694
+  },
+  stepAndSnapshotMs: {
+    mean: 6.2655407000002015,
+    p50: 5.901192000001174,
+    p95: 8.947980000000825,
+    max: 8.947980000000825
+  }
+}
+{
+  label: 'WebGPU cubic neighbours',
+  n: 4913,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 166.11310700000104,
+  warmup: 2,
+  samples: 10,
+  batch: 4,
+  msPerTick: {
+    mean: 25.55703542500005,
+    p50: 20.270920500000102,
+    p95: 45.49052649999976,
+    max: 45.49052649999976
+  },
+  snapshotMs: {
+    mean: 8.42949469999985,
+    p50: 0.3405139999995299,
+    p95: 39.77073499999824,
+    max: 39.77073499999824
+  },
+  stepAndSnapshotMs: {
+    mean: 32.78489719999961,
+    p50: 18.081301000001986,
+    p95: 126.01535299999887,
+    max: 126.01535299999887
+  }
+}
+benchmarkNeighbours: 2.783s
+{
+  label: 'WebGPU swept sphere pairs',
+  n: 512,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 337.4179150000018,
+  warmup: 2,
+  samples: 10,
+  batch: 4,
+  msPerTick: {
+    mean: 12.18777155000007,
+    p50: 9.381203750000168,
+    p95: 27.858830000000125,
+    max: 27.858830000000125
+  },
+  snapshotMs: {
+    mean: 1.3136086000009528,
+    p50: 0.34338800000114134,
+    p95: 8.09038800000053,
+    max: 8.09038800000053
+  },
+  stepAndSnapshotMs: {
+    mean: 19.336190500000885,
+    p50: 10.22200100000191,
+    p95: 93.68317200000092,
+    max: 93.68317200000092
+  }
+}
+{
+  label: 'WebGPU swept sphere pairs',
+  n: 4096,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 380.576178000003,
+  warmup: 2,
+  samples: 10,
+  batch: 4,
+  msPerTick: {
+    mean: 21.409912750000238,
+    p50: 17.19024199999967,
+    p95: 43.63620925000032,
+    max: 43.63620925000032
+  },
+  snapshotMs: {
+    mean: 2.3892292999989877,
+    p50: 0.33904099999926984,
+    p95: 19.387675999998464,
+    max: 19.387675999998464
+  },
+  stepAndSnapshotMs: {
+    mean: 37.4396501999996,
+    p50: 16.871644999999262,
+    p95: 106.49604199999885,
+    max: 106.49604199999885
+  }
+}
+{
+  label: 'WebGPU swept sphere pairs',
+  n: 32768,
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    model: 'swiftshader-device-subzero-',
+    description: 'SwiftShader driver 5.0.0',
+    isFallbackAdapter: true,
+    software: true
+  },
+  setupMs: 436.09168099999806,
+  warmup: 2,
+  samples: 10,
+  batch: 4,
+  msPerTick: {
+    mean: 116.20372824999995,
+    p50: 103.76568175000011,
+    p95: 169.61332099999981,
+    max: 169.61332099999981
+  },
+  snapshotMs: {
+    mean: 23.024803000000247,
+    p50: 17.90259999999762,
+    p95: 41.11762300000191,
+    max: 41.11762300000191
+  },
+  stepAndSnapshotMs: {
+    mean: 111.60375890000032,
+    p50: 103.97968400000173,
+    p95: 230.69103600000017,
+    max: 230.69103600000017
+  }
+}
+benchmarkContacts: 11.800s

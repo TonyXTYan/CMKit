@@ -1,0 +1,79 @@
+Warning: maxDynamicUniformBuffersPerPipelineLayout artificially reduced from 1000000 to 16 to fit dynamic offset allocation limit.
+Warning: maxDynamicStorageBuffersPerPipelineLayout artificially reduced from 1000000 to 16 to fit dynamic offset allocation limit.
+v24.22.3 {
+  vendor: 'mesa',
+  architecture: 'software',
+  model: 'llvmpipe-llvm-19-1-7-256-bits-',
+  description: 'llvmpipe: Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7) 0.0.1',
+  isFallbackAdapter: true,
+  software: true
+}
+{
+  cpuSensitivity: [
+    {
+      spinChange: -1e-7,
+      waterAt30: 0.030661759358738473,
+      impactChange: 0.0000017211908771574969
+    },
+    {
+      spinChange: 1e-7,
+      waterAt30: 0.010133422108769295,
+      impactChange: -2.1463960242495972e-7
+    }
+  ]
+}
+{
+  method: 'pbf',
+  count: 152,
+  frames: 72,
+  errors: {
+    centre: 2.7206595576423354e-7,
+    momentum: 1.6468378050138455e-7,
+    angularMomentum: 8.075181603256487e-9,
+    wall: 2.134377381476907e-8,
+    ground: 8.354659311593515e-9
+  },
+  impact: 0.6568523645401001,
+  cpuImpact: 0.6568530279947262,
+  waterAt30: 0.06746438982686243,
+  p50Ms: 37.902884000000086,
+  p95Ms: 122.73438600000009,
+  p95WithSnapshotMs: 133.82001599999967
+}
+{
+  method: 'sph',
+  count: 152,
+  frames: 72,
+  errors: {
+    centre: 0.0000015645337790859415,
+    momentum: 5.873685370305637e-7,
+    angularMomentum: 7.939742594290089e-9,
+    wall: 2.351272397590807e-8,
+    ground: 9.542753975910756e-9
+  },
+  impact: 0.6563101410865784,
+  cpuImpact: 0.6563090956024419,
+  waterAt30: 0.05286938666431508,
+  p50Ms: 136.71464000000014,
+  p95Ms: 325.26616699999977,
+  p95WithSnapshotMs: 329.8051429999996
+}
+{
+  method: 'dfsph',
+  count: 152,
+  frames: 72,
+  errors: {
+    centre: 0.0000011872132820722747,
+    momentum: 4.1247773435726387e-7,
+    angularMomentum: 1.1567878293282374e-8,
+    wall: 2.2290276638359252e-8,
+    ground: 9.871083117563018e-9
+  },
+  impact: 0.6568580865859985,
+  cpuImpact: undefined,
+  waterAt30: undefined,
+  p50Ms: 239.9677210000009,
+  p95Ms: 558.0959089999997,
+  p95WithSnapshotMs: 559.0120800000004
+}
+validateFlights: 42.818s

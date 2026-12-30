@@ -1,0 +1,831 @@
+v24.22.3 {
+  vendor: 'google',
+  architecture: 'swiftshader',
+  model: 'swiftshader-device-subzero-',
+  description: 'SwiftShader driver 5.0.0',
+  isFallbackAdapter: true,
+  software: true
+}
+{
+  samples: 2136,
+  contacts: 1476,
+  shift: 2.5070209867749553e-8,
+  normal: 0.000012243214697091927,
+  clearance: 1.4605439321510594e-8
+}
+validateCavity: 439.797ms
+{
+  kicks: [
+    {
+      dimension: 2,
+      method: 'sph',
+      count: 144,
+      error: 7.4888335783313e-7
+    },
+    {
+      dimension: 2,
+      method: 'pbf',
+      count: 144,
+      error: 6.131751404984606e-7
+    },
+    {
+      dimension: 3,
+      method: 'sph',
+      count: 216,
+      error: 8.12686094142645e-7
+    },
+    {
+      dimension: 3,
+      method: 'pbf',
+      count: 216,
+      error: 9.162393433959082e-7
+    }
+  ],
+  projections: [
+    {
+      dimension: 2,
+      mode: 'kick',
+      iterations: 12,
+      initial: 0.04511827412212966,
+      final: 0.002885082754013467,
+      error: 0.12712663656996037,
+      cpuResidual: 9.440928308797493e-9
+    },
+    {
+      dimension: 2,
+      mode: 'kick',
+      iterations: 96,
+      initial: 0.04511827412212966,
+      final: 4.61882454921847e-8,
+      error: 0.000006842135235718416,
+      cpuResidual: 9.440928308797493e-9
+    },
+    {
+      dimension: 2,
+      mode: 'divergence',
+      iterations: 12,
+      initial: 11.981163296426804,
+      final: 0.6268518022663084,
+      error: 0.014841040295830693,
+      cpuResidual: 7.836292079702204e-9
+    },
+    {
+      dimension: 2,
+      mode: 'divergence',
+      iterations: 96,
+      initial: 11.981163296426804,
+      final: 0.00000772396530223387,
+      error: 1.959915196247941e-7,
+      cpuResidual: 7.836292079702204e-9
+    },
+    {
+      dimension: 3,
+      mode: 'kick',
+      iterations: 12,
+      initial: 0.06790497385372728,
+      final: 0,
+      error: 0.0211610156224612,
+      cpuResidual: 9.908310777687782e-9
+    },
+    {
+      dimension: 3,
+      mode: 'kick',
+      iterations: 96,
+      initial: 0.06790497385372728,
+      final: 9.615372956878199e-8,
+      error: 0.0000071408875025325,
+      cpuResidual: 9.908310777687782e-9
+    },
+    {
+      dimension: 3,
+      mode: 'divergence',
+      iterations: 12,
+      initial: 15.384769750670529,
+      final: 0,
+      error: 0.002338825892470295,
+      cpuResidual: 9.172409690710175e-9
+    },
+    {
+      dimension: 3,
+      mode: 'divergence',
+      iterations: 96,
+      initial: 15.384769750670529,
+      final: 0.00006996908590202607,
+      error: 0.000001833373164242258,
+      cpuResidual: 9.172409690710175e-9
+    }
+  ]
+}
+validateParticleKernel: 7.659s
+{
+  sph: {
+    dx: 3.5437225766668523e-9,
+    dv: 4.6425600720084096e-7,
+    drho: 0.00014741287907327205
+  },
+  pbf: {
+    dx: 3.5390026022555365e-9,
+    dv: 3.0722459257424816e-7,
+    drho: 0.00017396025862126407
+  },
+  dfsph: {
+    dx: 0.000002654146472325092,
+    dv: 0.002063483236097202,
+    drho: 0.1427781931528216
+  }
+}
+validateParticleFluid: 23.744s
+validateBottle: 51.369s
+validateRuntime: 20.016ms
+{
+  sizes: [
+         1,   2,    3,
+         4, 127,  511,
+       512, 513, 1028,
+    262151
+  ],
+  sumError: 6.49466528557241e-7
+}
+validateScan: 1.964s
+validateSort: 2.479s
+validateBoris: 2.802s
+{
+  softened: {
+    n: 2,
+    maxPosition: 9.28500187846737e-8,
+    maxVelocity: 9.541846690552802e-8
+  },
+  ballistic: { n: 2, maxPosition: 0, maxVelocity: 0 },
+  cloud: {
+    n: 257,
+    maxPosition: 0.000001223449646481356,
+    maxVelocity: 3.594129957540382e-8
+  },
+  orbitError: 0.00033055059611797333,
+  energyDrift: 0.0000026025663363293816,
+  angularDrift: 0.000002602570597698417
+}
+validateNBody: 4.155s
+validateNeighbours: 1.433s
+{
+  eigenmodes: [
+    {
+      nx: 16,
+      ny: 16,
+      periodic: [Array],
+      aspect: 1,
+      cycles: 4,
+      residual: 0.0000029853036924976677,
+      error: 9.7392017450737e-8
+    },
+    {
+      nx: 8,
+      ny: 9,
+      periodic: [Array],
+      aspect: 1,
+      cycles: 1,
+      residual: 0.0000016097638575800377,
+      error: 3.442218937665942e-7
+    },
+    {
+      nx: 32,
+      ny: 32,
+      periodic: [Array],
+      aspect: 1,
+      cycles: 4,
+      residual: 0.000002789546073317493,
+      error: 9.779935272735685e-8
+    },
+    {
+      nx: 64,
+      ny: 48,
+      periodic: [Array],
+      aspect: 1,
+      cycles: 4,
+      residual: 0.000012839571593663782,
+      error: 1.2996633846906747e-7
+    },
+    {
+      nx: 65,
+      ny: 49,
+      periodic: [Array],
+      aspect: 1,
+      cycles: 4,
+      residual: 0.000018150832628420696,
+      error: 1.539099320213566e-7
+    },
+    {
+      nx: 128,
+      ny: 128,
+      periodic: [Array],
+      aspect: 1,
+      cycles: 4,
+      residual: 0.00023374033241866784,
+      error: 1.8660723111185717e-7
+    },
+    {
+      nx: 256,
+      ny: 256,
+      periodic: [Array],
+      aspect: 1,
+      cycles: 4,
+      residual: 0.0004011745934405905,
+      error: 1.4955424365581393e-7
+    },
+    {
+      nx: 192,
+      ny: 96,
+      periodic: [Array],
+      aspect: 2,
+      cycles: 4,
+      residual: 0.000038757995741191434,
+      error: 1.812606985618359e-7
+    },
+    {
+      nx: 64,
+      ny: 48,
+      periodic: [Array],
+      aspect: 0.5,
+      cycles: 4,
+      residual: 0.000042086023832714065,
+      error: 1.0593977084472073e-7
+    },
+    {
+      nx: 95,
+      ny: 83,
+      periodic: [Array],
+      aspect: 1.5,
+      cycles: 4,
+      residual: 0.0000997802096520247,
+      error: 1.4018156979656027e-7
+    },
+    {
+      nx: 257,
+      ny: 219,
+      periodic: [Array],
+      aspect: 1,
+      cycles: 4,
+      residual: 0.00019829858191483762,
+      error: 2.0436073999707816e-7
+    }
+  ],
+  mixed: [
+    {
+      nx: 63,
+      ny: 49,
+      periodic: [Array],
+      ratio: 1.0000000000000002,
+      once: 0.016898365462390985,
+      final: 2.002131954863288e-7,
+      error: 0.0000013079530034043607
+    },
+    {
+      nx: 64,
+      ny: 64,
+      periodic: [Array],
+      ratio: 1,
+      once: 0.013526295095394434,
+      final: 1.7023705168973693e-7,
+      error: 0.0000026552854659744884
+    },
+    {
+      nx: 65,
+      ny: 48,
+      periodic: [Array],
+      ratio: 1.5,
+      once: 0.018028456205957978,
+      final: 9.15137818493206e-7,
+      error: 0.000015792765887534532
+    },
+    {
+      nx: 3,
+      ny: 65,
+      periodic: [Array],
+      ratio: 1,
+      once: 0.02045626465704667,
+      final: 5.180641994491179e-7,
+      error: 0.000002786772384910652
+    },
+    {
+      nx: 91,
+      ny: 70,
+      periodic: [Array],
+      ratio: 0.5000000000000001,
+      once: 0.009556757854386935,
+      final: 1.521780786670259e-7,
+      error: 0.00000148607056449368
+    }
+  ]
+}
+validateMultigrid: 27.460s
+[
+  {
+    nx: 13,
+    ny: 9,
+    periodic: [ true, true ],
+    mode: 'full',
+    solver: 'relaxation',
+    error: 6.84059762168232e-8,
+    potential: 8.974505267406174e-9,
+    max: 0.0000015497207683790037
+  },
+  {
+    nx: 12,
+    ny: 10,
+    periodic: [ false, true ],
+    mode: 'solid',
+    solver: 'relaxation',
+    error: 6.104117300509415e-8,
+    potential: 6.404762997735958e-9,
+    max: 0.0000011324882531749125
+  },
+  {
+    nx: 13,
+    ny: 9,
+    periodic: [ true, false ],
+    mode: 'air',
+    solver: 'relaxation',
+    error: 6.360571669361548e-8,
+    potential: 4.830956232271255e-9,
+    max: 7.003545768324848e-7
+  },
+  {
+    nx: 12,
+    ny: 10,
+    periodic: [ false, false ],
+    mode: 'split',
+    solver: 'relaxation',
+    error: 6.14438193657918e-8,
+    potential: 7.948316144146261e-9,
+    max: 6.975606086506714e-7
+  },
+  {
+    nx: 12,
+    ny: 10,
+    periodic: [ true, true ],
+    mode: 'split',
+    solver: 'relaxation',
+    error: 8.04243558416573e-8,
+    potential: 6.511156354534198e-9,
+    max: 0.000001013278962402886
+  },
+  {
+    nx: 9,
+    ny: 9,
+    periodic: [ false, false ],
+    mode: 'island',
+    solver: 'relaxation',
+    error: 0,
+    potential: 0,
+    max: 0
+  },
+  {
+    nx: 64,
+    ny: 65,
+    periodic: [ true, true ],
+    mode: 'full',
+    solver: 'relaxation',
+    error: 1.1761945550858854e-7,
+    potential: 1.2925888460274537e-8,
+    max: 0.0000013709068313882966
+  },
+  {
+    nx: 16,
+    ny: 16,
+    periodic: [ false, false ],
+    mode: 'full',
+    solver: 'multigrid',
+    error: 8.109395577271528e-8,
+    potential: 8.574867371713424e-9,
+    max: 0.0000014305114759416426
+  },
+  {
+    nx: 32,
+    ny: 24,
+    periodic: [ true, false ],
+    mode: 'full',
+    solver: 'multigrid',
+    error: 8.741390877808897e-8,
+    potential: 1.6622095769247558e-8,
+    max: 0.0000015497207633830006
+  },
+  {
+    nx: 21,
+    ny: 17,
+    periodic: [ true, true ],
+    mode: 'full',
+    solver: 'multigrid',
+    error: 8.995254541233066e-8,
+    potential: 1.005325292111059e-8,
+    max: 0.000001430511475941643
+  },
+  {
+    nx: 128,
+    ny: 128,
+    mode: 'long wave',
+    error: 8.940696716308594e-8,
+    max: 0.000003933906555175781
+  }
+]
+validateProjection: 12.497s
+{
+  pressureError: 0.0043018709402531385,
+  chamberError: 2.9569491744041443e-8,
+  splitDivergence: 1.862645149230957e-7,
+  decay: [
+    {
+      n: 8,
+      error: 0.0014250393878965095,
+      energyError: 0.0007477898135048455,
+      divergence: 6.308925151188305e-7
+    },
+    {
+      n: 16,
+      error: 0.0003838336333821246,
+      energyError: 0.00018962491612795063,
+      divergence: 9.5367431640625e-7
+    },
+    {
+      n: 32,
+      error: 0.00009773087314457474,
+      energyError: 0.00004755594154720599,
+      divergence: 0.0000019073486328125
+    }
+  ]
+}
+validateFlow2D: 29.713s
+{
+  results: [
+    {
+      method: 'pic',
+      dp: 1.794760777218407e-7,
+      dv: 4.461269793587519e-7,
+      pressureError: 0.0015326957241086347,
+      maxDivergence: 5.960464477539062e-7,
+      hydrostaticPa: 0.00032901763916015625
+    },
+    {
+      method: 'flip',
+      dp: 1.5274798847997317e-7,
+      dv: 6.811405923734526e-7,
+      pressureError: 0.002864370236011382,
+      maxDivergence: 0.0000011920928955078125,
+      hydrostaticPa: 0.00032901763916015625
+    },
+    {
+      method: 'apic',
+      dp: 1.5915725426474125e-7,
+      dv: 0.000001120757500805425,
+      pressureError: 0.0013642234903272765,
+      maxDivergence: 0.0000011920928955078125,
+      hydrostaticPa: 0.00038367509841918945
+    }
+  ],
+  affineError: 0.000002521276473987921
+}
+validateHybrid: 37.466s
+{
+  field: 2.827594869359018e-8,
+  force: 0.0000011291503980714879,
+  drift: 1.8423575998127717e-9,
+  exchange: 3.510285750962794e-8,
+  channel: 8.291877579003071e-8
+}
+validateLattice2D: 19.856s
+{
+  bytesPerSite: 172,
+  sites: 693,
+  allocatedBytes: 119204,
+  smagorinsky: 0
+}
+{
+  bytesPerSite: 176,
+  sites: 693,
+  allocatedBytes: 121976,
+  smagorinsky: 0.18
+}
+{
+  ticks: 2048,
+  velocityError: 0.000001433663586715428,
+  massDrift: 5.820766091346741e-11
+}
+{
+  shape: [ 16, 12, 10 ],
+  cs: 0,
+  obstacleBoundary: 'halfway',
+  ticks: 580,
+  errors: {
+    density: 4.873529135807075e-9,
+    u: 2.4365056372228217e-9,
+    v: 3.6447180030985127e-9,
+    w: 4.1184747556766155e-9,
+    eddyViscosity: 0
+  },
+  massDrift: 1.0458300891968975e-11
+}
+{
+  shape: [ 16, 12, 10 ],
+  cs: 0.18,
+  obstacleBoundary: 'halfway',
+  ticks: 580,
+  errors: {
+    density: 5.298096628081339e-9,
+    u: 2.673450527797272e-9,
+    v: 3.874525129551887e-9,
+    w: 4.169456738201127e-9,
+    eddyViscosity: 3.6590704533163987e-10
+  },
+  massDrift: 5.3165027935619946e-11
+}
+{
+  shape: [ 16, 12, 10 ],
+  cs: 0,
+  obstacleBoundary: 'interpolated',
+  ticks: 580,
+  errors: {
+    density: 4.873529135807075e-9,
+    u: 2.4595407637634237e-9,
+    v: 3.6447180030985127e-9,
+    w: 4.1184747556766155e-9,
+    eddyViscosity: 0
+  },
+  massDrift: 2.8499647086732693e-11
+}
+{
+  shape: [ 16, 12, 10 ],
+  cs: 0.18,
+  obstacleBoundary: 'interpolated',
+  ticks: 580,
+  errors: {
+    density: 5.516022305585011e-9,
+    u: 2.442656850225322e-9,
+    v: 3.874525129551887e-9,
+    w: 4.169456738201127e-9,
+    eddyViscosity: 3.6590704533163987e-10
+  },
+  massDrift: 2.4560020683850325e-11
+}
+{
+  shape: [ 7, 11, 5 ],
+  cs: 0.14,
+  obstacleBoundary: 'halfway',
+  ticks: 29,
+  errors: {
+    density: 5.802368585605677e-9,
+    u: 2.6263511105489856e-9,
+    v: 4.00710386920522e-9,
+    w: 3.442551722854237e-9,
+    eddyViscosity: 1.990717960484792e-10
+  },
+  massDrift: 2.21669349542708e-11
+}
+validateWebGPU: 7.238s
+{
+  lake: { depth: 0, u: 0, v: 0 },
+  drag: { x: 2.6917457529584965e-7, y: 0.0000010582605991515948 },
+  wave1: {
+    depth: 3.151045309124356e-7,
+    u: 2.536221850920478e-7,
+    v: 2.8785738709347086e-7,
+    volume: -3.624311717409512e-8,
+    momentum: 1.3539997456568642e-8
+  },
+  wave2: {
+    depth: 2.9302540416331624e-7,
+    u: 4.794711852759703e-7,
+    v: 4.069886344049145e-7,
+    volume: -1.2663257775713532e-8,
+    momentum: 1.1428317348016748e-8
+  },
+  mixed: 5.102843837478943e-7,
+  shore: { symmetry: 0, volume: -8.257572292613702e-9 },
+  dry: [
+    {
+      nx: 80,
+      mean: 0.006311460581616491,
+      volumeError: 4.3554305495518975e-7
+    },
+    {
+      nx: 160,
+      mean: 0.003192355670357977,
+      volumeError: 2.8043908084640634e-7
+    },
+    {
+      nx: 320,
+      mean: 0.0015654178080641804,
+      volumeError: 2.4203198467631637e-7
+    }
+  ],
+  wet: [
+    {
+      nx: 80,
+      mean: 0.006582301270135869,
+      volumeError: 6.332993507385254e-8
+    },
+    {
+      nx: 160,
+      mean: 0.0032657163951175052,
+      volumeError: 1.0337680578231812e-7
+    },
+    {
+      nx: 320,
+      mean: 0.001662678069104023,
+      volumeError: 3.152526915073395e-7
+    }
+  ]
+}
+validateShallowWater: 7.894s
+[
+  {
+    method: 'hllc',
+    nx: 100,
+    dr: 0.004818333708482719,
+    dp: 0.003343214967902652,
+    du: 0.009247574959348597,
+    shock: 0.85
+  },
+  {
+    method: 'hllc',
+    nx: 200,
+    dr: 0.002495481721082855,
+    dp: 0.0016407404976762224,
+    du: 0.004611131887340315,
+    shock: 0.85
+  },
+  {
+    method: 'hllc',
+    nx: 400,
+    dr: 0.001395607135217116,
+    dp: 0.0008367327165204259,
+    du: 0.0024266838256291295,
+    shock: 0.85
+  },
+  {
+    method: 'hlle',
+    nx: 100,
+    dr: 0.005151913964231545,
+    dp: 0.0034380560298327497,
+    du: 0.009404119163946012,
+    shock: 0.85
+  },
+  {
+    method: 'hlle',
+    nx: 200,
+    dr: 0.0026654193620289208,
+    dp: 0.0016906572539365932,
+    du: 0.004704331062500218,
+    shock: 0.85
+  },
+  {
+    method: 'hlle',
+    nx: 400,
+    dr: 0.0014600858054673643,
+    dp: 0.0008603929644554953,
+    du: 0.0024649360683998284,
+    shock: 0.85
+  }
+]
+validateEuler: 27.320s
+{
+  cases: [
+    { d: 2, count: 1, hits: 1 },
+    { d: 2, count: 2, hits: 1 },
+    { d: 3, count: 2, hits: 1 },
+    { d: 2, count: 6, hits: 9 },
+    { d: 3, count: 7, hits: 7 },
+    { d: 2, count: 257, hits: 440 },
+    { d: 2, count: 257, hits: 370 },
+    { d: 3, count: 513, hits: 228 },
+    { d: 3, count: 513, hits: 197 }
+  ],
+  peak: {
+    time: 2.030437461914003e-7,
+    depth: 2.0787215060380504e-7,
+    normal: 0.0000011167637145037546,
+    point: 4.15243088802697e-7
+  }
+}
+validateContacts: 13.451s
+{
+  angularMomentum: [ 0.9999985050597835, 3.000000364775062, -2.7999991448132953 ],
+  kineticEnergy: 2.7299988512472857,
+  freePairMomentum: [ 2.000000536441803, 1.0000011920928955, 3.9999982118606567 ],
+  freePairAnchorError: 5.1903075313522144e-8,
+  hingeAnchor: 1.1582689320754135e-7,
+  hingeAxis: 6.212968270122628e-8,
+  chainAnchor: [ 0.0007659441830867509, 0.000017808467778659804 ],
+  chainVelocity: [ 0.021066998093321673, 0.0014695961708087663 ]
+}
+validateRigid: 11.580s
+{
+  modes: [
+    {
+      n: 1,
+      j: 1,
+      ticks: 257,
+      error: 0.000030155963019251608,
+      numerical: 2.7211626241196996e-7,
+      drift: 5.731452524804226e-7
+    },
+    {
+      n: 3,
+      j: 2,
+      ticks: 128,
+      error: 0.000030471571043300116,
+      numerical: 2.041312061606959e-7,
+      drift: 3.1303765413159823e-7
+    },
+    {
+      n: 128,
+      j: 17,
+      ticks: 512,
+      error: 2.631030709063231e-7,
+      numerical: 1.2000519032662194e-7,
+      drift: 1.0294907204499992e-7
+    },
+    {
+      n: 256,
+      j: 256,
+      ticks: 513,
+      error: 0.000026176683503506548,
+      numerical: 1.805814658778493e-7,
+      drift: 1.1301641811289898e-7
+    },
+    {
+      n: 1025,
+      j: 127,
+      ticks: 250,
+      error: 6.203163489294783e-8,
+      numerical: 4.957692499585331e-8,
+      drift: 1.4772054024447812e-8
+    }
+  ],
+  mixed: [
+    {
+      n: 63,
+      ticks: 180,
+      error: 0.000002246003944494923,
+      drift: 7.019322190160437e-8
+    },
+    {
+      n: 257,
+      ticks: 180,
+      error: 0.000002492109353935401,
+      drift: 1.8263636825111007e-8
+    },
+    {
+      n: 477,
+      ticks: 180,
+      error: 0.000002492109353935401,
+      drift: 3.774936985223576e-8
+    },
+    {
+      n: 65537,
+      ticks: 180,
+      error: 0.00000413963728884692,
+      drift: 3.0473084056126254e-9
+    }
+  ]
+}
+validateChain: 7.812s
+{
+  volumeError: 3.973642970223068e-9,
+  cloth: {
+    position: 5.8453181073225835e-8,
+    velocity: 0.00002327379349218936,
+    residual: {
+      distance: 0.0007515129265012466,
+      area: 0.000019641365847760002,
+      volume: 0,
+      plane: 0
+    }
+  },
+  largeCloth: { position: 4.2443815839732224e-7, velocity: 0.00011682799268474334 }
+}
+validateDeformable: 3.571s
+{
+  particle: 0.0009248996664331536,
+  flow2d: 0.004207903104518068,
+  hybrid2d: 0.0096684876187248,
+  lattice2d: 0.001980143747116808,
+  lattice3d: 0.0010610752751475645,
+  shallow: 0.00661855721198996,
+  euler: 0.004446568099072818
+}
+validateFluidBackends: 4.123s
+{
+  nbody: 0.010294237355023344,
+  boris: 0.003445972248363089,
+  bottle3d: 0.03236839714398744,
+  particle: 0.006371246495657072,
+  flow2d: 0.01903981610814509,
+  hybrid2d: 0.0099098824673883,
+  lattice2d: 0.0008563556927469759,
+  lattice3d: 0.00739259740234864,
+  shallow: 0.019745461946254535,
+  euler: 0.0008812079849455683,
+  chain: 0.006794921199866696,
+  rigid: 0.004964601146836405,
+  deformable: 0.040214622749406966
+}
+validateSelection: 18.810s

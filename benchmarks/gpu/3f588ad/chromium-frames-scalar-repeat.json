@@ -1,0 +1,11 @@
+{
+  "engine": "Chromium 156.0.8078.79",
+  "adapter": null,
+  "rows": [],
+  "frameTimings": [
+    "JS SPH, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 14.164, p50 11.500, p95 29.700, p99 47.300, max 89.400, 70.6 compute fps, 60/240 over 16.67 ms | idle 60.6 Hz, RAF 51.6 Hz, ~38 missed refreshes",
+    "JS PBF, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 6.245, p50 4.300, p95 11.600, p99 31.800, max 158.100, 160.1 compute fps, 5/240 over 16.67 ms | idle 60.6 Hz, RAF 56.7 Hz, ~14 missed refreshes",
+    "C/Wasm SPH, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 6.587, p50 5.000, p95 12.300, p99 53.600, max 106.200, 151.8 compute fps, 6/240 over 16.67 ms | idle 60.6 Hz, RAF 56.7 Hz, ~15 missed refreshes",
+    "C/Wasm PBF, 7 columns, fill 0.35, 152 particles, 2 × 120 frames | ms mean 3.273, p50 2.600, p95 8.100, p99 12.200, max 19.000, 305.5 compute fps, 1/240 over 16.67 ms | idle 60.6 Hz, RAF 59.7 Hz, ~1 missed refreshes"
+  ]
+}

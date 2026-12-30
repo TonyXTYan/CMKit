@@ -1,0 +1,6 @@
+Maximum absolute sph velocity difference between JavaScript and WebAssembly: 0 m/s
+Maximum absolute pbf velocity difference between JavaScript and WebAssembly: 0 m/s
+sph 92 particles matched over 120 coupled frames
+pbf 92 particles matched over 120 coupled frames
+sph 152 particles matched over 120 coupled frames
+pbf 152 particles matched over 120 coupled frames
