@@ -129,3 +129,12 @@ The largest position and velocity component errors were 1.43 × 10⁻⁸ m and
 5.60 × 10⁻⁹ m/s on CPU and 8.25 × 10⁻⁷ m and 4.04 × 10⁻⁶ m/s on SwiftShader.
 Use the CPU here. Measure again on a physical adapter before choosing a
 backend for a different machine.
+
+## III. Free surfaces and moving walls
+
+- [Prescribed walls in two and three dimensions](gpu-particle.md)
+- [Wendland kernels, SPH, PBF and DFSPH](gpu-particle-kernel.md)
+- [Two-way coupling to a rotating bottle](gpu-bottle.md) and its [wall geometry](gpu-cavity.md)
+
+Run the device suite with `III` for short numerical comparisons and
+`flight` to simulate complete throws with each particle method.

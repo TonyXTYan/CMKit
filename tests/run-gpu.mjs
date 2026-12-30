@@ -11,15 +11,21 @@ import { validateNBody } from './validate-gpu-nbody.mjs';
 import { validateNeighbours } from './validate-gpu-neighbours.mjs';
 import { benchmarkNBody } from './benchmark-gpu-nbody.mjs';
 import { benchmarkNeighbours } from './benchmark-gpu-neighbours.mjs';
+import { validateBottle, validateFlights } from './validate-gpu-bottle.mjs';
+import { validateCavity } from './validate-gpu-cavity.mjs';
+import { validateParticleKernel } from './validate-gpu-kernel.mjs';
+import { validateParticleFluid } from './validate-gpu-particle.mjs';
 
 const checks = {
   I: [validateRuntime, validateScan, validateSort],
   II: [validateBoris, validateNBody, validateNeighbours],
+  III: [validateCavity, validateParticleKernel, validateParticleFluid, validateBottle],
+  flight: [validateFlights],
   benchmark: [benchmarkGPU, benchmarkNBody, benchmarkNeighbours],
 };
 
 const [, , runtimePath, ...requested] = process.argv;
-const phases = requested.length ? requested : Object.keys(checks).filter(key => key !== 'benchmark');
+const phases = requested.length ? requested : Object.keys(checks).filter(key => /^[IVX]+$/.test(key));
 if (phases.some(name => !Object.hasOwn(checks, name))) {
   throw new Error('Choose from ' + Object.keys(checks).join(', '));
 }
@@ -46,4 +52,6 @@ try {
   }
 } finally {
   device.destroy();
+  // Retain the native runtime through the final device operation.
+  gpu = null;
 }

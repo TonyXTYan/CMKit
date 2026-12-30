@@ -32,7 +32,7 @@ function initialState(positions, velocities, d) {
 // with the fluid particle. Subtract edges counted twice and restore corners.
 // The negative derivative of this wall contribution enters the pressure
 // solve and supplies the reaction on the box. There is no tangential drag.
-function boxSupport(bounds, n, h, d) {
+export function boxSupport(bounds, n, h, d) {
   const lo = vector(bounds[0], d), hi = vector(bounds[1], d);
   const bx = new Float64Array(n), by = new Float64Array(n), bz = new Float64Array(n);
   const gradients = [bx, by, bz], separation = new Float64Array(6);
