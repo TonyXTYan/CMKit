@@ -317,8 +317,9 @@ function pick(body) {
   // A slider that changes the body at once. One drag of it is one step to undo.
   const tune = (id, name, low, high, value, act) => {
     let held = false;
-    const it = control(id, name, '', low, high, 0.01, value, to => { if (!held) { save(); touched(); held = true; } act(to); });
-    it.querySelector('input').addEventListener('change', () => { held = false; pack(); });
+    const it = control(id, name, '', low, high, 0.01, value, to => { if (!held) { save(); touched(); held = true; } act(to); pack(); });
+    // A drag that ends where it began gives no `change`, so the next one starts afresh by itself.
+    for (const start of ['pointerdown', 'change']) it.querySelector('input').addEventListener(start, () => { held = false; });
     return it;
   };
   if (!body.still) {
