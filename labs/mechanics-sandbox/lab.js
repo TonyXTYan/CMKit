@@ -801,7 +801,7 @@ canvas.addEventListener('pointermove', event => {
 function hold() {
   film.changed();
   if (!edited || !running) { save(); touched(); } // a grip changes the course of things, so the problem no longer measures
-  act.hand = { body: act.body, at: act.local, x: act.x, y: act.y, stiff: 14, m: gripOf(world, act.body, act.local) };
+  act.hand = { ...gripOf(world, act.body, act.local), x: act.x, y: act.y, stiff: 14 };
   if (running) world.hands.push(act.hand);
 }
 function drag(x, y) {

@@ -3,7 +3,7 @@
 // still, and once the hand lets go the energy grows no more.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planarWorld } from '../js/planar.js';
+import { planarWorld, pointOf } from '../js/planar.js';
 import { gripOf } from '../labs/mechanics-sandbox/move.js';
 import { sceneOf, scenes, starting } from '../labs/mechanics-sandbox/scenes.js';
 
@@ -20,7 +20,7 @@ function handle(scene, seed, { pulls = 2.5, end = 3.5, each = 0.5, from = 0, loo
       if (w.time >= until) {
         const free = w.bodies.filter(b => !b.still && !b.given.unseen);
         const body = free[Math.floor(next() * free.length)];
-        w.hands = [{ body, at: [0, 0], x: x[0] + (x[1] - x[0]) * next(), y: y[0] + (y[1] - y[0]) * next(), stiff: 14, m: gripOf(w, body, [0, 0]) }];
+        w.hands = [{ ...gripOf(w, body, [0, 0]), x: x[0] + (x[1] - x[0]) * next(), y: y[0] + (y[1] - y[0]) * next(), stiff: 14 }];
         until = w.time + each;
       }
     } else if (w.hands.length) { w.hands = []; w.step(); energy = w.energy().total; }
@@ -105,4 +105,12 @@ test('the slinky hangs still until it is let go', () => {
   const before = w.bodies.map(b => b.y);
   while (w.time < 0.34) w.step();
   assert.ok(Math.max(...w.bodies.map((b, i) => Math.abs(b.y - before[i]))) < 1e-3);
+});
+
+test('a thing that is far lighter than what it is welded to still follows the hand', () => {
+  const scene = sceneOf('drag'), w = planarWorld(scene.build(starting(scene))), sail = w.bodies[2], at = [0, 0.1], [x, y] = pointOf(sail, at);
+  w.hands = [{ ...gripOf(w, sail, at), x: x + 0.3, y: y + 0.2, stiff: 14 }];
+  for (let i = 0; i < 1500; i++) w.step();
+  const [gx, gy] = pointOf(sail, at);
+  assert.ok(Math.hypot(gx - x - 0.3, gy - y - 0.2) < 0.1, `${gx - x}, ${gy - y}`); // it sags by g/14² under the weight of the cat
 });

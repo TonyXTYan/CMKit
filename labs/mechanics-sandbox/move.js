@@ -1,6 +1,8 @@
 // Moving what stands still: ramps, tanks, cylinders, pivots, and the ends of ropes, rods and springs. A thing takes along whatever only makes sense with it: a pivot
 // its pendulum, a tank its water, a ramp the block on it. It all works on a plain description of the world, from where the drag began, so nothing drifts on the way and
 // going back to the start gives the start. Nothing here touches a page.
+import { localPoint, pointOf } from '../../js/planar.js';
+
 const { abs, cos, hypot, max, min, sin } = Math;
 
 const open = body => body.parts.some(part => part.kind === 'half');
@@ -91,15 +93,16 @@ export function turnedAbout(description, group, [cx, cy], angle) {
   return all;
 }
 /**
- * The mass that a hand on a body is made for, so that it can also lift what hangs on it. What it feels there, or a quarter of all that is joined to
- * it if that is more, but never so much more than its own that the grip would ring: its damping, 28 m each second, has to stay well below one over the step.
+ * How a hand takes hold of a body at `at`, so that it can also lift what hangs on it: { body, at, m }, with `m` the mass that its spring is made for. That is what the hand
+ * feels there, or a quarter of all that is joined to it if that is more, but never so much more than the body's own that the grip would ring: its damping, 28 m each second, has to
+ * stay well below one over the step. Of things that are welded together it holds the heaviest, which for a rigid piece is the same.
  */
 export function gripOf(world, body, at) {
-  const reach = list => { const all = new Set([body]); for (const b of all) for (const it of list) if (it.includes(b)) for (const other of it) if (!other.still) all.add(other); return [...all].reduce((sum, b) => sum + b.m, 0); };
-  const ends = list => list.map(it => it.places?.map(p => p.body) ?? [it.a, it.b]), whole = reach(ends([...world.joints, ...world.springs])), own = reach(ends(world.joints.filter(j => j.kind === 'weld')));
-  if (!world.joints.some(j => j.a === body || j.b === body || j.places?.some(p => p.body === body))) return min(0.5 / (28 * world.dt) * own, max(own, whole / 4));
-  const felt = world.heft(body, at);
-  return min(0.5 / (28 * world.dt) * own, max(own, whole / 4, felt < Infinity ? felt : 0));
+  const reach = list => { const all = new Set([body]); for (const b of all) for (const it of list) if (it.includes(b)) for (const other of it) if (!other.still) all.add(other); return [...all]; };
+  const ends = list => list.map(it => it.places?.map(p => p.body) ?? [it.a, it.b]), whole = reach(ends([...world.joints, ...world.springs])).reduce((sum, b) => sum + b.m, 0);
+  const holds = reach(ends(world.joints.filter(j => j.kind === 'weld'))).reduce((a, b) => b.m > a.m ? b : a), place = holds === body ? at : localPoint(holds, ...pointOf(body, at));
+  const tied = world.joints.some(j => j.a === holds || j.b === holds || j.places?.some(p => p.body === holds)), felt = tied ? world.heft(holds, place) : 0;
+  return { body: holds, at: place, m: min(0.5 / (28 * world.dt) * holds.m, max(holds.m, whole / 4, felt < Infinity ? felt : 0)) };
 }
 
 const KEPT = ['seen', 'memo', 'way', 'next', 'pushed', 'held']; // what the scenes write on a world

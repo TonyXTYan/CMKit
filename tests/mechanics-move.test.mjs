@@ -112,10 +112,10 @@ test('a hand is strong enough for what hangs on it, and never so strong that it 
   for (const scene of scenes) {
     const w = built(scene);
     for (const b of w.bodies.filter(it => !it.still).slice(0, 10)) {
-      const m = gripOf(w, b, [0, 0]);
+      const { body, at, m } = gripOf(w, b, [0, 0]), [x, y] = pointOf(body, at);
       assert.ok(m >= b.m && Number.isFinite(m), scene.id);
-      const rigid = b.m + w.joints.filter(j => j.kind === 'weld').reduce((sum, j) => sum + (j.a.m ?? 0) + (j.b.m ?? 0), 0);
-      assert.ok(28 * m * w.dt <= 0.5 * rigid + 1e-9 || m <= rigid, scene.id);
+      assert.ok(hypot(x - b.x, y - b.y) < 1e-9 * (1 + hypot(x, y)));
+      assert.ok(28 * m * w.dt <= 0.5 * body.m + 1e-9 || m === body.m, scene.id);
     }
   }
 });
