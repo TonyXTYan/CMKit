@@ -221,7 +221,7 @@ export const more = [
     sliders: { big: ['Big cat', 'kg', 20, 60, 1, 40], small: ['Small cat', 'kg', 10, 40, 1, 25], sits: ['The big cat sits at', 'm', 0.3, 1, 0.05, 0.6] },
     ask: 'How far from the middle must the small cat sit?', unit: 'm', most: 4, first: p => 1.5 * p.sits,
     build: (p, guess) => { const R = 0.06 * sqrt(p.big), r = 0.06 * sqrt(p.small), long = max(2.4, guess + 0.5, 1.1 * it('seesaw').answer(p)); return { bodies: [floor(-1.1), { shape: { polygon: [[-0.32, -1.1], [0.32, -1.1], [0.05, 0], [-0.05, 0]] }, fixed: true, ghost: true, colour: 7 }, { shape: { box: [2 * long, 0.1] }, at: [0, 0], mass: 5, colour: 0, syrup: 0 }, { shape: { disc: R }, at: [-p.sits, 0.05 + R], mass: p.big, face: 'cat', colour: 1, upright: true, syrup: 25, ghost: true }, { shape: { disc: r }, at: [guess, 0.05 + r], mass: p.small, face: 'cat', colour: 3, upright: true, syrup: 25, ghost: true }], joints: [{ kind: 'pin', a: {}, b: { body: 2 }, at: [0, 0] }, { kind: 'pin', a: { body: 2 }, b: { body: 3 }, at: [-p.sits, 0], hidden: true }, { kind: 'pin', a: { body: 2 }, b: { body: 4 }, at: [guess, 0], hidden: true }] }; },
-    view: (p, guess) => { const w = max(2.6, 1.15 * it('seesaw').answer(p) + 0.4, guess + 0.7); return { x: [-w, w], y: [-1.4, 1.5] }; },
+    view: (p, guess = 0) => { const w = max(2.6, 1.15 * it('seesaw').answer(p) + 0.4, guess + 0.7); return { x: [-w, w], y: [-1.4, 1.5] }; },
     answer: p => p.sits * p.big / p.small,
     measure: p => threshold(guess => planarWorld(it('seesaw').build(p, guess)).step(0.001).bodies[2].w < 0, 0.05, 7),
     judge: (p, guess) => { const right = it('seesaw').answer(p); return abs(guess / right - 1) < 0.02 ? 'It balances.' : guess > right ? 'The small cat goes down.' : 'The big cat goes down.'; },

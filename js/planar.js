@@ -836,6 +836,7 @@ export function planarWorld(description = {}) {
         if (b.still) return it;
         Object.assign(it, { v: [b.vx, b.vy], spin: b.w, mass: b.m, inertia: b.inertia });
         if (b.given.sticky) it.sticky = b.sticky;
+        if (b.given.weightless) it.weightless = b.weightless;
         if (b.burns) it.burns = { ...b.burns };
         if (b.sweeps) it.shape = { disc: b.parts[0].r };
         // The velocity is that of the centre of mass, here and in a description.

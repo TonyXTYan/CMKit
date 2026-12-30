@@ -43,6 +43,13 @@ test('on a phone the picture and the settings go one under the other', () => {
   assert.deepEqual(css, []);
 });
 
+test('each scene has a picture of its own, with a guess or without', () => {
+  for (const s of scenes) for (const guess of [undefined, 0, s.most ?? 1]) {
+    const { x, y } = s.view(starting(s), guess);
+    assert.ok(x[1] - x[0] > 0 && y[1] - y[0] > 0, `${s.id} with ${guess}`);
+  }
+});
+
 test('each scene says what it needs to', () => {
   assert.equal(new Set(scenes.map(s => s.id)).size, scenes.length);
   for (const s of problems) for (const key of ['name', 'group', 'ask', 'off']) assert.ok(s[key] !== undefined, `${s.id} has no ${key}`);

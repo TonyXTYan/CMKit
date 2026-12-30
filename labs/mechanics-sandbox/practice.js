@@ -201,7 +201,7 @@ export const practice = [
       return { bodies: [{ shape: [{ line: [[bx, by], [sx, top]], ends: [false, true] }, { arc: { at: [x0, bend], r: bend, from: -PI / 2, sweep: -a } }, { line: [[4 * R, 0], [x0, 0]], ends: [true, false] }], fixed: true, colour: 7 },
         { shape: { arc: { at: [0, R], r: R, from: -PI / 2, sweep: 2 * PI - 0.75 } }, fixed: true, colour: 7 }, { shape: { disc: r }, at, mass: 1, friction: 0, face: 'cat', trail: true }] };
     },
-    view: (p, guess) => { const high = max(3.2 * p.radius, guess) + 0.5; return { x: [-1.7 * p.radius - 1 - high / tan(55 * deg), 2 * p.radius], y: [-0.4, high + 0.1] }; },
+    view: (p, guess = 0) => { const high = max(3.2 * p.radius, guess) + 0.5; return { x: [-1.7 * p.radius - 1 - high / tan(55 * deg), 2 * p.radius], y: [-0.4, high + 0.1] }; },
     answer: p => 2.5 * (p.radius - 0.09),
     measure: p => threshold(guess => stays(p, guess), 1.8 * p.radius, 3.4 * p.radius),
     judge: (p, guess) => stays(p, guess) ? guess < 2.6 * p.radius ? 'It just makes it.' : 'It makes it, with height to spare.' : 'It falls off the track.',

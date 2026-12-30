@@ -63,6 +63,7 @@ test('the bar bridge can be broken, and its pieces fall', () => {
   while (w.time < 4) { if (w.time > 1.5) w.hands = []; w.step(); scene.each(w); fastest = Math.max(fastest, speeds(w)); }
   assert.ok(w.joints.filter(j => j.kind === 'rod').length < 15);
   assert.ok(w.bodies.every(b => !b.weightless));
+  assert.ok(planarWorld(w.describe()).bodies.every(b => !b.weightless)); // also after an undo, or from a link
   assert.ok(fastest < 60, `${fastest} m/s`);
 });
 

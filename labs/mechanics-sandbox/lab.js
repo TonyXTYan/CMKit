@@ -605,7 +605,7 @@ function open() {
 const later = [];
 function drawLater() { const next = later.shift(); if (!next) return; next(); setTimeout(drawLater, 0); }
 function still(picture, it) {
-  const q = starting(it), small = planarWorld(it.build(q, it.first?.(q) ?? 0)), c = picture.getContext('2d'), its = it.view(q);
+  const q = starting(it), tried = it.first?.(q) ?? 0, small = planarWorld(it.build(q, tried)), c = picture.getContext('2d'), its = it.view(q, tried);
   draw(c, small, { view: fitView(its, 400, 250), width: 400, height: 250, theme: theme(), show: { grid: false } });
 }
 byId('scenes').onclick = open;
