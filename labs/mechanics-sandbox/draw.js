@@ -578,18 +578,12 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
   /** Words about a point. They stay in the picture, on two lines where it is narrow, and those that belong to a thing `most` pixels long are as small as it asks, or left out. */
   function write(words, x, y, most) {
     c.textAlign = 'center';
-    const wide = c.measureText(words).width, font = theme.board ? 15 : 14;
-    if (most < wide) {
-      if (font * most / wide < 8) return;
-      c.font = `600 ${font * most / wide}px ${theme.font}`;
-      say(words, x, y);
-      return;
-    }
-    const all = words.split(' '), cut = wide > width - 12 ? all.findIndex((_, i) => c.measureText(all.slice(0, i + 1).join(' ')).width > wide / 2) : 0;
-    (cut > 0 ? [all.slice(0, cut), all.slice(cut)] : [all]).forEach((some, i, { length }) => {
-      const line = some.join(' '), half = c.measureText(line).width / 2 + 6;
-      say(line, max(half, min(width - half, x)), y + (i - length + 1) * 1.25 * font);
-    });
+    const font = theme.board ? 15 : 14, full = width - 12, across = line => c.measureText(line).width, wide = across(words);
+    const all = words.split(' '), half = wide > full && !(most < wide) ? all.findIndex((_, i) => across(all.slice(0, i + 1).join(' ')) > wide / 2) : 0;
+    const lines = half > 0 ? [all.slice(0, half).join(' '), all.slice(half).join(' ')] : [words], least = max(...lines.map(across)), size = font * min(1, most / wide, full / least);
+    if (most < wide && size < 8) return;
+    c.font = `600 ${size}px ${theme.font}`;
+    lines.forEach((line, i) => { const side = across(line) / 2 + 6; say(line, max(side, min(width - side, x)), y + (i - lines.length + 1) * 1.25 * size); });
   }
 }
 

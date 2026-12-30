@@ -232,6 +232,8 @@ function paint() {
   if (!graph.hidden) plot();
   if (picked) reading();
 }
+/** So many pixels of the screen, in metres. A finger is as thick on a picture that is shown smaller. */
+const near = pixels => pixels / (view.scale * panel.zoom);
 const X = x => size[0] / 2 + (x - view.x) * view.scale, Y = y => size[1] / 2 - (y - view.y) * view.scale;
 const whereIs = ([px, py]) => [view.x + (px - size[0] / 2) / view.scale, view.y - (py - size[1] / 2) / view.scale];
 /** Where in the picture a pointer is. A picture larger than its room is shown smaller. */
@@ -419,13 +421,13 @@ function copy(body) {
 }
 /** Whatever lies near a point that isn't a body: a spring, rope, rod, pin or lamp. */
 function linkAt(x, y) {
-  const near = 9 / view.scale;
+  const reach = near(9);
   const off = ([ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return hypot(x - ax - t * dx, y - ay - t * dy); };
-  const lamp = world.lamps.find(it => { const at = it.body === undefined || it.body === null ? it.at : pointOf(world.find(it.body), it.at); return hypot(x - at[0], y - at[1]) < 3 * near; });
+  const lamp = world.lamps.find(it => { const at = it.body === undefined || it.body === null ? it.at : pointOf(world.find(it.body), it.at); return hypot(x - at[0], y - at[1]) < 3 * reach; });
   if (lamp) return lamp;
   return [...world.joints.filter(j => j.kind === 'pin' || j.kind === 'weld').map(j => [hypot(x - pointOf(j.b, j.lb)[0], y - pointOf(j.b, j.lb)[1]), j]),
     ...world.springs.map(s => [off(pointOf(s.a, s.la), pointOf(s.b, s.lb)), s]), ...world.joints.filter(j => j.kind === 'rod').map(j => [off(pointOf(j.a, j.la), pointOf(j.b, j.lb)), j]),
-    ...world.joints.filter(j => j.kind === 'rope').flatMap(j => j.spans.map(s => [off(s.p, s.q), j]))].filter(it => it[0] < near).sort((a, b) => a[0] - b[0])[0]?.[1];
+    ...world.joints.filter(j => j.kind === 'rope').flatMap(j => j.spans.map(s => [off(s.p, s.q), j]))].filter(it => it[0] < reach).sort((a, b) => a[0] - b[0])[0]?.[1];
 }
 
 // --- tools --------------------------------------------------------------------------------------------------------------
@@ -469,8 +471,8 @@ function turnAbout(event) {
   other = event.altKey;
   landAgain();
 }
-/** What is being drawn follows when snapping goes on or off on the way. */
-function landAgain() { if (draft) draft.to = land(whereIs(pointer), draft.from); }
+/** What is being drawn follows when snapping goes on or off, or the picture is zoomed, on the way. A click stays one. */
+function landAgain() { if (draft && act?.moved) draft.to = land(whereIs(pointer), draft.from); }
 for (const type of ['keydown', 'keyup']) addEventListener(type, turnAbout);
 addEventListener('blur', () => turnAbout({ altKey: false }));
 /** How far apart the places to snap to are, or 0 for no snapping. */
@@ -481,8 +483,8 @@ const middleOf = body => body.parts.some(part => part.kind === 'half') ? null : 
 function land(at, from = null) {
   const size = step();
   if (!size || tool === 'shape' || tool === 'grab' || tool === 'rub' || tool === 'motor') return at;
-  if (tool === 'pin') { const body = lying(...at).at(-1); return body ? gripAt(at, size, 10 / view.scale, middleOf(body), (x, y) => lying(...at).every(b => hits(b, x, y, 0))) : toGrid(at, size); }
-  if (['spring', 'rod', 'rope'].includes(tool)) { const body = movable(...at); return gripAt(at, size, 10 / view.scale, body ? middleOf(body) : null, (x, y) => body ? hits(body, x, y, 0) : !movable(x, y)); }
+  if (tool === 'pin') { const body = lying(...at).at(-1); return body ? gripAt(at, size, near(10), middleOf(body), (x, y) => lying(...at).every(b => hits(b, x, y, 0))) : toGrid(at, size); }
+  if (['spring', 'rod', 'rope'].includes(tool)) { const body = movable(...at); return gripAt(at, size, near(10), body ? middleOf(body) : null, (x, y) => body ? hits(body, x, y, 0) : !movable(x, y)); }
   if (!from) return toGrid(at, size);
   return tool === 'box' || tool === 'water' ? cornerOf(from, at, size) : tool === 'light' ? turnedTo(from, at) : at;
 }
@@ -528,7 +530,7 @@ function mark(c) {
   c.stroke();
 }
 const lying = (x, y) => world.bodies.filter(b => !b.given.unseen && !b.ghost && hits(b, x, y, 0));
-const movable = (x, y) => world.bodies.findLast(b => !b.given.unseen && !(b.still && b.ghost) && hits(b, x, y, 6 / view.scale));
+const movable = (x, y) => world.bodies.findLast(b => !b.given.unseen && !(b.still && b.ghost) && hits(b, x, y, near(6)));
 const hits = (b, x, y, slack) => world.at(x, y) === b || (() => { const others = world.bodies; world.bodies = [b]; const hit = world.at(x, y, slack); world.bodies = others; return hit === b; })();
 const endAt = (x, y, body = movable(x, y)) => { if (!body) return { at: [x, y] }; const [a, b] = localPoint(body, x, y); return { body, at: [a + body.centre[0], b + body.centre[1]] }; };
 /** Fewer corners on a line drawn by hand (Douglas and Peucker). */
@@ -540,7 +542,7 @@ function simpler(points, tolerance) {
   return far > tolerance ? [...simpler(points.slice(0, at + 1), tolerance).slice(0, -1), ...simpler(points.slice(at), tolerance)] : [points[0], points.at(-1)];
 }
 function finish() {
-  const { from, to, points, on } = draft, d = hypot(to[0] - from[0], to[1] - from[1]), least = 8 / view.scale, size = step();
+  const { from, to, points, on } = draft, d = hypot(to[0] - from[0], to[1] - from[1]), least = near(8), size = step();
   const last = draft.off;
   draft = null;
   let body = null;
@@ -548,7 +550,7 @@ function finish() {
   if (tool === 'ball') adding(() => { body = world.addBody({ shape: { disc: size ? radiusOf(from, to, size) : max(d, 2 * least) }, at: from, ...material() }); });
   else if (tool === 'box' && d > least) adding(() => { body = world.addBody({ shape: { box: [max(least, abs(to[0] - from[0])), max(least, abs(to[1] - from[1]))] }, at: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], ...material() }); });
   else if (tool === 'shape' && points.length > 3) {
-    const rough = simpler([...points, points[0]], size ? 0.5 * size : 3 / view.scale).slice(0, -1), polygon = size ? outlineOn(rough, size) : rough;
+    const rough = simpler([...points, points[0]], size ? 0.5 * size : near(3)).slice(0, -1), polygon = size ? outlineOn(rough, size) : rough;
     if (!polygon.length) { byId('hint').textContent = 'That outline is too small for the grid. Zoom in, or draw a larger one.'; return; }
     adding(() => { body = world.addBody({ shape: { polygon }, at: [0, 0], ...material() }); });
   }
@@ -606,7 +608,7 @@ canvas.addEventListener('pointerdown', event => {
   act = { kind: 'press', x, y, at: pointer, moved: false };
   if (tool === 'grab') {
     const lamp = linkAt(x, y), body = movable(x, y);
-    if (world.lamps.includes(lamp)) Object.assign(act, { kind: 'lamp', lamp, end: hypot(x - lamp.at[0], y - lamp.at[1]) > 12 / view.scale });
+    if (world.lamps.includes(lamp)) Object.assign(act, { kind: 'lamp', lamp, end: hypot(x - lamp.at[0], y - lamp.at[1]) > near(12) });
     else if (body && !body.still) Object.assign(act, { kind: 'hold', body, local: localPoint(body, x, y) });
     else Object.assign(act, { kind: 'pan', body, view: { ...view } });
   } else if (!['pin', 'rub', 'motor'].includes(tool)) { act.kind = 'draw'; const from = land([x, y]); draft = { from, to: from, points: [[x, y]], on: movable(x, y) ?? null, off: null }; }
@@ -628,7 +630,7 @@ canvas.addEventListener('pointermove', event => {
     return;
   }
   const [x, y] = place(event);
-  if (!act.moved && hypot(pointer[0] - act.at[0], pointer[1] - act.at[1]) < 4) return;
+  if (!act.moved && hypot(pointer[0] - act.at[0], pointer[1] - act.at[1]) < 4 / panel.zoom) return;
   if (!act.moved) { act.moved = true; if (act.kind === 'hold') hold(); if (act.kind === 'lamp') { save(); touched(); } }
   if (act.kind === 'pan') view = { ...act.view, x: act.view.x - (pointer[0] - act.at[0]) / view.scale, y: act.view.y + (pointer[1] - act.at[1]) / view.scale };
   else if (act.kind === 'lamp') { const { lamp } = act; const size = step(), angle = Math.atan2(y - lamp.at[1], x - lamp.at[0]); if (act.end || event.shiftKey) lamp.angle = size ? turned(angle) : angle; else lamp.at = size ? toGrid([x, y], size) : [x, y]; } else if (act.kind === 'draw') { draft.to = land([x, y], draft.from); draft.off = movable(x, y) ?? null; if (tool === 'shape') draft.points.push([x, y]); } else if (act.kind === 'hold') drag(x, y);
@@ -675,6 +677,7 @@ canvas.addEventListener('wheel', event => {
   event.preventDefault();
   const [px, py] = spot(event), [x, y] = place(event), scale = max(2, min(4000, view.scale * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015))));
   view = { scale, x: x - (px - size[0] / 2) / scale, y: y + (py - size[1] / 2) / scale };
+  landAgain();
 }, { passive: false });
 canvas.addEventListener('dblclick', () => { if (tool === 'grab') fit(); });
 
@@ -696,7 +699,7 @@ for (const key of ['velocity', 'forces']) byId(`show-${key}`).onclick = event =>
 byId('which').onchange = event => { graph.hidden = !event.target.value; record = []; if (!graph.hidden) measureUp(); };
 const go = way => { const i = scenes.indexOf(scene); load(scenes[(i + way + scenes.length) % scenes.length].id); };
 root.addEventListener('keydown', event => {
-  if (event.target.matches('input, select, summary') || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.matches('input:not([type="range"]), select, summary') || event.ctrlKey || event.metaKey || event.altKey) return;
   if ((event.key === 'Delete' || event.key === 'Backspace') && picked) { event.preventDefault(); erase(picked); } else if (event.key === 'Escape') { draft = null; if (tool !== 'grab') use('grab'); else pick(null); }
 });
 
