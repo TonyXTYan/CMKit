@@ -20,6 +20,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let panel, scene, p = {}, world, view, home, fits, size = [800, 500], keep = {}, before = 0, owed = 0;
 let running = false, picked = null, tool = 'grab', made = 'wood', gauge = null, found, edited = false, own = '', past = [], told = false;
 let record = [], pointer = [0, 0], draft = null, streak = 0, scored = false, echo = null;
+let weigh = null; // keeps the mass that is shown at what it is now
 let ends = null, measured = 0, scrub = null; // the ends on the ground, how far the gauge has seen, and what was there when somebody began to go back in time
 const film = tape(planarWorld);
 const showing = { velocity: false, forces: false, snap: false };
@@ -134,6 +135,7 @@ function loop(now) {
     if (over()) { running = false; buttons(); }
   }
   if (act?.kind === 'hold' && act.moved && !running) drag(...whereIs(pointer)); // what hangs together may need a few goes to follow
+  weigh?.();
   panel.clock(scrub?.short ?? world.time, film.marks ? film.from : world.time, scrub ? film.to : world.time);
   paint();
 }
@@ -447,6 +449,7 @@ function pick(body) {
 /** The numbers of what is picked. The world may be another one by the time a slider moves, so they all go by `picked`. */
 function inspect() {
   const box = byId('thing'), body = picked;
+  weigh = null;
   box.hidden = !picked;
   if (!picked) { box.replaceChildren(); return; }
   const title = Object.assign(document.createElement('h3'), { textContent: body.given.face === 'cat' ? 'This cat' : body.given.face === 'duck' ? 'This duck' : body.given.teeth ? `This wheel, ${body.given.teeth} teeth` : 'This piece' });
@@ -465,9 +468,18 @@ function inspect() {
     parts.push(control('t-mass', 'Mass', 'kg', Number((log - 2).toFixed(2)), Number((log + 2).toFixed(2)), 0.01, log, () => {}));
     const slide = parts.at(-1), input = slide.querySelector('input'), out = slide.querySelector('output');
     const tell = () => { out.value = `${number(10 ** input.valueAsNumber)} kg`; };
-    input.oninput = tell;
-    input.onchange = () => rewrite(picked, it => { it.inertia *= 10 ** input.valueAsNumber / it.mass; it.mass = 10 ** input.valueAsNumber; });
+    let moved = false;
+    input.oninput = () => { moved = true; tell(); };
+    for (const end of ['pointerup', 'pointercancel', 'blur']) input.addEventListener(end, () => { moved = false; }); // a drag that ends where it began gives no `change`
+    input.onchange = () => { moved = false; rewrite(picked, it => { it.inertia *= 10 ** input.valueAsNumber / it.mass; it.mass = 10 ** input.valueAsNumber; }); };
     tell();
+    weigh = () => { // rockets, snowballs and raindrops change their mass on the way
+      const now = Math.log10(picked?.m);
+      if (moved || !Number.isFinite(now) || abs(now - input.valueAsNumber) < 0.006) return;
+      if (now < Number(input.min)) input.min = now; else if (now > Number(input.max)) input.max = now;
+      input.value = now;
+      tell();
+    };
   }
   for (const [key, name, low, high] of [['friction', 'Friction', 0, 1.2], ['bounce', 'Bounce', 0, 1]]) {
     parts.push(tune(`t-${key}`, name, low, high, body[key] ?? 0, value => { picked[key] = picked.given[key] = value; }));
