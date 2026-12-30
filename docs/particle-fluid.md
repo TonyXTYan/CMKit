@@ -107,6 +107,14 @@ uses a square lattice in 2D and a cubic one in 3D. Weakly compressible
 SPH uses a one-sided pressure law. PBF uses two relaxed sweeps. Both
 allow compression, especially at impact.
 
+They also compress at rest. In still water of depth H the weight alone
+gives a fractional compression near gH/c², or 5.5% at the default
+c = 6 m/s and H = 0.2 m. The median peak compression in a settled 0.32 m
+wide tank of 160 particles was 6.8% for SPH and 19% for PBF, whose two
+sweeps stop short of the pressure solution. At c = 18 m/s these fell to
+0.7% and 2.6%. DFSPH gave 1.5% and below 0.1%. For buoyancy or water
+levels use DFSPH or raise `soundSpeed`, which shortens the steps.
+
 The divergence-free SPH (DFSPH) variant applies two one-sided pressure
 solves. With density sums S, reference S₀ and Jacobian G, constrain
 S + Δt Gv ≤ S₀ before advection. After drift and wall projection, rebuild
