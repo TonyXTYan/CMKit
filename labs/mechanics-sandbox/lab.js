@@ -465,8 +465,8 @@ function turnAbout(event) {
   other = event.altKey;
   landAgain();
 }
-/** What is being drawn follows when snapping goes on or off on the way. */
-function landAgain() { if (draft) draft.to = land(whereIs(pointer), draft.from); }
+/** What is being drawn follows when snapping goes on or off, or the picture is zoomed, on the way. A click stays one. */
+function landAgain() { if (draft && act?.moved) draft.to = land(whereIs(pointer), draft.from); }
 for (const type of ['keydown', 'keyup']) addEventListener(type, turnAbout);
 addEventListener('blur', () => turnAbout({ altKey: false }));
 /** How far apart the places to snap to are, or 0 for no snapping. */
@@ -671,6 +671,7 @@ canvas.addEventListener('wheel', event => {
   event.preventDefault();
   const [x, y] = place(event), scale = max(2, min(4000, view.scale * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015))));
   view = { scale, x: x - (event.offsetX - size[0] / 2) / scale, y: y + (event.offsetY - size[1] / 2) / scale };
+  landAgain();
 }, { passive: false });
 canvas.addEventListener('dblclick', () => { if (tool === 'grab') fit(); });
 
