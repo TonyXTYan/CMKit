@@ -73,7 +73,9 @@ beside the answer:
 These are left out everywhere: the air (unless a scene says otherwise), waves that push back on what floats, the water that a
 moving body drags along, bending and denting. The ripples and the bubbles are only drawn. The wild scenes have no formula to be
 held against. For them the tests check that they run for five seconds and stay finite, that the chain reaction ends
-with the duck in the pool and that the trebuchet hits its tower. After a while a double pendulum or a tower that falls depends on the
+with the duck in the pool and that the trebuchet hits its tower. All scenes are also
+[pulled about by a hand that nobody steers](../tests/mechanics-hands.test.mjs): joints must hold, pistons must stay in their cylinders, and once the hand
+lets go the energy may not grow. After a while a double pendulum or a tower that falls depends on the
 last digit of every number, so take these as one way that it can go. The [planar world](planar.md#limits) lists the
 rest of its limits.
 

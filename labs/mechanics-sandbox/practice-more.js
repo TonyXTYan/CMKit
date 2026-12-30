@@ -76,8 +76,8 @@ export const more = [
     id: 'ladder', name: 'A ladder slides down', group: 'Friction and rolling',
     sliders: { length: ['Length of the ladder', 'm', 2, 5, 0.1, 3], angle: ['It starts at', '°', 50, 80, 1, 70] },
     ask: 'Nothing rubs. How high is its top when it leaves the wall?', unit: 'm',
-    build: p => { const a = p.angle * deg, L = p.length, t = 0.005; return { bodies: [floor(0, { friction: 0 }), wall(0, 1, { friction: 0 }), { shape: { box: [L, t] }, at: [L / 2 * cos(a) + t / 2 * sin(a), L / 2 * sin(a) + t / 2 * cos(a)], angle: -a, mass: 10, inertia: 10 * L * L / 12, friction: 0, bounce: 0, colour: 0, stroke: 6 }] }; },
-    view: p => ({ x: [-0.4, 1.35 * p.length], y: [-0.3, 1.02 * p.length] }),
+    build: p => { const a = p.angle * deg, L = p.length, t = 0.005; return { bodies: [floor(0, { friction: 0 }), wall(0, 1, { friction: 0 }), { shape: { box: [L, t] }, at: [L / 2 * cos(a) + t / 2 * sin(a), L / 2 * sin(a) + t / 2 * cos(a)], angle: -a, mass: 10, inertia: 10 * L * L / 12, friction: 0, bounce: 0, colour: 0, stroke: 6 }, wall(1.35 * L, -1, { friction: 0 })] }; },
+    view: p => ({ x: [-0.4, 1.35 * p.length + 0.2], y: [-0.3, 1.02 * p.length] }),
     answer: p => 2 / 3 * p.length * sin(p.angle * deg),
     measure: () => { let off = 0, y; return w => { const wallAt = w.bodies[1], b = w.bodies[2], push = w.contacts.some(c => (c.a === wallAt || c.b === wallAt) && c.force > 1e-6); if (push || w.time < 0.05) { off = 0; y = 2 * b.y; return undefined; } return ++off > 4 ? y : undefined; }; },
     why: p => [`While both ends touch, the middle runs on a circle of radius L/2 about the corner. The energy gives θ′² = 3 (g/L)(sin α − sin θ), with I = m L²/12.`, `The wall pushes with m x″, which falls to nothing at sin θ = (2/3) sin α. So the top is then at two thirds of where it began, ${show(it('ladder').answer(p))} m.`, 'After that the ladder keeps the sideways speed that it has.'],
@@ -150,16 +150,16 @@ export const more = [
       // Beads in a smooth guide round the corner, which stands for a chain without thickness.
       const n = 50, l = 1.5 / n, r = 0.011, R = 0.05, bodies = [], joints = [], quarter = PI / 2 * R, a = p.over / 100;
       bodies.push({ shape: { polygon: [[-1.7, -R - 0.06], [0, -R - 0.06], [0, -R], [-0.02, -R + 0.03], [-0.02, -r - 0.012], [-1.7, -r - 0.012]] }, fixed: true, ghost: true, colour: 7 },
-        { shape: [{ line: [[0, -r], [-1.8, -r]], ends: [false, true] }, { arc: { at: [0, -R], r: R - r, from: PI / 2, sweep: -PI / 2 } }, { line: [[R - r, -1.9], [R - r, -R]], ends: [true, false] }, { arc: { at: [0, -R], r: R + r, from: PI / 2, sweep: -PI / 2 } }, { line: [[R + r, -R], [R + r, -0.6]], ends: [false, true] }], fixed: true, friction: 0, unseen: true });
+        { shape: [{ line: [[0, -r], [-1.8, -r]], ends: [false, true] }, { arc: { at: [0, -R], r: R - r, from: PI / 2, sweep: -PI / 2 } }, { line: [[R - r, -1.2], [R - r, -R]], ends: [true, false] }, { arc: { at: [0, -R], r: R + r, from: PI / 2, sweep: -PI / 2 } }, { line: [[R + r, -R], [R + r, -0.6]], ends: [false, true] }], fixed: true, friction: 0, unseen: true }, floor(-1.8));
       for (let i = 0; i < n; i++) {
         const s = a - R - (i + 0.5) * l; // how far along the guide, from where the corner ends
         const at = s >= 0 ? [R, -R - s] : s > -quarter ? [R * cos(-s / R), -R + R * sin(-s / R)] : [s + quarter, 0];
         bodies.push({ shape: { disc: r }, at, mass: 0.01, friction: 0, bounce: 0, upright: true, layer: 'chain', colour: i ? 1 : 0, ...(i ? { plain: true } : {}) });
-        if (i) joints.push({ kind: 'rod', a: { body: i + 1 }, b: { body: i + 2 } });
+        if (i) joints.push({ kind: 'rod', a: { body: i + 2 }, b: { body: i + 3 } });
       }
       return { bodies, joints, dt: 0.003 }; // three times the usual step, or it would be slower than real time
     },
-    view: () => ({ x: [-1.7, 0.9], y: [-1.4, 0.25] }),
+    view: () => ({ x: [-1.7, 0.9], y: [-1.95, 0.25] }),
     answer: p => sqrt(1.5 / g) * acosh(1.5 / (p.over / 100)),
     measure: () => arrival(w => -w.bodies.at(-1).x),
     why: p => ['Only the part x that hangs down is pulled, but all of the chain has to move: L x″ = g x.', `So x = a cosh(t √(g/L)), and x = L at t = √(L/g) arcosh(L/a) = ${show(it('chain').answer(p))} s.`, 'It has no frame that spins, but it is the same equation as for a bead in a tube that is whirled round, with g/L in the place of ω².'],
@@ -183,14 +183,21 @@ export const more = [
     id: 'press', name: 'Hydraulic press', group: 'Water and pressure', tries: true,
     sliders: { load: ['Car', 'kg', 400, 2000, 50, 1000], ratio: ['The wide piston has more area by', '×', 5, 50, 1, 20] },
     ask: 'Which weight on the narrow piston just holds the car?', unit: 'kg', most: 400, first: p => 1.5 * p.load / p.ratio,
+    // The narrow piston has a rod with a plate for the weight, and a tube that it can't leave: its ends are 0.13 m above the floor and just under the rim.
     build: (p, guess) => {
-      const wide = 2.2, thin = max(0.16, wide / p.ratio), m = max(0.5, guess);
-      return { bodies: [{ shape: { box: [thin * 0.96, 0.14] }, at: [-1.6, 1.3], mass: 0.001, colour: 7, ghost: true }, { shape: { box: [wide * 0.98, 0.14] }, at: [1, 0.9], mass: 0.001, colour: 7, ghost: true }, { shape: { disc: 0.12 + 0.03 * sqrt(m) }, at: [-1.6, 1.37 + 0.12 + 0.03 * sqrt(m)], mass: m, face: 'cat', upright: true, syrup: 25, ghost: true }, { shape: [{ box: [1.7, 0.34] }, { box: [0.9, 0.34], at: [-0.05, 0.3] }], at: [1, 1.36], mass: p.load, colour: 1, upright: true, syrup: 25, ghost: true }, { shape: [{ disc: 0.2, at: [-0.55, 0] }, { disc: 0.2, at: [0.55, 0] }], at: [1, 1.17], mass: 0.001, colour: 7, ghost: true, upright: true },
-        ...[[-1.6 - thin / 2 - 0.04, 0.9, 0.08, 1.7], [-1.6 + thin / 2 + 0.04, 1.1, 0.08, 1.3], [1 - wide / 2 - 0.04, 0.95, 0.08, 1], [1 + wide / 2 + 0.04, 0.72, 0.08, 1.46]].map(([x, y, w, h]) => ({ shape: { box: [w, h] }, at: [x, y], fixed: true, ghost: true, colour: 7 }))],
-      joints: [{ kind: 'slide', a: { at: [-1.6, 0] }, b: { body: 0 }, axis: [0, 1] }, { kind: 'slide', a: { at: [1, 0] }, b: { body: 1 }, axis: [0, 1] }, { kind: 'press', a: { body: 0 }, axisA: [0, -1], areaA: 1, b: { body: 1 }, axisB: [0, -1], areaB: p.ratio, floor: 0, wideA: thin, wideB: wide },
-        ...[[0, 2], [1, 3], [3, 4]].map(([a, b]) => ({ kind: 'weld', a: { body: a }, b: { body: b }, at: [b === 2 ? -1.6 : 1, b === 2 ? 1.37 : 1.1], hidden: true }))] };
+      const wide = 2.2, thin = wide / p.ratio, m = max(0.5, guess), x = -1.6, r = 0.1 + 0.022 * sqrt(m), rim = 1.15, solid = { fixed: true, colour: 7, friction: 0.4 };
+      const tube = [[x - thin / 2 - 0.04, 0.02, 0.08, rim], [x + thin / 2 + 0.04, 0.24, 0.08, rim], [1 - wide / 2 - 0.04, 0.24, 0.08, 1.3], [1 + wide / 2 + 0.04, 0.02, 0.08, 1.3]];
+      return { bodies: [
+        { shape: [{ box: [thin * 0.96, 0.14] }, { box: [min(0.06, thin / 2), 0.85], at: [0, 0.48] }, { box: [0.5, 0.06], at: [0, 0.93] }], at: [x, 0.75], mass: 0.001, colour: 7, ghost: true },
+        { shape: { box: [wide * 0.98, 0.14] }, at: [1, 0.75], mass: 0.001, colour: 7, ghost: true },
+        { shape: { disc: r }, at: [x, 1.71 + r], mass: m, face: 'cat', upright: true, syrup: 25 },
+        { shape: [{ box: [1.7, 0.34] }, { box: [0.9, 0.34], at: [-0.05, 0.3] }], at: [1, 1.21], mass: p.load, colour: 1, upright: true, syrup: 25 },
+        { shape: [{ disc: 0.2, at: [-0.55, 0] }, { disc: 0.2, at: [0.55, 0] }], at: [1, 1.02], mass: 0.001, colour: 7, ghost: true, upright: true },
+        ...tube.map(([left, low, w, high]) => ({ shape: { box: [w, high - low] }, at: [left, (low + high) / 2], ...solid })), floor(0)],
+      joints: [{ kind: 'slide', a: { at: [x, 0] }, b: { body: 0, at: [0, 0] }, axis: [0, 1], least: 0.33, most: rim - 0.08 }, { kind: 'slide', a: { at: [1, 0] }, b: { body: 1 }, axis: [0, 1], least: 0.33, most: 1.2 }, { kind: 'press', a: { body: 0 }, axisA: [0, -1], areaA: 1, b: { body: 1 }, axisB: [0, -1], areaB: p.ratio, floor: 0.02, wideA: thin, wideB: wide },
+        ...[[0, 2, x, 1.71], [1, 3, 1, 0.82], [3, 4, 1, 1.02]].map(([a, b, at, y]) => ({ kind: 'weld', a: { body: a }, b: { body: b }, at: [at, y], hidden: true }))] };
     },
-    view: () => ({ x: [-2.6, 2.6], y: [-0.3, 2.6] }),
+    view: () => ({ x: [-2.6, 2.6], y: [-0.3, 2.9] }),
     answer: p => p.load / p.ratio,
     measure: p => threshold(guess => planarWorld(it('press').build(p, guess)).step(0.001).bodies[3].vy > 0, 0.5, 450),
     judge: (p, guess) => abs(guess * p.ratio / p.load - 1) < 0.02 ? 'The car hangs still.' : guess * p.ratio > p.load ? 'The car goes up.' : 'The car goes down.',
@@ -201,7 +208,7 @@ export const more = [
     id: 'piston', name: 'Bouncing on air', group: 'Water and pressure',
     sliders: { mass: ['Mass of the piston', 'kg', 5, 60, 1, 20], length: ['Column of air', 'm', 0.4, 1.2, 0.05, 0.8] },
     ask: 'A piston of 1 dm² rests on trapped air. Pushed a little, how long does one bounce take?', unit: 's',
-    build: p => { const A = 0.01, P = 101325 + p.mass * g / A, L = p.length; return { bodies: [{ shape: { box: [0.58, 0.14] }, at: [0, L + 0.07], v: [0, -0.12 * sqrt(L)], mass: p.mass, colour: 0, label: `${p.mass} kg` }, ...[[-0.33, 0.75, 0.06, 1.62], [0.33, 0.75, 0.06, 1.62], [0, -0.03, 0.72, 0.06]].map(([x, y, w, h]) => ({ shape: { box: [w, h] }, at: [x, y], fixed: true, ghost: true, colour: 7 }))], joints: [{ kind: 'slide', a: {}, b: { body: 0 }, axis: [0, 1] }], gases: [{ a: {}, b: { body: 0, at: [0, -0.07] }, axis: [0, 1], area: A, pressure: P, gamma: 1.4, wide: 0.6 }] }; },
+    build: p => { const A = 0.01, P = 101325 + p.mass * g / A, L = p.length; return { bodies: [{ shape: { box: [0.58, 0.14] }, at: [0, L + 0.07], v: [0, -0.12 * sqrt(L)], mass: p.mass, colour: 0, label: `${p.mass} kg` }, ...[[-0.33, 0.75, 0.06, 1.62], [0.33, 0.75, 0.06, 1.62], [0, -0.03, 0.72, 0.06], [-0.27, 1.53, 0.06, 0.06], [0.27, 1.53, 0.06, 0.06]].map(([x, y, w, h]) => ({ shape: { box: [w, h] }, at: [x, y], fixed: true, colour: 7 }))], joints: [{ kind: 'slide', a: {}, b: { body: 0 }, axis: [0, 1], least: 0.09, most: 1.43 }], gases: [{ a: {}, b: { body: 0, at: [0, -0.07] }, axis: [0, 1], area: A, pressure: P, gamma: 1.4, wide: 0.6 }] }; },
     view: () => ({ x: [-1.5, 1.5], y: [-0.2, 1.75] }), pace: 0.4,
     answer: p => { const A = 0.01, P = 101325 + p.mass * g / A; return 2 * PI * sqrt(p.mass * p.length / (1.4 * P * A)); },
     measure: p => swing(w => w.bodies[0].y - p.length - 0.07),
@@ -214,7 +221,7 @@ export const more = [
     sliders: { big: ['Big cat', 'kg', 20, 60, 1, 40], small: ['Small cat', 'kg', 10, 40, 1, 25], sits: ['The big cat sits at', 'm', 0.3, 1, 0.05, 0.6] },
     ask: 'How far from the middle must the small cat sit?', unit: 'm', most: 4, first: p => 1.5 * p.sits,
     build: (p, guess) => { const R = 0.06 * sqrt(p.big), r = 0.06 * sqrt(p.small), long = max(2.4, guess + 0.5, 1.1 * it('seesaw').answer(p)); return { bodies: [floor(-1.1), { shape: { polygon: [[-0.32, -1.1], [0.32, -1.1], [0.05, 0], [-0.05, 0]] }, fixed: true, ghost: true, colour: 7 }, { shape: { box: [2 * long, 0.1] }, at: [0, 0], mass: 5, colour: 0, syrup: 0 }, { shape: { disc: R }, at: [-p.sits, 0.05 + R], mass: p.big, face: 'cat', colour: 1, upright: true, syrup: 25, ghost: true }, { shape: { disc: r }, at: [guess, 0.05 + r], mass: p.small, face: 'cat', colour: 3, upright: true, syrup: 25, ghost: true }], joints: [{ kind: 'pin', a: {}, b: { body: 2 }, at: [0, 0] }, { kind: 'pin', a: { body: 2 }, b: { body: 3 }, at: [-p.sits, 0], hidden: true }, { kind: 'pin', a: { body: 2 }, b: { body: 4 }, at: [guess, 0], hidden: true }] }; },
-    view: p => { const w = max(2.6, 1.15 * it('seesaw').answer(p) + 0.4); return { x: [-w, w], y: [-1.4, 1.5] }; },
+    view: (p, guess) => { const w = max(2.6, 1.15 * it('seesaw').answer(p) + 0.4, guess + 0.7); return { x: [-w, w], y: [-1.4, 1.5] }; },
     answer: p => p.sits * p.big / p.small,
     measure: p => threshold(guess => planarWorld(it('seesaw').build(p, guess)).step(0.001).bodies[2].w < 0, 0.05, 7),
     judge: (p, guess) => { const right = it('seesaw').answer(p); return abs(guess / right - 1) < 0.02 ? 'It balances.' : guess > right ? 'The small cat goes down.' : 'The big cat goes down.'; },
@@ -226,14 +233,17 @@ export const more = [
     sliders: { load: ['Load', 'kg', 100, 900, 10, 400], height: ['Height of the frame', 'm', 0.5, 2, 0.1, 1] },
     ask: 'How hard is the bar under the middle stretched?', unit: 'N',
     build: p => {
-      const h = p.height, knot = (x, y, more) => ({ shape: { disc: 0.07 }, at: [x, y], mass: 0.001, upright: true, ghost: true, colour: 7, plain: true, ...more });
+      const h = p.height, knot = (x, y, more) => ({ shape: { disc: 0.07 }, at: [x, y], mass: 4, weightless: true, upright: true, colour: 7, plain: true, layer: 'truss', ...more });
       const s = 0.03 * sqrt(p.load), bodies = [0, 1, 2, 3, 4].map(i => knot(i * 1.2, 0)).concat([0.5, 1.5, 2.5, 3.5].map(i => knot(i * 1.2, h)));
-      bodies.push({ shape: { box: [s, s] }, at: [2.4, -0.55 - s / 2], mass: p.load, colour: 0, label: `${p.load} kg`, upright: true, ghost: true }, ...[[-0.6, -1.2], [5.4, -1.2]].map(([x, y]) => ({ shape: { box: [1.2, 2.3] }, at: [x, y], fixed: true, ghost: true })));
+      bodies.push({ shape: { box: [s, s] }, at: [2.4, -0.55 - s / 2], mass: p.load, colour: 0, label: `${p.load} kg`, bounce: 0, layer: 'truss' }, ...[[-0.6, -1.24], [5.4, -1.24]].map(([x, y]) => ({ shape: { box: [1.2, 2.3] }, at: [x, y], fixed: true })), floor(-2.1));
       const bar = (a, b) => ({ kind: 'rod', a: { body: a }, b: { body: b }, breaks: 12000 });
       return { bodies, joints: [{ kind: 'pin', a: {}, b: { body: 0 }, at: [0, 0] }, { kind: 'slide', a: { at: [0, 0] }, b: { body: 4 }, axis: [1, 0] }, ...[[0, 1], [1, 2], [2, 3], [3, 4], [5, 6], [6, 7], [7, 8], [0, 5], [5, 1], [1, 6], [6, 2], [2, 7], [7, 3], [3, 8], [8, 4]].map(([a, b]) => bar(a, b)), { kind: 'rope', through: [{ body: 2 }, { body: 9, at: [0, s / 2] }] }] };
     },
-    view: () => ({ x: [-1, 5.8], y: [-2.1, 2.25] }),
-    marks: (p, w) => w.joints.filter(j => j.kind === 'rod' && abs(j.force) > 1).map(j => ({ kind: 'words', x: (j.a.x + j.b.x) / 2, y: (j.a.y + j.b.y) / 2 + 0.13, words: (j.a.y + j.b.y) / 2 < 0.1 && abs((j.a.x + j.b.x) / 2 - 1.8) < 0.1 && w.time <= 0.5 ? '?' : show(abs(j.force), 3), tone: j.force < 0 ? 'pull' : 'press' })),
+    // The formula leaves out the weight of the bars, and so does this, until one breaks: then the pieces must fall.
+    each: w => { if (w.joints.filter(j => j.kind === 'rod').length < 15) for (const b of w.bodies) b.weightless = false; },
+    view: () => ({ x: [-1, 5.8], y: [-2.3, 2.25] }),
+    marks: (p, w) => w.joints.filter(j => j.kind === 'rod').length < 15 ? [] : w.joints.filter(j => j.kind === 'rod' && abs(j.force) > 1).map(j => ({ kind: 'words', ...(abs(j.a.y - j.b.y) < 0.1 ? { x: (j.a.x + j.b.x) / 2, y: (j.a.y + j.b.y) / 2 + (j.a.y > 0.1 ? 0.15 : -0.16) } : { x: 0.66 * j.a.x + 0.34 * j.b.x, y: 0.66 * j.a.y + 0.34 * j.b.y }), // the slanting ones take turns, high and low
+      words: (j.a.y + j.b.y) / 2 < 0.1 && abs((j.a.x + j.b.x) / 2 - 1.8) < 0.1 && w.time <= 0.5 ? '?' : show(abs(j.force), 3), tone: j.force < 0 ? 'pull' : 'press' })),
     answer: p => 0.75 * p.load * g * 1.2 / p.height,
     measure: () => w => w.time > 0.5 ? -w.joints.find(j => j.kind === 'rod' && j.a === w.bodies[1] && j.b === w.bodies[2])?.force : undefined,
     why: p => ['Each end carries half of the load. Cut the bridge just left of the middle and take turning effects about the knot above the cut, 1.8 m from the left end: two of the three cut bars pass through it.', `So S h = (W/2) × 1.8 m, and S = ${show(it('truss').answer(p))} N. A higher frame needs less.`, 'Red bars are stretched and blue ones squeezed. In this frame a bar breaks at 12 kN: hang a cat or two on it.'],
@@ -284,7 +294,7 @@ export const more = [
     id: 'year', name: 'A year', group: 'Orbits',
     sliders: { speed: ['Launch speed, circular orbit = 1', '', 0.7, 1.3, 0.01, 1.15] },
     ask: 'In a circle a year takes 6 s. The planet starts at the same distance with this speed. How long is its year?', unit: 's',
-    build: p => ({ gravity: 0, attraction: { G: (2 * PI / 6) ** 2, power: 2 }, bodies: [{ shape: { disc: 0.16 }, mass: 1, fixed: true, colour: 5, ghost: true }, { shape: { disc: 0.06 }, at: [1, 0], v: [0, p.speed * 2 * PI / 6], mass: 1e-6, colour: 1, trail: true, trailLength: 2000, ghost: true }] }),
+    build: p => ({ gravity: 0, attraction: { G: (2 * PI / 6) ** 2, power: 2, core: 0.16 }, bodies: [{ shape: { disc: 0.16 }, mass: 1, fixed: true, colour: 5, ghost: true }, { shape: { disc: 0.06 }, at: [1, 0], v: [0, p.speed * 2 * PI / 6], mass: 1e-6, colour: 1, trail: true, trailLength: 2000, ghost: true }] }),
     view: p => { const a = 1 / (2 - p.speed ** 2), far = 2 * a - 1; return { x: [-1.15 * max(1, far), 1.4], y: [-1.15 * max(1, a), 1.15 * max(1, a)] }; },
     answer: p => 6 * (2 - p.speed ** 2) ** -1.5,
     measure: () => { let last = 0; return w => { const b = w.bodies[1], found = last < 0 && b.y >= 0 ? w.time - b.y / b.vy : undefined; last = b.y; return found; }; },
@@ -296,7 +306,7 @@ export const more = [
     sliders: { planet: ['Speed of the planet', 'km/s', 5, 20, 0.5, 13], probe: ['Speed of the probe', 'km/s', 5, 20, 0.5, 10], miss: ['It aims past by', '', 1, 6, 0.1, 2] },
     ask: 'The planet comes the other way and swings the probe round. How fast does the probe leave?', unit: 'km/s',
     build: p => { // It starts with the speed and the aim that it would have had far away.
-      const u = p.planet + p.probe, now = sqrt(u * u + 800 / 60); return { gravity: 0, attraction: { G: 400, power: 2 }, bodies: [{ shape: { disc: 0.45 }, at: [p.planet * 60 / u, 0], moves: { v: [-p.planet, 0] }, mass: 1, colour: 0, ghost: true }, { shape: { disc: 0.16 }, at: [-p.probe * 60 / u, p.miss * u / now], v: [now - p.planet, 0], mass: 1e-9, face: 'cat', trail: true, trailLength: 3000, ghost: true, upright: true }], dt: 0.001 }; },
+      const u = p.planet + p.probe, now = sqrt(u * u + 800 / 60); return { gravity: 0, attraction: { G: 400, power: 2, core: 0.1 }, bodies: [{ shape: { disc: 0.45 }, at: [p.planet * 60 / u, 0], moves: { v: [-p.planet, 0] }, mass: 1, colour: 0, ghost: true }, { shape: { disc: 0.16 }, at: [-p.probe * 60 / u, p.miss * u / now], v: [now - p.planet, 0], mass: 1e-9, face: 'cat', trail: true, trailLength: 3000, ghost: true, upright: true }], dt: 0.001 }; },
     view: () => ({ x: [-24, 14], y: [-12, 12] }), pace: 0.6,
     answer: p => { const u = p.planet + p.probe, turn = 2 * atan(400 / p.miss / u ** 2); return hypot(-p.planet + u * cos(turn), u * sin(turn)); },
     measure: p => { let close = Infinity; return w => { const [a, b] = w.bodies, d = hypot(a.x - b.x, a.y - b.y); close = min(close, d); if (!(d > 60 && w.time > 1.2 * 60 / (p.planet + p.probe))) return undefined; const vx = b.vx + p.planet, vy = b.vy, v = hypot(vx, vy), k = sqrt(v * v - 800 / d) / v; return hypot(k * vx - p.planet, k * vy); }; },
@@ -307,7 +317,7 @@ export const more = [
     id: 'notsquare', name: 'If gravity weren’t inverse square', group: 'Orbits',
     sliders: { power: ['Force ∝ 1/r to the power', '', 0, 2.8, 0.05, 1.5] },
     ask: 'The orbit is nearly a circle. Through what angle does the planet go from one closest point to the next?', unit: '°',
-    build: p => ({ gravity: 0, attraction: { G: 4, power: p.power }, bodies: [{ shape: { disc: 0.12 }, mass: 1, fixed: true, colour: 5, ghost: true }, { shape: { disc: 0.05 }, at: [1, 0], v: [0, 2 * (1 + 0.08 * (3 - p.power) / 3)], mass: 1e-6, colour: 1, trail: true, trailLength: 2500, ghost: true }] }),
+    build: p => ({ gravity: 0, attraction: { G: 4, power: p.power, core: 0.12 }, bodies: [{ shape: { disc: 0.12 }, mass: 1, fixed: true, colour: 5, ghost: true }, { shape: { disc: 0.05 }, at: [1, 0], v: [0, 2 * (1 + 0.08 * (3 - p.power) / 3)], mass: 1e-6, colour: 1, trail: true, trailLength: 2500, ghost: true }] }),
     view: () => ({ x: [-2, 2], y: [-1.35, 1.35] }),
     answer: p => 360 / sqrt(3 - p.power),
     measure: () => { const lows = peaks(w => -hypot(w.bodies[1].x, w.bodies[1].y)); let last = 0, turned = 0, before; return w => { const b = w.bodies[1], a = atan2(b.y, b.x); turned += atan2(sin(a - last), cos(a - last)); last = a; const list = lows(w); if (!list.length || list.length === before) return undefined; before = list.length; const back = w.time - list.at(-1)[0], r2 = b.x ** 2 + b.y ** 2; return (turned - back * (b.x * b.vy - b.y * b.vx) / r2) / deg; }; },
@@ -331,7 +341,7 @@ export const more = [
     sliders: { mist: ['Mist in the air', 'g/m³', 5000, 40000, 1000, 20000] },
     ask: 'A tiny drop falls through mist that is at rest and picks up all that it meets. What is its acceleration?', unit: 'm/s²',
     build: p => { const r = 0.004; return { bodies: [{ shape: { disc: r }, at: [0, 0], mass: 1000 * 4 / 3 * PI * r ** 3, sweeps: p.mist / 1000, colour: 1, plain: true, ghost: true, trail: true, trailLength: 200 }] }; },
-    view: () => ({ x: [-1.2, 1.2], y: [-0.75, 0.75] }), follow: 0, pace: 2,
+    view: () => ({ x: [-1.2, 1.2], y: [-0.75, 0.75] }), follow: 0, pace: 2, rests: 1,
     answer: () => g / 7,
     measure: () => { let before; return w => { if (w.time < 12) return undefined; before ??= [w.time, w.bodies[0].vy]; return w.time > 13 ? (before[1] - w.bodies[0].vy) / (w.time - before[0]) : undefined; }; },
     why: () => ['The mist has to be brought up to speed: d(m v)/dt = m g. The drop gains dm/dt ∝ r² v, and m ∝ r³, so its radius grows in proportion to the way it has fallen.', 'Then m ∝ x³. Try v² = 2 a x: d(m v)/dt = m (3 v²/x + a) = m (6a + a), so a = g/7 = 1.40 m/s². How thick the mist is doesn’t matter.', 'Real drops are held back by the air, which is left out here. The mist is thousands of times thicker than a cloud, so that one can see the drop grow.'],

@@ -116,7 +116,7 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
     c.fillStyle = theme.water;
     c.globalAlpha = 0.55;
     for (const [body, wide] of [[a, given.wideA], [b, given.wideB]]) if (wide) c.fillRect(X(body.x - wide / 2), Y(body.y0), wide * scale, (body.y0 - floor) * scale);
-    if (given.wideA) c.fillRect(X(min(a.x - given.wideA / 2, b.x - given.wideB / 2)), Y(floor + 0.12), (abs(a.x - b.x) + (given.wideA + given.wideB) / 2) * scale, 0.12 * scale);
+    if (given.wideA) c.fillRect(X(min(a.x + given.wideA / 2, b.x + given.wideB / 2)), Y(floor + 0.22), (abs(a.x - b.x) - (given.wideA + given.wideB) / 2) * scale, 0.22 * scale);
     c.globalAlpha = 1;
   }
 

@@ -40,7 +40,7 @@ function begin(from = null) {
   gauge = !from && scene.measure && !scene.tries ? scene.measure(p) : null;
   if (!from) past = [];
   pick(null);
-  home = scene.view(p);
+  home = scene.view(p, playedGuess());
   fit();
   byId('verdict').hidden = true;
   byId('working').open = false;
@@ -101,6 +101,7 @@ function loop(now) {
     keepUp(keep, world, passed);
     follow();
     measureUp();
+    if (over()) { running = false; buttons(); }
   }
   paint();
 }
@@ -113,6 +114,15 @@ function tick() {
     if (found !== undefined) judge();
   }
   if (scene.tries && !told && world.time > (scene.after ?? 1.5)) { told = true; judge(); }
+}
+/** A problem stops by itself, once, when the answer is known and there is nothing more to see. */
+function over() {
+  if (!scene.ask || edited || keep.over || !(told || found !== undefined)) return false;
+  keep.since ??= world.time;
+  const out = b => X(b.x1) < 0 || X(b.x0) > size[0] || Y(b.y0) < 0 || Y(b.y1) > size[1];
+  const free = world.bodies.filter(b => !b.still && !b.given.unseen);
+  keep.over = scene.rests ? world.time - keep.since > scene.rests : free.length > 0 && free.every(out);
+  return keep.over;
 }
 function follow() {
   const body = world.bodies[scene.follow];

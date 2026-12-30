@@ -114,6 +114,56 @@ test('every joint knows how it changes when its bodies move', () => {
   }
 });
 
+test('a slide with ends knows how far along it is, and stops there', () => {
+  const world = planarWorld({ gravity: 0, bodies: [ball([0, 0.1], { angle: 0.3 }), ball([0.7, 0.4], { angle: -0.4 })], joints: [{ kind: 'slide', a: { body: 0, at: [0.05, 0.02] }, b: { body: 1, at: [-0.03, 0.06] }, axis: [0.6, 0.8], turns: true, least: -5, most: 5 }] });
+  const [{ along }] = world.joints, all = () => { for (const b of world.bodies) { b.cos = Math.cos(b.a); b.sin = Math.sin(b.a); } world.joints[0].measure(); };
+  all();
+  const claimed = along.J.slice();
+  along.bodies.forEach((body, k) => ['x', 'y', 'a'].forEach((key, i) => {
+    const was = body[key], at = to => { body[key] = to; all(); return along.C; };
+    near((at(was + 1e-5) - at(was - 1e-5)) / 2e-5, claimed[3 * k + i], 1e-6);
+    at(was);
+  }));
+  // Resting on the lower end, thrown at the upper one, and put beyond it by hand.
+  const rail = { gravity: g, bodies: [{ shape: { box: [0.2, 0.2] }, at: [0, 0], mass: 2, bounce: 0 }], joints: [{ kind: 'slide', a: {}, b: { body: 0 }, axis: [0, 1], least: -0.5, most: 0.8 }] };
+  const low = play(planarWorld(rail), 2);
+  near(low.bodies[0].y, -0.5, 1e-4);
+  near(low.contacts.find(c => c.end).force, 2 * g, 1e-3);
+  const thrown = planarWorld({ ...rail, bodies: [{ ...rail.bodies[0], v: [0, 30] }] });
+  while (thrown.time < 1) { thrown.step(); assert.ok(thrown.bodies[0].y < 0.8 + 1e-6); }
+  low.bodies[0].y = 3;
+  low.settle();
+  near(low.bodies[0].y, 0.8, 1e-6);
+});
+
+test('a chain under a great pull gets shorter steps, and does not blow up', () => {
+  // Eight light sticks between the ceiling and half a tonne. With whole steps of 5 ms their shaking grows without end.
+  const n = 8, L = 0.4, lean = i => 0.05 * (i % 2 ? 1 : -1), bodies = [], joints = [];
+  let at = [0, 0];
+  for (let i = 0; i < n; i++) {
+    const next = [at[0] + L * Math.sin(lean(i)), at[1] - L * Math.cos(lean(i))];
+    bodies.push({ shape: { box: [0.05, L] }, at: [(at[0] + next[0]) / 2, (at[1] + next[1]) / 2], angle: lean(i), mass: 0.5, layer: 'chain' });
+    joints.push({ kind: 'pin', a: i ? { body: i - 1 } : {}, b: { body: i }, at });
+    at = next;
+  }
+  bodies.push({ shape: { disc: 0.3 }, at, mass: 500, layer: 'chain' });
+  joints.push({ kind: 'pin', a: { body: n - 1 }, b: { body: n }, at });
+  const world = planarWorld({ bodies, joints, dt: 0.005 }), before = world.energy().total;
+  let most = 0, least = world.dt;
+  while (world.time < 3) { world.step(); most = Math.max(most, world.energy().total - before); least = Math.min(least, world.lastStep); }
+  assert.ok(least < 0.0025, `${least} s`);
+  assert.ok(most < 0.01 * 500 * g * n * L, `${most} J`);
+  assert.equal(world.lost, 0);
+});
+
+test('what falls into an attracting ball comes out no faster', () => {
+  const world = planarWorld({ gravity: 0, attraction: { G: 1, core: 0.16 }, bodies: [{ shape: { disc: 0.16 }, mass: 1, fixed: true, ghost: true }, { shape: { disc: 0.01 }, at: [1, 0.001], mass: 1e-6, ghost: true }] });
+  const before = world.energy().total;
+  let far = 0;
+  while (world.time < 6) { world.step(); near(world.energy().total / before, 1, 1e-3); far = Math.max(far, Math.abs(world.bodies[1].x)); }
+  assert.ok(far < 1.001);
+});
+
 test('a circular track that is turned is felt where it stands', () => {
   const polar = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
   for (const [from, sweep] of [[0, Math.PI / 2], [Math.PI / 2, -Math.PI / 2], [3, 1], [1, -2.5]]) for (const angle of [0, Math.PI / 2, -2, 7]) {

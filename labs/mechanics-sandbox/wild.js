@@ -42,6 +42,7 @@ function trebuchet(p, payload) {
   bodies.push(...load.bodies);
   joints.push(...load.joints);
   for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) bodies.push({ shape: { box: [0.7, 0.7] }, at: [13 + j * 0.71, 0.35 + 0.7 * i], density: 40, colour: 2 + (i + j) % 5, friction: 0.6, bounce: 0.1 });
+  bodies.push(wall(17.2, -1, { bounce: 0.2 }));
   return { bodies, joints };
 }
 // The sling opens when its load flies at the chosen angle.
@@ -117,7 +118,7 @@ export const wild = [
   },
   {
     id: 'twenty', name: 'Twenty links', group: 'Wild', words: 'Twenty sticks held out straight and let go. Watch the end crack like a whip.',
-    build: () => bob(links(20, 0.16, { angle: PI / 2 + 0.25, thick: 0.035 }), 0.08, { mass: 0.1 }), view: () => ({ x: [-4.4, 4.4], y: [-3.7, 2.2] }),
+    build: () => ({ ...bob(links(20, 0.16, { angle: PI / 2 + 0.25, thick: 0.035 }), 0.08, { mass: 0.1 }), dt: 0.0005 }), view: () => ({ x: [-4.4, 4.4], y: [-3.7, 2.2] }),
   },
   {
     id: 'fan', name: 'Forty that disagree', group: 'Wild', words: 'Forty double pendulums start a thousandth of a degree apart. They swing as one for a while, and then they don’t.',
@@ -150,12 +151,12 @@ export const wild = [
   {
     id: 'slinky', name: 'Falling slinky', group: 'Wild', words: 'It hangs still and is let go. The bottom waits in the air until the news arrives from the top.',
     build: () => {
-      const n = 26, k = 60, m = 0.05, r = 0.02, bodies = [], springs = [];
+      const n = 26, k = 75, m = 0.05, r = 0.0125, shut = 0.027, bodies = [], springs = [];
       let y = 3.6;
       for (let i = 0; i < n; i++) {
         bodies.push({ shape: { box: [0.62, 2 * r] }, at: [0, y], mass: m, colour: `hsl(${200 + 6 * i} 85% 66%)`, upright: true, bounce: 0, friction: 0.2, ...(i ? {} : { name: 'top' }) });
-        if (i) springs.push({ a: { body: i - 1 }, b: { body: i }, k, rest: 0, damping: 0.02, hidden: true });
-        y -= (n - 1 - i) * m * 9.81 / k; // each turn carries the weight of those below it
+        if (i) springs.push({ a: { body: i - 1 }, b: { body: i }, k, rest: shut, damping: 0.02, hidden: true });
+        y -= shut + (n - 1 - i) * m * 9.81 / k; // each turn carries the weight of those below it
       }
       bodies.push({ shape: { disc: 0.16 }, at: [0.95, y], fixed: true, ghost: true, face: 'cat', colour: 0 }, floor(-0.9), { shape: { box: [0.9, 0.12] }, at: [0, 3.72], fixed: true, ghost: true, colour: 7 });
       return { bodies, springs, joints: [{ kind: 'pin', a: {}, b: { body: 0 }, at: [0, 3.62] }], dt: 0.0005 };
@@ -170,7 +171,7 @@ export const wild = [
       const bodies = [floor(0)];
       let h = 0.07, x = -2.3;
       for (let i = 0; i < 12; i++) { bodies.push({ shape: { box: [0.14 * h, h] }, at: [x, h / 2], density: 600, colour: i % 7, friction: 0.35, bounce: 0.05 }); x += 0.52 * h * 1.18; h *= 1.35; }
-      bodies.push({ shape: { disc: 0.04 }, at: [-2.42, 0.04], v: [0.7, 0], density: 900, face: 'cat', colour: 3, friction: 0.3 });
+      bodies.push({ shape: { disc: 0.04 }, at: [-2.42, 0.04], v: [0.7, 0], density: 900, face: 'cat', colour: 3, friction: 0.3 }, wall(-2.9, 1), wall(5.3, -1));
       return { bodies };
     },
     pace: 0.6, view: () => ({ x: [-3, 5.4], y: [-0.4, 3] }),
@@ -205,7 +206,7 @@ export const wild = [
     id: 'wrecker', name: 'Wrecking ball', group: 'Wild', words: 'Half a tonne of cat against a tower of blocks. Drag the ball back and let go again.',
     build: () => {
       const bodies = [floor(0)], joints = [], n = 9, L = 0.4, a = -1.25, top = [-0.4, 4.6];
-      for (let i = 0; i < n; i++) { bodies.push({ shape: { box: [0.06, L] }, at: [top[0] + (i + 0.5) * L * sin(a), top[1] - (i + 0.5) * L * cos(a)], angle: a, mass: 3, colour: 7, layer: 'crane' }); joints.push({ kind: 'pin', a: i ? { body: i } : {}, b: { body: i + 1 }, at: [top[0] + i * L * sin(a), top[1] - i * L * cos(a)] }); }
+      for (let i = 0; i < n; i++) { bodies.push({ shape: { box: [0.06, L] }, at: [top[0] + (i + 0.5) * L * sin(a), top[1] - (i + 0.5) * L * cos(a)], angle: a, mass: 12, syrup: 12, colour: 7, layer: 'crane' }); joints.push({ kind: 'pin', a: i ? { body: i } : {}, b: { body: i + 1 }, at: [top[0] + i * L * sin(a), top[1] - i * L * cos(a)] }); }
       bodies.push({ shape: { disc: 0.42 }, at: [top[0] + n * L * sin(a), top[1] - n * L * cos(a)], mass: 500, face: 'cat', colour: 4, layer: 'crane', bounce: 0.2 });
       joints.push({ kind: 'weld', a: { body: n }, b: { body: n + 1 }, at: [top[0] + n * L * sin(a), top[1] - n * L * cos(a)], hidden: true });
       for (let j = 0; j < 8; j++) for (let i = 0; i < 3; i++) bodies.push({ shape: { box: [0.42, 0.42] }, at: [0.75 + 0.43 * i, 0.21 + 0.42 * j], density: 250, colour: (i + j) % 7, friction: 0.6, bounce: 0.1 });
@@ -233,8 +234,8 @@ export const wild = [
       bodies.push({ shape: { box: [1.5, 0.75] }, at: [x, y - 0.4], fixed: true, ghost: true, depth: 3, label: 'concrete', colour: 7 });
       return { gravity: 0, bodies, joints, motors: [{ body: 0, speed: 25, torque: 20 }] };
     },
-    marks: (p, w) => w.bodies.length > 20 ? [{ kind: 'words', x: 2.4, y: 1.35, words: `One turn of the last wheel takes ${number(5 ** 11 * 2 * PI / 25 / 3.156e7)} years` }] : [],
-    view: () => ({ x: [-1.1, 5.8], y: [-2.9, 1.7] }),
+    marks: (p, w) => w.bodies.length > 20 ? [{ kind: 'words', x: 1.7, y: 1.45, words: `One turn of the last wheel takes ${number(5 ** 11 * 2 * PI / 25 / 3.156e7)} years` }] : [],
+    view: () => ({ x: [-1.2, 4.6], y: [-1.7, 1.75] }),
   },
   {
     id: 'jelly', name: 'Jelly', group: 'Wild', words: 'A hundred little weights and a few hundred springs. Squash it, throw it, pull it apart.',

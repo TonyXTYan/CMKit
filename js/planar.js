@@ -20,7 +20,7 @@ function makeBody(given, id) {
     id, given, parts, x: 0, y: 0, a: finite(angle), vx: finite(v[0]), vy: finite(v[1]), w: finite(spin), area,
     im: 0, ii: 0, m: 0, inertia: 0, fx: 0, fy: 0, ft: 0, group: null, still, moves, centre: [x, y],
     // How it touches others. Scenery without numbers of its own takes the other's.
-    friction: given.friction ?? null, bounce: given.bounce ?? null, drag: given.drag ?? 0, syrup: given.syrup ?? 0, sticky: Boolean(given.sticky), layer: given.layer ?? null, ghost: given.ghost ?? false,
+    friction: given.friction ?? null, bounce: given.bounce ?? null, drag: given.drag ?? 0, syrup: given.syrup ?? 0, sticky: Boolean(given.sticky), weightless: Boolean(given.weightless), layer: given.layer ?? null, ghost: given.ghost ?? false,
   };
   for (const part of parts) shiftPart(part, -x, -y);
   const c = Math.cos(angle), s = Math.sin(angle);
@@ -65,7 +65,7 @@ export function planarWorld(description = {}) {
     gravity: description.gravity ?? 9.81, // downwards
     air: description.air ?? 0, // drag for each metre of width: force = air · width · speed²
     turning: description.turning ?? 0, // rad/s. The view turns with this rate, seen from above.
-    attraction: description.attraction ?? null, // { G, power }: any two bodies attract with G m₁ m₂ / distance^power
+    attraction: description.attraction ?? null, // { G, power, core }: any two bodies attract with G m₁ m₂ / distance^power, which falls evenly to nothing within `core`
     lamps: (description.lamps ?? []).map(it => ({ ...it })), // not part of the motion: js/light-rays.js follows their light
     whirl: description.whirl ?? 0, // rad/s. The view turns with this rate about the upright line x = 0.
   };
@@ -104,7 +104,7 @@ export function planarWorld(description = {}) {
       } else if (kind === 'rod') {
         const [ax, ay] = pointOf(a.body, a.at), [bx, by] = pointOf(b.body, b.at);
         made = [rod(a.body, a.at, b.body, b.at, positive(given.length ?? hypot(ax - bx, ay - by)))];
-      } else if (kind === 'slide') made = [slide(a.body, a.at, b.body, b.at, given.axis, given.turns)];
+      } else if (kind === 'slide') made = [slide(a.body, a.at, b.body, b.at, given.axis, given.turns, given.least, given.most)];
       else if (kind === 'gear') made = [gear(a.body, positive(given.ra), b.body, positive(given.rb), given.inside)];
       else if (kind === 'belt') made = [belt(a.body, positive(given.ra), b.body, positive(given.rb), given.crossed)];
       else if (kind === 'press') made = [press(a.body, given.axisA, positive(given.areaA), b.body, given.axisB, positive(given.areaB))];
@@ -202,7 +202,7 @@ export function planarWorld(description = {}) {
     const { gravity, turning, whirl, air } = world;
     for (const b of world.bodies) {
       b.fx = 0;
-      b.fy = -b.m * gravity;
+      b.fy = b.weightless ? 0 : -b.m * gravity;
       b.ft = 0;
       if (b.still) continue;
       if (turning) { // centrifugal and Coriolis forces in a view that turns anticlockwise
@@ -281,11 +281,11 @@ export function planarWorld(description = {}) {
     }
   }
   function attract() {
-    const { G, power = 2 } = world.attraction, list = world.bodies.filter(b => b.source);
+    const { G, power = 2, core = 0 } = world.attraction, list = world.bodies.filter(b => b.source);
     for (let i = 0; i < list.length; i++) for (let j = 0; j < i; j++) {
       const a = list[i], b = list[j];
       if (a.still && b.still) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, d = hypot(dx, dy) || 1e-9, f = G * a.source * b.source / d ** (power + 1);
+      const dx = b.x - a.x, dy = b.y - a.y, d = hypot(dx, dy) || 1e-9, f = G * a.source * b.source / max(d, core) ** (power + 1);
       a.fx += f * dx; a.fy += f * dy;
       b.fx -= f * dx; b.fy -= f * dy;
     }
@@ -363,6 +363,15 @@ export function planarWorld(description = {}) {
       const [r] = joint.rows;
       list.push({ joint, gap: -r.C, mu: 0, bounce: 0, key: null, p: 0, t: 0, normal: { bodies: r.bodies, J: Array.from(r.J, x => -x) }, slip: null });
     }
+    // The ends of a slide.
+    world.joints.forEach((joint, i) => {
+      for (const way of [1, -1]) {
+        const end = way > 0 ? joint.least : joint.most;
+        if (!Number.isFinite(end)) continue;
+        const { C, J, bodies } = joint.along, gap = way * (C - end), old = kept.get(`${i},${way}`);
+        list.push({ joint, end: true, gap, mu: 0, bounce: 0, key: `${i},${way}`, p: old?.p ?? 0, t: 0, normal: { bodies, J: Array.from(J, x => way * x) }, slip: null });
+      }
+    });
     return list;
   }
   const gapOf = c => {
@@ -414,6 +423,15 @@ export function planarWorld(description = {}) {
   function settle() {
     const own = world.joints.filter(j => !j.pulls);
     if (!own.length) return;
+    join(own);
+    // What has gone past the end of a slide goes back to it.
+    const past = own.flatMap(j => j.along ? [[j.least, 1], [j.most, -1]].filter(([end, way]) => way * (j.along.C - end) < 0).map(([end]) => {
+      const { bodies, J } = j.along;
+      return { rows: [{ bodies, J, get C() { return j.along.C - end; } }] };
+    }) : []);
+    if (past.length) join([...own, ...past]);
+  }
+  function join(own) {
     const all = jointSystem(own);
     for (let i = 0; i < 20; i++) {
       if (all.rows.every(r => abs(r.C) < 1e-12)) break;
@@ -587,7 +605,7 @@ export function planarWorld(description = {}) {
     }
     project();
     let touching;
-    const look = () => { world.contacts = detect(h); touching = world.contacts.filter(c => c.gap <= SKIN && !c.joint); };
+    const look = () => { world.contacts = detect(h); touching = world.contacts.filter(c => c.gap <= SKIN && (!c.joint || c.end)); };
     look();
     while (impacts(touching)) { build(); look(); } // a blow has made a rope go slack
     for (const c of touching) { const old = kept.get(c.key); c.p = old?.p ?? 0; c.t = old?.t ?? 0; }
@@ -644,7 +662,7 @@ export function planarWorld(description = {}) {
   // Something sticky holds on to the first thing that it touches.
   function stick(contacts) {
     for (const { a, b, x, y } of contacts) {
-      const sticky = a.sticky ? a : b.sticky ? b : null;
+      const sticky = a?.sticky ? a : b?.sticky ? b : null;
       if (!sticky) continue;
       sticky.sticky = false;
       world.addJoint({ kind: 'weld', a: { body: a }, b: { body: b }, at: [x, y] });
@@ -674,12 +692,41 @@ export function planarWorld(description = {}) {
     system.factorise();
   }
 
+  // How fast the quickest part of a chain shakes from side to side, in radians each second. A stick with a pull F at the distance r from its
+  // middle turns back with the torque F r θ, so ω² = F r / I, added up over its pins, and a bob on two bars with ω² = 2 Σ F / (m length).
+  // The step must stay below 2/ω or the shaking grows by itself, so a chain under a great pull, or one that whips round, gets shorter ones.
+  function quickest() {
+    const stiff = new Map();
+    let most = 0;
+    const add = (b, k) => { if (!b.still) { const now = (stiff.get(b) ?? 0) + k; stiff.set(b, now); most = max(most, now); } };
+    for (const joint of world.joints) {
+      const { a, b, la, lb, force } = joint;
+      if (joint.kind === 'pin') {
+        for (const [body, at] of [[a, la], [b, lb]]) {
+          const arm = hypot(...at);
+          if (arm < 1e-9 || !body.ii) continue;
+          add(body, (abs(force) || 0) * arm * body.ii);
+          most = max(most, 9 * body.w * body.w);
+        }
+      } else if (joint.kind === 'rod') {
+        const pull = 2 * (abs(force) || 0) / max(joint.length, 1e-6);
+        add(a, pull * a.im);
+        add(b, pull * b.im);
+      }
+    }
+    return sqrt(most);
+  }
+
   /** Move on by dt seconds, in one step that stops at up to `stops` impacts on the way. */
   world.step = (dt = world.dt, stops = world.contacts.length > 40 ? 1 : 6) => {
     positive(dt, 'a positive step');
     if (!ready) { start(); forces(); }
-    let left = dt;
-    for (let i = 0; left > 1e-12 * dt; i++) left -= advance(left, i < stops ? 1 : -1);
+    for (let done = 0; done < 1 - 1e-9;) {
+      const part = min(1 - done, 1 / min(32, max(1, Math.ceil(dt * quickest()))));
+      let left = part * dt;
+      for (let i = 0; left > 1e-12 * dt; i++) left -= advance(left, i < stops ? 1 : -1);
+      done += part;
+    }
     return world;
   };
   world.run = (seconds, dt = world.dt, each) => {
@@ -697,15 +744,18 @@ export function planarWorld(description = {}) {
     for (const b of world.bodies) {
       if (b.still) continue;
       e.motion += b.m * (b.vx ** 2 + b.vy ** 2) / 2 + (b.ii ? b.inertia * b.w ** 2 / 2 : 0);
-      e.gravity += b.m * world.gravity * b.y;
+      if (!b.weightless) e.gravity += b.m * world.gravity * b.y;
       if (world.whirl) e.gravity -= b.m * world.whirl ** 2 * b.x ** 2 / 2;
       if (world.turning) e.gravity -= b.m * world.turning ** 2 * (b.x ** 2 + b.y ** 2) / 2;
     }
     if (world.attraction) {
-      const { G, power = 2 } = world.attraction, list = world.bodies.filter(b => b.source);
+      const { G, power = 2, core = 0 } = world.attraction, list = world.bodies.filter(b => b.source);
       list.forEach((a, i) => list.slice(0, i).forEach(b => {
         const d = hypot(a.x - b.x, a.y - b.y), k = G * a.source * b.source;
-        if (!a.still || !b.still) e.gravity += power === 1 ? k * log(d) : -k / ((power - 1) * d ** (power - 1));
+        if (a.still && b.still) return;
+        const out = max(d, core);
+        e.gravity += power === 1 ? k * log(out) : -k / ((power - 1) * out ** (power - 1));
+        if (d < core) e.gravity -= k * (core * core - d * d) / 2 / core ** (power + 1); // as in a ball of even density
       }));
     }
     for (const s of world.springs) {
@@ -732,15 +782,18 @@ export function planarWorld(description = {}) {
   world.forcesOn = body => {
     const list = [], add = (kind, x, y, fx, fy) => { if (hypot(fx, fy) > 1e-9 * (body.m || 1)) list.push({ kind, x, y, fx, fy }); };
     if (body.still) return list;
-    add('weight', body.x, body.y, 0, -body.m * world.gravity);
+    add('weight', body.x, body.y, 0, body.weightless ? 0 : -body.m * world.gravity);
     if (world.attraction) for (const b of world.bodies) if (b !== body && b.source) {
-      const { G, power = 2 } = world.attraction, dx = b.x - body.x, dy = b.y - body.y, d = hypot(dx, dy) || 1e-9, f = G * body.source * b.source / d ** (power + 1);
+      const { G, power = 2, core = 0 } = world.attraction, dx = b.x - body.x, dy = b.y - body.y, d = hypot(dx, dy) || 1e-9, f = G * body.source * b.source / max(d, core) ** (power + 1);
       add('attraction', body.x, body.y, f * dx, f * dy);
     }
     if (world.whirl) add('centrifugal', body.x, body.y, body.m * world.whirl ** 2 * body.x, 0);
     if (world.turning) {
       add('centrifugal', body.x, body.y, body.m * world.turning ** 2 * body.x, body.m * world.turning ** 2 * body.y);
       add('Coriolis', body.x, body.y, 2 * body.m * world.turning * body.vy, -2 * body.m * world.turning * body.vx);
+    }
+    for (const c of world.contacts) if (c.end && c.force) {
+      c.normal.bodies.forEach((b, k) => { if (b === body) add('push', ...pointOf(b, b === c.joint.a ? c.joint.la : c.joint.lb), c.force * c.normal.J[3 * k], c.force * c.normal.J[3 * k + 1]); });
     }
     for (const c of world.contacts) {
       if (c.joint || (c.a !== body && c.b !== body) || !c.force) continue;

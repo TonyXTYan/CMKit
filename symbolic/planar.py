@@ -71,6 +71,23 @@ def water_and_gas():
     assert same(diff(force(y), y).subs(y, 0), gamma*p*A/L)
 
 
+def steps():
+    # One step of Verlet on y'' = −ω² y as a matrix: its two eigenvalues stay on the unit circle while |trace| < 2, so while hω < 2.
+    w, dt, y, v = symbols('omega dt y v', positive=True)
+    half = v - dt/2*w**2*y
+    y2 = y + dt*half
+    v2 = half - dt/2*w**2*y2
+    M = Matrix([y2, v2]).jacobian([y, v])
+    assert same(M.det(), 1)
+    assert same(M.trace(), 2 - (dt*w)**2)
+    # Sticks of length L in a zigzag under a pull F: the hinges stay on two lines, and the energy of the pull is F L (1 − cos θ).
+    F, J, a = symbols('F J a', positive=True)
+    assert same(diff(F*L*(1 - cos(a)), a, 2).subs(a, 0)/J, (F*L/2 + F*L/2)/J)
+    # Bobs of mass m between bars of length L that go out to either side by u: each bar leans by 2u/L.
+    u = symbols('u')
+    assert same(diff(F*L*(1 - cos(2*u/L)), u, 2).subs(u, 0)/m, 2*(F/L + F/L)/m)
+
+
 def resonance():
     c, w = symbols('c omega', positive=True)
     from sympy import I
@@ -174,7 +191,7 @@ def moments():
 
 
 if __name__ == '__main__':
-    for check in (pendulums_and_springs, pulleys_and_gears, rolling_and_sliding, collisions, circles_and_drag, water_and_gas, resonance,
+    for check in (pendulums_and_springs, pulleys_and_gears, rolling_and_sliding, collisions, circles_and_drag, water_and_gas, steps, resonance,
                   frames_and_chain, statics, light, orbits, changing_mass, moments):
         check()
         print(check.__name__.replace('_', ' '), 'checked')

@@ -48,17 +48,25 @@ export function rod(a, la, b, lb, length) {
   } };
 }
 
-/** A point of b moves along a line fixed in a. With `turns` false b keeps its angle too, like a piston. */
-export function slide(a, la, b, lb, axis, turns = false) {
+/**
+ * A point of b moves along a line fixed in a. With `turns` false b keeps its angle too, like a piston. It can have ends: `least` and `most`
+ * are how far along the axis b may be from the point on a. `along` measures that, and its J points the way that it grows.
+ */
+export function slide(a, la, b, lb, axis, turns = false, least = -Infinity, most = Infinity) {
   const size = hypot(...axis), u = [axis[0] / size, axis[1] / size], n = [-u[1], u[0]], turn = b.a - a.a;
   const rows = [row([a, b])];
   if (!turns) { rows.push(row([a, b])); rows[1].J.set([0, 0, -1, 0, 0, 1]); }
-  return { kind: 'slide', a, b, la, lb, axis: u, rows, measure() {
+  const along = row([a, b]);
+  return { kind: 'slide', a, b, la, lb, axis: u, rows, least, most, along, measure() {
     const nx = armX(a, n), ny = armY(a, n), ax = armX(a, la), ay = armY(a, la), bx = armX(b, lb), by = armY(b, lb);
     const dx = b.x + bx - a.x - ax, dy = b.y + by - a.y - ay;
     rows[0].C = dx * nx + dy * ny;
     rows[0].J.set([-nx, -ny, -((ax + dx) * ny - (ay + dy) * nx), nx, ny, bx * ny - by * nx]);
     if (!turns) rows[1].C = b.a - a.a - turn;
+    if (least === -Infinity && most === Infinity) return;
+    const ux = armX(a, u), uy = armY(a, u);
+    along.C = dx * ux + dy * uy;
+    along.J.set([-ux, -uy, -((ax + dx) * uy - (ay + dy) * ux), ux, uy, bx * uy - by * ux]);
   } };
 }
 
@@ -157,13 +165,13 @@ function ropePart(places, slack, whole) {
 
 /**
  * A liquid that can't be squeezed between two pistons: area a times the push of a, and so for b, add up to a fixed volume.
- * Each push is measured along its axis into the liquid.
+ * Each push is measured along its axis into the liquid. The liquid pulls too, as it does until the suction comes near to the pressure of the air.
  */
 export function press(a, axisA, areaA, b, axisB, areaB) {
   const rows = [row([a, b])];
   let start = null;
   rows[0].J.set([areaA * axisA[0], areaA * axisA[1], 0, areaB * axisB[0], areaB * axisB[1], 0]);
-  return { kind: 'press', pulls: -1, taut: true, a, b, areaA, areaB, rows, measure() {
+  return { kind: 'press', a, b, areaA, areaB, rows, measure() {
     const value = areaA * (a.x * axisA[0] + a.y * axisA[1]) + areaB * (b.x * axisB[0] + b.y * axisB[1]);
     start ??= value;
     rows[0].C = value - start;

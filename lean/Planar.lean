@@ -71,6 +71,15 @@ theorem free_fall (y v g h : K) (two : (2:K) ≠ 0) :
   dsimp
   constructor <;> grind
 
+-- On something that shakes with ω² = s it keeps this sum exactly. The sum bounds y and v only while s h² < 4, so longer steps can blow up.
+theorem verlet_keeps (y v s k : K) : -- with h = 2k
+    let half := v - k*(s*y)
+    let y2 := y + 2*k*half
+    let v2 := half - k*(s*y2)
+    v2^2 + s*(1 - s*k^2)*y2^2 = v^2 + s*(1 - s*k^2)*y^2 := by
+  dsimp
+  grind
+
 -- And it goes back the way that it came, whatever the force.
 theorem reverses (y v f1 f2 h : K) :
     let half := v + h/2*f1

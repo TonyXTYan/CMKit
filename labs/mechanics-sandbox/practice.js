@@ -107,7 +107,8 @@ export const practice = [
     ask: 'Which weight on the rope just holds the crate up?', unit: 'kg', most: 50, first: p => p.load,
     build: (p, guess) => {
       const s = 0.13 * sqrt(p.load) + 0.1, c = 0.1 + 0.12 * sqrt(max(0.05, guess));
-      return { bodies: [floor(-1.2), { shape: { disc: 0.25 }, at: [0.25, 2.6], fixed: true, colour: 4 }, { shape: { disc: 0.25 }, at: [-0.25, 1], mass: p.pulley, colour: 4, upright: true, syrup: 0.3, layer: 'tackle' }, { shape: { box: [s, s] }, at: [-0.25, 0.55 - s / 2], mass: p.load, label: `${p.load}`, colour: 0, upright: true, layer: 'tackle' }, { shape: { box: [c, c] }, at: [0.5, 0.9], mass: max(0.05, guess), label: show(guess), colour: 1, upright: true, layer: 'tackle' }],
+      return { bodies: [floor(-1.2), { shape: { disc: 0.25 }, at: [0.25, 2.6], fixed: true, colour: 4 }, { shape: { disc: 0.25 }, at: [-0.25, 1], mass: p.pulley, colour: 4, upright: true, syrup: 0.3, layer: 'tackle' }, { shape: { box: [s, s] }, at: [-0.25, 0.55 - s / 2], mass: p.load, label: `${p.load}`, colour: 0, upright: true, layer: 'tackle' }, { shape: { box: [c, c] }, at: [0.5, 0.4], mass: max(0.05, guess), label: show(guess), colour: 1, upright: true, layer: 'tackle' },
+        { shape: [{ box: [0.2, 0.06], at: [-0.13, 0] }, { box: [0.2, 0.06], at: [0.13, 0] }], at: [0.5, 2.15], fixed: true, bounce: 0, colour: 7 }], // the rope runs through here and the weight can't
         joints: [{ kind: 'rope', through: [{ at: [-0.5, 2.6] }, { body: 2, r: 0.25, turn: 1 }, { body: 1, r: 0.25, turn: -1 }, { body: 4 }] }, { kind: 'rod', a: { body: 2 }, b: { body: 3, at: [0, s / 2] } }] };
     },
     view: () => ({ x: [-2.8, 2.8], y: [-1.5, 3.1] }),
@@ -142,9 +143,9 @@ export const practice = [
     ask: 'It slides 3 m from rest. How long does that take?', unit: 's',
     build: p => {
       const a = p.angle * deg, c = cos(a), s = sin(a), L = 3.7;
-      return { bodies: [{ shape: { polygon: [[0, 0], [L * c, 0], [L * c, L * s]] }, fixed: true, friction: null }, floor(0), { shape: { box: [0.5, 0.36] }, at: [L * c - 0.35 * c - 0.18 * s, L * s - 0.35 * s + 0.18 * c], angle: a, mass: p.mass, friction: p.friction, label: `${p.mass}`, colour: 0 }] };
+      return { bodies: [{ shape: { polygon: [[0, 0], [L * c, 0], [L * c, L * s]] }, fixed: true, friction: null }, floor(0), { shape: { box: [0.5, 0.36] }, at: [L * c - 0.35 * c - 0.18 * s, L * s - 0.35 * s + 0.18 * c], angle: a, mass: p.mass, friction: p.friction, label: `${p.mass}`, colour: 0 }, wall(-1, 1)] };
     },
-    view: p => ({ x: [-1, 4.4], y: [-0.4, 3.9 * sin(p.angle * deg) + 0.6] }),
+    view: p => ({ x: [-1.2, 4.4], y: [-0.4, 3.9 * sin(p.angle * deg) + 0.6] }),
     answer: p => sqrt(6 / g / (sin(p.angle * deg) - p.friction * cos(p.angle * deg))),
     measure: p => { let from; const a = p.angle * deg; return arrival(w => { const b = w.bodies[2], s = b.x * cos(a) + b.y * sin(a); from ??= s; return 3 - (from - s); }); },
     why: p => { const a = p.angle * deg, acc = g * (sin(a) - p.friction * cos(a)); return [`Along the slope gravity pulls with m g sin α and friction holds with μ m g cos α, so a = g (sin α − μ cos α) = ${show(acc)} m/s². The mass drops out.`, `From rest d = a t²/2, so t = √(2d/a) = ${show(sqrt(6 / acc))} s.`]; },
@@ -157,9 +158,9 @@ export const practice = [
     build: p => {
       const a = p.angle * deg, c = cos(a), s = sin(a), r = 0.2, L = p.length, x = L * c - r * s, y = L * s + r * c;
       const it = more => ({ shape: { disc: r }, at: [x, y], mass: 1, friction: 1, layer: 'racers', ...more });
-      return { bodies: [{ shape: { polygon: [[-0.4 * c, -0.4 * s], [-0.4 * c, -0.7], [L * c + 0.5, -0.7], [L * c + 0.5, (L + 0.5 / c) * s]] }, fixed: true }, floor(-0.7), it({ inertia: r * r, look: 'ring', colour: 1 }), it({ inertia: 0.4 * r * r, colour: 0, face: 'cat' })] };
+      return { bodies: [{ shape: { polygon: [[-0.4 * c, -0.4 * s], [-0.4 * c, -0.7], [L * c + 0.5, -0.7], [L * c + 0.5, (L + 0.5 / c) * s]] }, fixed: true }, floor(-0.7), it({ inertia: r * r, look: 'ring', colour: 1 }), it({ inertia: 0.4 * r * r, colour: 0, face: 'cat' }), wall(-1.7, 1)] };
     },
-    view: p => ({ x: [-0.8, p.length * cos(p.angle * deg) + 0.9], y: [-1, p.length * sin(p.angle * deg) + 0.9] }),
+    view: p => ({ x: [-1.9, p.length * cos(p.angle * deg) + 0.9], y: [-1, p.length * sin(p.angle * deg) + 0.9] }),
     answer: p => 0.3 * p.length,
     measure: p => { const a = p.angle * deg, along = b => b.x * cos(a) + b.y * sin(a); let last; return w => { const [,, hoop, ball] = w.bodies, now = [along(ball), along(hoop)]; let found; if (now[0] <= 0 && last) { const f = last[0] / (last[0] - now[0]); found = last[1] + f * (now[1] - last[1]); } last = now; return found; }; },
     why: p => ['Rolling shares the energy between moving and turning: m g h = m v² (1 + k)/2, with k = I/mr². A hoop has k = 1 and a solid ball k = 2/5, so a = g sin α/(1 + k), and neither mass nor size matters.', `In the time that the ball needs for L the hoop covers L × 1.4/2 = 0.7 L. It is 0.3 L = ${show(0.3 * p.length)} m behind, however steep the slope is.`],
@@ -200,7 +201,7 @@ export const practice = [
       return { bodies: [{ shape: [{ line: [[bx, by], [sx, top]], ends: [false, true] }, { arc: { at: [x0, bend], r: bend, from: -PI / 2, sweep: -a } }, { line: [[4 * R, 0], [x0, 0]], ends: [true, false] }], fixed: true, colour: 7 },
         { shape: { arc: { at: [0, R], r: R, from: -PI / 2, sweep: 2 * PI - 0.75 } }, fixed: true, colour: 7 }, { shape: { disc: r }, at, mass: 1, friction: 0, face: 'cat', trail: true }] };
     },
-    view: p => ({ x: [-4.4 * p.radius - 1.4, 2 * p.radius], y: [-0.4, 3.6 * p.radius + 0.5] }),
+    view: (p, guess) => { const high = max(3.2 * p.radius, guess) + 0.5; return { x: [-1.7 * p.radius - 1 - high / tan(55 * deg), 2 * p.radius], y: [-0.4, high + 0.1] }; },
     answer: p => 2.5 * (p.radius - 0.09),
     measure: p => threshold(guess => stays(p, guess), 1.8 * p.radius, 3.4 * p.radius),
     judge: (p, guess) => stays(p, guess) ? guess < 2.6 * p.radius ? 'It just makes it.' : 'It makes it, with height to spare.' : 'It falls off the track.',
@@ -211,7 +212,7 @@ export const practice = [
     id: 'cannon', name: 'Cannon', group: 'Energy and circles',
     sliders: { speed: ['Speed', 'm/s', 5, 20, 0.5, 12], angle: ['Angle', '°', 10, 80, 1, 40], height: ['Height of the wall', 'm', 0, 10, 0.5, 3] },
     ask: 'How far from the foot of the wall does the cat land?', unit: 'm',
-    build: p => ({ bodies: [floor(), { shape: { box: [2, p.height + 0.001] }, at: [-1, p.height / 2], fixed: true, friction: 1 }, { shape: { box: [0.9, 0.42] }, at: [-0.1, p.height + 0.24], angle: p.angle * deg, fixed: true, ghost: true, colour: 7 }, { shape: { disc: 0.2 }, at: [0, p.height + 0.2], v: [p.speed * cos(p.angle * deg), p.speed * sin(p.angle * deg)], mass: 1, face: 'cat', trail: true, trailLength: 900, bounce: 0, friction: 0.8 }] }),
+    build: p => ({ bodies: [floor(0, { friction: 3 }), { shape: { box: [2, p.height + 0.001] }, at: [-1, p.height / 2], fixed: true, friction: 1 }, { shape: { box: [0.9, 0.42] }, at: [-0.1, p.height + 0.24], angle: p.angle * deg, fixed: true, ghost: true, colour: 7 }, { shape: { disc: 0.2 }, at: [0, p.height + 0.2], v: [p.speed * cos(p.angle * deg), p.speed * sin(p.angle * deg)], mass: 1, face: 'cat', trail: true, trailLength: 900, bounce: 0, friction: 3, upright: true }] }), // it lands in sand, which stops it
     view: p => { const far = practice.find(it => it.id === 'cannon').answer(p), top = p.height + (p.speed * sin(p.angle * deg)) ** 2 / 2 / g; return { x: [-2.4, far + 2.5], y: [-0.6, top + 1] }; },
     flag: (p, guess) => ({ kind: 'flag', x: guess, y: 0, words: 'Your guess' }),
     answer: p => { const v = p.speed * sin(p.angle * deg); return p.speed * cos(p.angle * deg) * (v + sqrt(v * v + 2 * g * p.height)) / g; },
