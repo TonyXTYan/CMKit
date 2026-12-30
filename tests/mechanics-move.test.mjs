@@ -173,3 +173,14 @@ test('the last twenty seconds are kept, a change by hand is a mark, and nothing 
   film.cut(25);
   assert.ok(film.to < 25.001);
 });
+
+test('a link, which is the frozen world as text, goes on where it was and does nothing twice', () => {
+  for (const [id, body] of [['overboard', 4], ['everything', 0]]) {
+    const scene = sceneOf(id), p = starting(scene), w = planarWorld(scene.build(p, 1));
+    while (w.time < 4.5) { w.step(); scene.each?.(w, p); }
+    const text = JSON.stringify({ ...freeze(w), forces: undefined }), again = thaw(JSON.parse(text), planarWorld);
+    assert.equal(again.time, w.time);
+    for (let i = 0; i < 200; i++) for (const it of [w, again]) { it.step(); scene.each?.(it, p); }
+    assert.ok(hypot(again.bodies[body].vx - w.bodies[body].vx, again.bodies[body].vy - w.bodies[body].vy) < 0.05, id);
+  }
+});

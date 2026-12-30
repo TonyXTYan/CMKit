@@ -118,6 +118,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const passed = min(0.05, (now - before) / 1000);
   before = now;
+  if (wanted !== null) { goTo(wanted); wanted = null; } else if (scrub?.short) catchUp();
   if (running && !waits()) {
     owed += passed * (scene.pace ?? 1) * min(panel.speed, echo && !echo.done ? 0.2 : Infinity); // slowly while a nudge spreads
     const begun = performance.now();
@@ -132,7 +133,6 @@ function loop(now) {
     listen();
     if (over()) { running = false; buttons(); }
   }
-  if (wanted !== null) { goTo(wanted); wanted = null; } else if (scrub?.short) catchUp();
   if (act?.kind === 'hold' && act.moved && !running) drag(...whereIs(pointer)); // what hangs together may need a few goes to follow
   panel.clock(scrub?.short ?? world.time, film.marks ? film.from : world.time, scrub ? film.to : world.time);
   paint();
@@ -144,8 +144,8 @@ const seek = time => { wanted = time; };
 /** Go to another time of the last seconds. Whatever came after it is still there, until the world goes on from here. */
 function goTo(time) {
   if (!film.marks) return;
+  if (running) { running = false; buttons(); }
   if (!scrub) {
-    if (running) { running = false; buttons(); }
     film.note(world, true);
     scrub = { record, trails: new Map([...keep.trails ?? []].map(([body, trail]) => [world.bodies.indexOf(body), trail])), count: world.bodies.length };
     echo = null;
@@ -154,6 +154,11 @@ function goTo(time) {
   if (act) { letGo(); act = draft = null; } // what another finger holds is of another time
   swap(film.at(time, onward));
   scrub.short = film.short;
+  then();
+}
+/** The trails, the graph and the numbers of the time that is shown. */
+function then() {
+  ends = null;
   follow();
   inspect(); // it may have had other numbers then
   const seen = world.time + 1e-9;
@@ -165,10 +170,16 @@ const onward = it => { it.step(it.dt); scene.each?.(it, p); };
 function catchUp() {
   for (const begun = performance.now(); world.time + world.dt / 2 < scrub.short && performance.now() - begun < 30;) onward(world);
   if (world.time + world.dt / 2 >= scrub.short) scrub.short = null;
-  follow();
+  then();
+}
+/** Whatever is done next is done at the time that was asked for, so that has to be there first. */
+function arrive() {
+  if (wanted !== null) { goTo(wanted); wanted = null; }
+  while (scrub?.short) catchUp();
 }
 /** From here on the world goes its own way again. */
 function goOn() {
+  while (scrub?.short) catchUp();
   if (scrub) { film.cut(world.time); scrub = null; }
   film.note(world);
 }
@@ -199,6 +210,7 @@ function over() {
  * unseen, and whatever is a millimetre away from its twin has been reached.
  */
 function nudge() {
+  arrive();
   const free = world.bodies.filter(b => !b.still && !b.given.unseen), body = picked && !picked.still ? picked : free[Math.floor(Math.random() * free.length)];
   if (!body) { byId('felt').hidden = false; byId('felt').textContent = 'Nothing here can move. Add something, or start over.'; return; }
   const index = world.bodies.indexOf(body), [next, twin] = twins(world, planarWorld, index);
@@ -390,6 +402,7 @@ const stuff = {
   glass: { name: 'Glass', density: 2500, friction: 0.3, bounce: 0.3, colour: 1, glass: 1.52, abbe: 45 }, cat: { name: 'Cat', density: 900, friction: 0.6, bounce: 0.4, colour: 0, face: 'cat' },
 };
 function save() {
+  while (scrub?.short) catchUp();
   past.push(freeze(world));
   if (past.length > 40) past.shift();
   panel.buttons.undo.disabled = false;
@@ -752,6 +765,7 @@ canvas.addEventListener('pointerdown', event => {
   fingers.set(event.pointerId, spot(event));
   if (fingers.size === 2) { letGo(); draft = null; act = { kind: 'pinch', apart: spread(), middle: middle(), view: { ...view } }; return; }
   if (fingers.size > 2) return;
+  arrive();
   const [x, y] = place(event), top = knob();
   touching = event.pointerType === 'touch';
   pointer = spot(event);
@@ -881,13 +895,14 @@ canvas.addEventListener('dblclick', () => { if (tool === 'grab') fit(); });
 // --- buttons ------------------------------------------------------------------------------------------------------------
 const buttons = () => panel.playing(running);
 function play() {
+  arrive();
   if (!running && scene.tries && !edited && told && !scrub) begin(); // play the guess again
   running = !running;
   before = performance.now();
   buttons();
 }
 const again = () => { edited = false; own = ''; begin(); running = scene.group === 'Wild' && running; buttons(); };
-const single = () => { running = false; for (let i = 0; i < 10; i++) tick(); keepUp(keep, world, 0.01); measureUp(); buttons(); };
+const single = () => { arrive(); running = false; for (let i = 0; i < 10; i++) tick(); keepUp(keep, world, 0.01); measureUp(); buttons(); };
 byId('nudge').onclick = nudge;
 byId('shuffle').onclick = () => { p = shuffled(scene); byId('guess').value = ''; edited = false; own = ''; sliders(); running = false; begin(); words(); buttons(); };
 byId('guess').oninput = () => { if (scene.tries && !edited) { running = false; begin(); buttons(); } };
@@ -914,7 +929,7 @@ function pack() {
   clearTimeout(packing);
   own = null;
   packing = setTimeout(async () => {
-    const plain = JSON.stringify(world.describe(), (key, value) => typeof value === 'number' ? Number(value.toPrecision(7)) : value);
+    const plain = JSON.stringify({ ...freeze(world), forces: undefined, way: undefined }, (key, value) => typeof value === 'number' ? Number(value.toPrecision(7)) : value);
     const bytes = new Uint8Array(await new Response(new Blob([plain]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
     let text = '';
     for (const byte of bytes) text += String.fromCharCode(byte);
@@ -942,7 +957,7 @@ use('grab');
   const wish = sceneOf(query.get('scene')), numbers = {};
   for (const [key, [, , low, high]] of Object.entries(wish?.sliders ?? {})) { const value = Number(query.get(`n-${key}`)); if (query.has(`n-${key}`) && value >= low && value <= high) numbers[key] = value; }
   load(wish?.id ?? scenes[0].id, numbers);
-  if (query.get('own')) unpack(query.get('own')).then(it => { begin({ all: it, time: 0 }); film.clear(); edited = true; own = query.get('own'); running = false; buttons(); }).catch(() => { byId('hint').textContent = 'The link was cut off, so this is the scene as it starts.'; });
+  if (query.get('own')) unpack(query.get('own')).then(it => { begin(it); film.clear(); edited = true; own = query.get('own'); running = false; buttons(); }).catch(() => { byId('hint').textContent = 'The link was cut off, so this is the scene as it starts.'; });
 }
 document.addEventListener('visibilitychange', () => { before = performance.now(); });
 before = performance.now();
