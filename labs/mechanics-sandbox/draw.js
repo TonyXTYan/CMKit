@@ -84,20 +84,23 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     c.globalAlpha = 1;
   }
 
-  const depth = b => b.given.depth ?? (b.still ? 0 : 1);
-  const order = world.bodies.map((b, i) => [b, depth(b) * 1e4 + i]).sort((a, b) => a[1] - b[1]).map(it => it[0]);
+  const order = world.bodies.map((b, i) => [b, (b.given.depth ?? (b.still ? 0 : 1)) * 1e4 + i + (b.given.soft && b.given.face ? 5e3 : 0)]).sort((a, b) => a[1] - b[1]).map(it => it[0]);
   if (theme.shadow) shadows(order);
   const rimmed = new Set();
-  for (const body of order) if (!body.given.face) paint(body);
+  for (const body of order) paint(body);
 
-  // Springs, ropes and rods lie over what they hold, but not over a face.
-  for (const joint of world.joints) {
-    if (joint.kind === 'rope') cord(joint);
-    if (joint.kind === 'rod' && !joint.given.hidden) bar(joint);
+  // Springs, ropes and rods lie over what they hold, but end at the edge of a face.
+  const lines = [...world.joints.filter(j => j.kind === 'rope' || j.kind === 'rod' && !j.given.hidden), ...world.springs.filter(s => !s.given.hidden)];
+  const faces = new Set(lines.flatMap(it => it.places ? it.places.map(q => q.body) : [it.a, it.b]).filter(b => b.given?.face));
+  c.save();
+  for (const body of faces) for (const part of body.parts) {
+    c.beginPath();
+    c.rect(0, 0, width, height);
+    add(part);
+    c.clip('evenodd');
   }
-  for (const s of world.springs) if (!s.given.hidden) coil(s);
-  const faces = order.filter(b => b.given.face), over = (b, face) => depth(b) > depth(face) && b.x0 < face.x1 && face.x0 < b.x1 && b.y0 < face.y1 && face.y0 < b.y1;
-  for (const body of order) if (body.given.face || faces.some(face => over(body, face))) paint(body); // what stands in front of a face stays there
+  for (const it of lines) if (it.kind === 'rope') cord(it); else if (it.kind === 'rod') bar(it); else coil(it);
+  c.restore();
   for (const joint of world.joints) if ((joint.kind === 'pin' || joint.kind === 'weld') && !joint.given.hidden) {
     const [x, y] = pointOf(joint.b, joint.lb);
     c.fillStyle = joint.kind === 'pin' ? theme.ink : theme.soft;
