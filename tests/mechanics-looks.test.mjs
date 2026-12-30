@@ -47,6 +47,17 @@ test('things are painted by depth, and a rod stops at the face that it holds', (
   assert.equal(order.filter(it => it === 'evenodd').length, 3); // the head and both ears
 });
 
+test('the words of a scene stay inside the picture, however narrow or low it is', () => {
+  const world = planarWorld({ bodies: [{ shape: { disc: 0.1 }, at: [0, 0], mass: 1 }] });
+  for (const [width, height] of [[900, 500], [240, 400], [110, 300], [240, 60]]) for (const [x, y] of [[0, 0], [-9, 9], [9, -9]]) for (const room of [undefined, 1]) {
+    let size = 14, count = 0;
+    const its = { measureText: words => ({ width: 0.5 * size * words.length }), fillText: (words, px, py) => { count++; const half = 0.25 * size * words.length; assert.ok(px - half >= 0 && px + half <= width && py - size / 2 >= 0 && py + size / 2 <= height, `${[width, height, x, y]}: ${words}`); } };
+    const c = new Proxy(its, { get: (all, key) => all[key] ?? (() => {}), set: (all, key, value) => { if (key === 'font') size = Number(/([\d.]+)px/.exec(value)[1]); all[key] = value; return true; } });
+    draw(c, world, { theme: looks.plain.dark, view: { x: 0, y: 0, scale: 40 }, width, height, marks: [{ kind: 'words', x, y, words: 'One turn of the last wheel takes 0.389 years', room }] });
+    assert.equal(count, room ? 0 : width < 300 ? 2 : 1); // too small to read is left out
+  }
+});
+
 // --- what can be read ---------------------------------------------------------------------------------------------------
 const linear = colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const light = colour => { const [r, g, b] = linear(colour); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };

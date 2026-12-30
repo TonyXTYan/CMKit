@@ -583,7 +583,8 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     const lines = half > 0 ? [all.slice(0, half).join(' '), all.slice(half).join(' ')] : [words], least = max(...lines.map(across)), size = font * min(1, most / wide, full / least);
     if (most < wide && size < 8) return;
     c.font = `600 ${size}px ${theme.font}`;
-    lines.forEach((line, i) => { const side = across(line) / 2 + 6; say(line, max(side, min(width - side, x)), y + (i - lines.length + 1) * 1.25 * size); });
+    const step = 1.25 * size, last = max((lines.length - 0.5) * step + 3, min(height - 0.5 * step - 3, y));
+    lines.forEach((line, i) => { const side = across(line) / 2 + 6; say(line, max(side, min(width - side, x)), last + (i - lines.length + 1) * step); });
   }
 }
 
