@@ -157,7 +157,7 @@ export const more = [
         bodies.push({ shape: { disc: r }, at, mass: 0.01, friction: 0, bounce: 0, upright: true, layer: 'chain', colour: i ? 1 : 0, ...(i ? { plain: true } : {}) });
         if (i) joints.push({ kind: 'rod', a: { body: i + 1 }, b: { body: i + 2 } });
       }
-      return { bodies, joints };
+      return { bodies, joints, dt: 0.003 }; // three times the usual step, or it would be slower than real time
     },
     view: () => ({ x: [-1.7, 0.9], y: [-1.4, 0.25] }),
     answer: p => sqrt(1.5 / g) * acosh(1.5 / (p.over / 100)),

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { planarWorld } from '../js/planar.js';
 import { scenes, starting } from '../labs/mechanics-sandbox/scenes.js';
@@ -24,6 +25,12 @@ test('the trebuchet hits the tower as it stands', () => {
   world.onImpact = c => { if (c.a === cat && c.b.x > 11 && c.b.y > 0.2 || c.b === cat && c.a.x > 11 && c.a.y > 0.2) hit = true; };
   while (world.time < 5) { world.step(); scene.each(world, p); }
   assert.ok(hit);
+});
+
+test('on a phone the picture and the settings go one under the other', () => {
+  // The shared style has one column under 760 px. A lab's own columns would win over it, so they may only stand in a rule for wider windows.
+  const css = readFileSync(new URL('../labs/mechanics-sandbox/lab.html', import.meta.url), 'utf8').split('\n').filter(line => /^\.demo[^ ]* \{.*grid-template-columns/.test(line));
+  assert.deepEqual(css, []);
 });
 
 test('each scene says what it needs to', () => {

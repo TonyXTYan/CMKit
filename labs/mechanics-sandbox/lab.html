@@ -1,6 +1,6 @@
 <style>
 .lab h1 { white-space: normal; }
-.demo { --good: #a9cf6e; --bad: #ff8f8f; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
+.demo { --good: #a9cf6e; --bad: #ff8f8f; }
 [data-theme="light"] .demo { --good: #49690f; --bad: #b3261e; }
 .demo .stage { position: relative; text-align: left; }
 .demo #world { width: 100%; border-radius: var(--corner); touch-action: none; outline-offset: 2px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -49,6 +49,7 @@
 #gallery .all button:hover canvas, #gallery .all button[aria-current="true"] canvas { border-color: var(--accent); }
 #gallery .all span { display: block; margin-top: 6px; line-height: 1.25; }
 #gallery .all small { color: var(--soft); }
+@media (min-width: 761px) { .demo:not(.bare) { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); } }
 @media (max-width: 760px) { .demo .tools button { min-width: 50px; } .demo .panel { gap: 16px; } }
 </style>
 <section class="demo">
