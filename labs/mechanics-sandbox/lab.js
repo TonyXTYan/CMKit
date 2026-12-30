@@ -154,13 +154,13 @@ function goTo(time) {
   if (act) { letGo(); act = draft = null; } // what another finger holds is of another time
   swap(film.at(time, onward));
   scrub.short = film.short;
+  inspect(); // it may have had other numbers then
   then();
 }
-/** The trails, the graph and the numbers of the time that is shown. */
+/** The trails and the graph of the time that is shown. */
 function then() {
   ends = null;
   follow();
-  inspect(); // it may have had other numbers then
   const seen = world.time + 1e-9;
   record = scrub.record.filter(it => it.at(-1) <= seen);
   keep.trails = new Map(world.bodies.length === scrub.count ? [...scrub.trails].map(([i, trail]) => [world.bodies[i], trail.filter(it => it[2] <= seen)]) : []);
@@ -957,7 +957,7 @@ use('grab');
   const wish = sceneOf(query.get('scene')), numbers = {};
   for (const [key, [, , low, high]] of Object.entries(wish?.sliders ?? {})) { const value = Number(query.get(`n-${key}`)); if (query.has(`n-${key}`) && value >= low && value <= high) numbers[key] = value; }
   load(wish?.id ?? scenes[0].id, numbers);
-  if (query.get('own')) unpack(query.get('own')).then(it => { begin(it); film.clear(); edited = true; own = query.get('own'); running = false; buttons(); }).catch(() => { byId('hint').textContent = 'The link was cut off, so this is the scene as it starts.'; });
+  if (query.get('own')) unpack(query.get('own')).then(it => { begin(it.all ? it : { all: it, time: 0 }); /* the first links had only what is there */ film.clear(); edited = true; own = query.get('own'); running = false; buttons(); }).catch(() => { byId('hint').textContent = 'The link was cut off, so this is the scene as it starts.'; });
 }
 document.addEventListener('visibilitychange', () => { before = performance.now(); });
 before = performance.now();
