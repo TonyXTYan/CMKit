@@ -1,51 +1,8 @@
 // Sealed 3D bottle flip. SI units, world y upwards, active scalar-first
 // quaternions. The shell origin is its own centre of mass.
-import { shape, createCavity } from './bottle3d-shape.js';
 import { createFluid3D, sound } from './particle-kernel.js';
 import { createWasmFluid3D } from './bottle3d-wasm.js';
-import { shell, rotate, inverseMass, impulse, updateSpin, floorHeight, createFloor } from './bottle3d-body.js';
-
-function vector(v, length, limit) {
-  if (!Array.isArray(v) || v.length !== length || !Array.from(v).every(Number.isFinite) ||
-      Math.hypot(...v) > limit) throw new RangeError('Invalid launch vector');
-  return [...v];
-}
-
-function seed(b, sites, fill) {
-  const n = fill ? Math.max(1, Math.round(sites.length * fill)) : 0;
-  const mass = n ? 1000 * shape.volume * fill / n : 0;
-  if (n && !Number.isFinite(1 / mass)) throw new RangeError('Water mass too small');
-  const array = () => new Float64Array(n);
-  const x = array(), y = array(), z = array(), vx = array(), vy = array(), vz = array();
-  const { R, w } = b;
-  let sx = 0, sy = 0, sz = 0;
-  for (let i = 0; i < n; i++) {
-    const [u, v, a] = sites[i];
-    const rx = R[0]*u + R[1]*v + R[2]*a;
-    const ry = R[3]*u + R[4]*v + R[5]*a;
-    const rz = R[6]*u + R[7]*v + R[8]*a;
-    x[i] = b.p[0] + rx;
-    y[i] = b.p[1] + ry;
-    z[i] = b.p[2] + rz;
-    vx[i] = w[1]*rz - w[2]*ry;
-    vy[i] = w[2]*rx - w[0]*rz;
-    vz[i] = w[0]*ry - w[1]*rx;
-    sx += vx[i];
-    sy += vy[i];
-    sz += vz[i];
-  }
-  // Keep the prescribed velocity at the combined centre as fill changes.
-  const share = mass / (b.mass + n * mass);
-  b.v[0] -= share*sx;
-  b.v[1] -= share*sy;
-  b.v[2] -= share*sz;
-  for (let i = 0; i < n; i++) {
-    vx[i] += b.v[0];
-    vy[i] += b.v[1];
-    vz[i] += b.v[2];
-  }
-  return { x, y, z, vx, vy, vz, mass };
-}
+import { prepareBottle, bottleSnapshot, rotate, inverseMass, impulse, updateSpin, floorHeight, createFloor } from './bottle3d-body.js';
 
 // Projection by d_i changes the centre and adds m Σ d_i × (v_i − V)
 // to angular momentum about it. Restore both by a translation and a common
@@ -156,59 +113,13 @@ function drift(b, p, dt, gravity, project, out, reverse, contacts) {
   return n;
 }
 
-function totals(b, p, gravity) {
-  const { x, y, z, vx, vy, vz, mass: m } = p;
-  const mass = b.mass + m*x.length;
-  const centre = b.p.map(u => b.mass*u);
-  const momentum = b.v.map(u => b.mass*u);
-  let kinetic = 0;
-  for (let k = 0; k < 3; k++) kinetic += (b.mass*b.v[k]**2 + b.L[k]*b.w[k])/2;
-  for (let i = 0; i < x.length; i++) {
-    centre[0] += m*x[i]; centre[1] += m*y[i]; centre[2] += m*z[i];
-    momentum[0] += m*vx[i]; momentum[1] += m*vy[i]; momentum[2] += m*vz[i];
-    kinetic += m*(vx[i]**2 + vy[i]**2 + vz[i]**2)/2;
-  }
-  for (let k = 0; k < 3; k++) centre[k] /= mass;
-  const angularMomentum = [...b.L];
-  function orbital(rx, ry, rz, u, v, w, mass) {
-    angularMomentum[0] += mass*(ry*w - rz*v);
-    angularMomentum[1] += mass*(rz*u - rx*w);
-    angularMomentum[2] += mass*(rx*v - ry*u);
-  }
-  orbital(b.p[0]-centre[0], b.p[1]-centre[1], b.p[2]-centre[2], ...b.v, b.mass);
-  for (let i = 0; i < x.length; i++) {
-    orbital(x[i]-centre[0], y[i]-centre[1], z[i]-centre[2], vx[i], vy[i], vz[i], m);
-  }
-  return { mass, centre, momentum, angularMomentum, kinetic, potential: gravity*mass*centre[1] };
-}
-
 /** Headless 3D flip. See docs/bottle3d.md for the model, controls and benchmark. */
 export function createBottleFlip3D(options = {}) {
-  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new RangeError('Invalid options');
-  const { columns = 7, fill = 0.35, emptyMass = 0.025, method = 'pbf', wasm,
-    position = [0, 0.6, 0], velocity = [0, 2.5, 0], orientation = [1, 0, 0, 0],
-    omega = [2, 1, 25], gravity = 9.81, floor = true, friction = 0.5, restitution = 0.15,
-    refinement = 1 } = options;
-  if (!Number.isInteger(columns) || columns < 5 || columns > 11 ||
-      !Number.isInteger(refinement) || refinement < 1 || refinement > 4 ||
-      ![fill, emptyMass, gravity, friction, restitution].every(Number.isFinite) ||
-      fill < 0 || fill > 1 || emptyMass < 0.01 || emptyMass > 0.5 || gravity < 0 || gravity > 25 ||
-      friction < 0 || friction > 2 || restitution < 0 || restitution > 1 || typeof floor !== 'boolean' ||
-      (method !== 'sph' && method !== 'pbf')) {
-    throw new RangeError('Invalid bottle parameters');
-  }
-  const q = vector(orientation, 4, 2);
-  if (Math.abs(Math.hypot(...q) - 1) > 1e-10) throw new RangeError('Expected a unit quaternion');
-  const b = shell(vector(position, 3, 100), vector(velocity, 3, 15), q, vector(omega, 3, 50), emptyMass);
-  if (floor && b.p[1] < floorHeight(b.R) - 1e-14) throw new RangeError('Bottle starts below floor');
-  const spacing = shape.diameter / columns;
-  const { project, sites } = createCavity(spacing);
-  const p = seed(b, sites, fill);
-  const count = p.x.length;
+  const { b, p, count, method, spacing, project, gravity, floor, friction, restitution,
+    refinement, radius, wasm } = prepareBottle(options);
   const kick = wasm === undefined ? createFluid3D(count, spacing, method) : createWasmFluid3D(wasm)(count, spacing, method);
   const out = new Float64Array(6), contacts = new Float64Array(4 * count);
   const solveFloor = createFloor(b, friction);
-  const radius = Math.max(...shape.profile.map(([h, r]) => Math.hypot(h, r)));
   let frame = 0, sinceFloor = Infinity, firstImpact = null, contact = false, reverse = false;
 
   function step(frames = 1) {
@@ -262,12 +173,7 @@ export function createBottleFlip3D(options = {}) {
   }
 
   function snapshot() {
-    return { time: frame/60, spacing, profile: shape.profile.map(ring => [...ring]), volume: shape.volume,
-      body: { position: [...b.p], velocity: [...b.v], orientation: [...b.q], omega: [...b.w],
-        mass: b.mass, inertia: [b.T, b.A, b.T] },
-      particles: { mass: p.mass, x: p.x.slice(), y: p.y.slice(), z: p.z.slice(),
-        vx: p.vx.slice(), vy: p.vy.slice(), vz: p.vz.slice() },
-      totals: totals(b, p, gravity), contact, firstImpact: firstImpact && structuredClone(firstImpact) };
+    return bottleSnapshot(b, p, frame, spacing, gravity, contact, firstImpact);
   }
   return { step, snapshot };
 }

@@ -8,6 +8,7 @@ Index of active memory files. One line per file.
 
 ## Results (`results/`)
 
+- [GPU compute](results/2026-12-30-gpu.md) records the backend scope and phased review (30 Dec 2026, settled).
 - [Classical fluid mechanics](results/2026-12-29-fluid-mechanics.md) records the sequence and review plan (29 Dec 2026, settled).
 - [Catching an inverted oscillator](results/2026-12-29-inverted-oscillator.md) is the first interactive lab, a game (29 Dec 2026, settled 30 Dec).
 - [Three-dimensional bottle flips](results/2026-12-29-bottle-3d.md) compares fluid solvers in Node and Chromium (29 Dec 2026, settled).

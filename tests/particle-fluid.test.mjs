@@ -190,6 +190,23 @@ test('radial physical viscosity diffuses a quadratic shear profile at 2ν', () =
   }
 });
 
+test('a signed zero disables only its own particle step limit', () => {
+  const dt = 1/1024;
+  const options = { positions: [[0,0]], velocities: [[0.25,-0.125]], spacing, method: 'pbf',
+    gravity: 0, artificialViscosity: 0, surfaceTension: 0, kinematicViscosity: 0 };
+  // The travel limit exceeds 4dt. Use either an explicit cap or the
+  // physical viscosity limit 0.01 h²/ν to require four equal substeps.
+  for (const key of ['gravity','surfaceTension','artificialViscosity','kinematicViscosity']) {
+    const cap = key === 'kinematicViscosity' ? { maxStep: dt } :
+      { kinematicViscosity: 0.01*spacing*spacing/dt };
+    const sim = createParticleFluid({ ...options, ...cap, [key]: -0 });
+    sim.step(4*dt);
+    const s = sim.snapshot();
+    assert.equal(s.substeps,4,key);
+    assert.deepEqual(s.positions,[[dt,-dt/2]]);
+  }
+});
+
 test('snapshot isolation, ballistic motion, failure atomicity and input checks', () => {
   const options = { positions: [[0,0.1]], spacing };
   const sim = createParticleFluid({ ...options,

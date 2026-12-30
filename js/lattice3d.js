@@ -27,7 +27,8 @@ function neighbour(i, n, wrap) {
   return wrap ? (i+n)%n : -1;
 }
 
-// Sharing the static link table also avoids rebuilding masks per tick.
+// Store full destinations on the CPU. The GPU only needs a reflection
+// bit per direction and computes the wrapped offsets in the shader.
 // For a fluid site every destination has exactly one writer, including
 // the links reflected from solids or exterior walls.
 export function prepareLattice3D({ nx, ny, nz, density = 1, velocity = () => [0,0,0],
@@ -41,10 +42,11 @@ export function prepareLattice3D({ nx, ny, nz, density = 1, velocity = () => [0,
   positive(density);
   // Store deviations from the uniform background in single precision.
   // This avoids subtracting order-one values to recover small fluxes.
-  const background = ArrayType === Float32Array ? positive(Math.fround(density)) : 0;
+  const compact = ArrayType === Float32Array;
+  const background = compact ? positive(Math.fround(density)) : 0;
   const [ax,ay,az] = vector(acceleration);
-  const blocked = new Uint8Array(n), links = new Uint32Array(19*n);
-  const f = new ArrayType(links.length);
+  const blocked = new Uint8Array(n), links = new Uint32Array(compact ? n : 19*n);
+  const f = new ArrayType(19*n);
   for (let k = 0; k < n; k++) {
     const x = k%nx+0.5, y = Math.floor(k/nx)%ny+0.5, z = Math.floor(k/(nx*ny))+0.5;
     const mask = solid(x,y,z);
@@ -65,27 +67,30 @@ export function prepareLattice3D({ nx, ny, nz, density = 1, velocity = () => [0,
     positive(f[k]+background/3);
   }
   if (blocked.every(Boolean)) throw new RangeError('Empty fluid lattice');
-  const cuts = [];
+  const cuts = [], destinations = new Uint32Array(19);
   for (let k = 0; k < n; k++) {
     if (blocked[k]) continue;
     const x = k%nx, y = Math.floor(k/nx)%ny, z = Math.floor(k/(nx*ny));
-    links[k] = k;
+    if (!compact) links[k] = k;
     for (let a = 1; a < 19; a++) {
       const i = neighbour(x+cx[a],nx,periodic[0]);
       const j = neighbour(y+cy[a],ny,periodic[1]);
       const l = neighbour(z+cz[a],nz,periodic[2]);
       const site = i + nx*(j + ny*l);
       const opposite = a%2 ? a+1 : a-1;
-      links[k+a*n] = i < 0 || j < 0 || l < 0 || blocked[site] ? k+opposite*n : site+a*n;
+      const reflect = i < 0 || j < 0 || l < 0 || blocked[site];
+      destinations[a] = reflect ? k+opposite*n : site+a*n;
+      if (!compact) links[k+a*n] = destinations[a];
+      else if (reflect) links[k] |= 1 << a;
     }
     if (obstacleBoundary === 'interpolated') for (let a = 1; a < 19; a++) {
       const b = a%2 ? a+1 : a-1;
-      if (links[k+a*n] !== k+b*n || links[k+b*n] === k+a*n) continue;
+      if (destinations[a] !== k+b*n || destinations[b] === k+a*n) continue;
       // Only interpolate mask intersections, never the exterior walls.
       if (neighbour(x+cx[a],nx,periodic[0]) < 0 || neighbour(y+cy[a],ny,periodic[1]) < 0 ||
           neighbour(z+cz[a],nz,periodic[2]) < 0) continue;
       const cut = obstacleLink(solid,[x+0.5,y+0.5,z+0.5],directions[a],[nx,ny,nz],
-        k,k+b*n,k+a*n,links[k+b*n]);
+        k,k+b*n,k+a*n,destinations[b]);
       if (cut) cuts.push(cut);
     }
   }
@@ -132,7 +137,22 @@ function moments(f, k, { n, ax, ay, az, background, tau, cs }, out) {
   out[4] = finite(0.5*(tau + Math.sqrt(tau*tau + 18*cs*cs*stress/rho)));
 }
 
-export function latticeSnapshot(grid, f, time) {
+// Device readback contains shifted density, three momentum components
+// and, only for the Smagorinsky model, the stress norm divided by density.
+// Restore the background and evaluate the viscosity in double precision.
+function unpack(f, k, { n, ax, ay, az, background, tau, cs }, out) {
+  const rho = positive(f[k]+background);
+  out[0] = rho;
+  out[1] = f[k+n]/rho + ax/2;
+  out[2] = f[k+2*n]/rho + ay/2;
+  out[3] = f[k+3*n]/rho + az/2;
+  if (!(out[1]**2 + out[2]**2 + out[3]**2 < 0.09)) {
+    throw new RangeError('3D lattice outside its low-speed regime');
+  }
+  out[4] = cs ? finite(0.5*(tau+Math.sqrt(tau*tau+18*cs*cs*f[k+4*n]))) : tau;
+}
+
+export function latticeSnapshot(grid, f, time, compact = false) {
   const { nx, ny, nz, n, tau, blocked } = grid;
   const field = () => new Float64Array(n);
   const density = field(), u = field(), v = field(), w = field(), pressure = field(), eddyViscosity = field();
@@ -140,7 +160,8 @@ export function latticeSnapshot(grid, f, time) {
   let mass = 0, kineticEnergy = 0, max2 = 0;
   for (let k = 0; k < n; k++) {
     if (blocked[k]) continue;
-    moments(f,k,grid,m);
+    if (compact) unpack(f,k,grid,m);
+    else moments(f,k,grid,m);
     density[k] = m[0];
     pressure[k] = m[0]/3;
     u[k] = m[1]; v[k] = m[2]; w[k] = m[3];

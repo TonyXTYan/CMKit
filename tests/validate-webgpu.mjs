@@ -15,7 +15,7 @@ async function compare(device, options, batches, report) {
   try {
     const pending = gpu.snapshot();
     let busy = false;
-    try { await gpu.step(); } catch (error) { busy = /previous operation/.test(error.message); }
+    try { await gpu.step(); } catch (error) { busy = /previous (GPU )?operation/.test(error.message); }
     await pending;
     check(busy, 'Concurrent WebGPU operations should fail');
     for (const batch of batches) {
@@ -43,7 +43,73 @@ async function compare(device, options, batches, report) {
   check(closed,'WebGPU snapshot succeeded after destroy');
 }
 
+// Check allocation sizes as well as fields. The previous four buffers of
+// 19 words per site included a complete copy of all populations on readback.
+async function checkStorage(device, smagorinsky, report) {
+  const sizes = [];
+  const measured = {
+    queue: device.queue, limits: device.limits,
+    createBuffer(options) {
+      sizes.push(options.size);
+      return device.createBuffer(options);
+    },
+  };
+  for (const name of ['createComputePipelineAsync','createShaderModule','createBindGroup','createCommandEncoder']) {
+    measured[name] = device[name].bind(device);
+  }
+  const n = 9*11*7, force = [1e-5,-2e-5,3e-5];
+  const sim = await createWebGPULattice3D(measured, { nx: 9, ny: 11, nz: 7, smagorinsky, acceleration: force });
+  try {
+    for (const tick of [0,1,2,3,4,5]) {
+      if (tick) await sim.step();
+      const scratch = await sim.snapshot();
+      scratch.u.fill(7);
+      const state = await sim.snapshot();
+      check(state.time === tick,'Snapshot advanced the lattice');
+      for (const [i,key] of ['u','v','w'].entries()) {
+        check(state[key].every(value => Math.abs(value-tick*force[i]) < 1e-7),
+          'Repeated snapshot or scratch space changed the uniform acceleration');
+      }
+    }
+    const bytes = sizes.reduce((sum,x) => sum+x,0);
+    const bytesPerSite = smagorinsky ? 176 : 172;
+    check(bytes === bytesPerSite*n+8,'Unexpected allocations for D3Q19');
+    report({ bytesPerSite, sites: n, allocatedBytes: bytes, smagorinsky });
+  } finally {
+    sim.destroy();
+  }
+}
+
+async function checkAcceleration(device, report) {
+  const acceleration = [1e-5,-2e-5,1.5e-5], initial = [0.014,0.011,-0.002];
+  const sim = await createWebGPULattice3D(device, { nx:8,ny:8,nz:8, density:1.2,
+    velocity: () => initial, acceleration, smagorinsky:0.18 });
+  try {
+    await sim.step(2048);
+    const state = await sim.snapshot();
+    let error = 0;
+    for (const [i,key] of ['u','v','w'].entries()) {
+      const exact = initial[i]+2048*acceleration[i];
+      for (const speed of state[key]) error = Math.max(error,Math.abs(speed-exact));
+    }
+    const massDrift = Math.abs(state.mass/512/1.2-1);
+    report({ ticks:2048, velocityError:error, massDrift });
+    check(error < 2e-5 && massDrift < 1e-5,'D3Q19 drift in uniformly accelerated flow');
+  } finally {
+    sim.destroy();
+  }
+}
+
 export async function validateWebGPU(device, report = console.log) {
+  for (const options of [{ relaxationTime: 0.5+1e-10 }, { relaxationTime: 1e30 },
+    { density: 1e25, smagorinsky: 0.18 }, { acceleration: [1e-48,0,0] }]) {
+    let rejected = false;
+    try { (await createWebGPULattice3D(device,{ nx:4, ny:4, nz:4, ...options })).destroy(); }
+    catch (e) { rejected = e instanceof RangeError; }
+    check(rejected,'D3Q19 accepted parameters outside the supported range');
+  }
+  for (const cs of [0,0.18]) await checkStorage(device,cs,report);
+  await checkAcceleration(device,report);
   for (const obstacleBoundary of ['halfway','interpolated']) for (const smagorinsky of [0,0.18]) {
     await compare(device, {
       nx: 16, ny: 12, nz: 10, smagorinsky, periodic: [true,false,false], obstacleBoundary,
@@ -63,6 +129,9 @@ export async function validateWebGPU(device, report = console.log) {
     let caught = false;
     try { await fast.step(6); } catch (e) { caught = e instanceof RangeError; }
     check(caught,'GPU did not flag excessive lattice speed');
+    let discarded = false;
+    try { await fast.snapshot(); } catch (e) { discarded = /destroyed/.test(e.message); }
+    check(discarded,'Faulty simulation allowed a snapshot');
   } finally {
     fast.destroy();
   }

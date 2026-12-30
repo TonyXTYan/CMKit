@@ -47,7 +47,7 @@ export const shape = bottleShape();
 // Shift each line in the (y,r) plane inwards by the particle radius d.
 // Where slopes decrease, the shifted lines intersect. Where slopes increase,
 // join their ends by an arc of radius d centred on the original vertex.
-function offsetProfile(d) {
+export function offsetProfile(d) {
   const { profile } = shape;
   const parts = [];
   let lo = profile[0][0] + d;
