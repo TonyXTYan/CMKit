@@ -28,6 +28,8 @@ import { validateChain } from './validate-gpu-chain.mjs';
 import { validateRigid } from './validate-gpu-rigid.mjs';
 import { validateDeformable } from './validate-gpu-deformable.mjs';
 import { benchmarkContacts } from './benchmark-gpu-contacts.mjs';
+import { validateFluidBackends } from './validate-gpu-fluid-backends.mjs';
+import { validateSelection } from './validate-gpu-selection.mjs';
 
 const checks = {
   I: [validateRuntime, validateScan, validateSort],
@@ -36,6 +38,7 @@ const checks = {
   IV: [validateMultigrid, validateProjection, validateFlow2D, validateHybrid],
   V: [validateLattice2D, validateWebGPU, validateShallowWater, validateEuler],
   VI: [validateContacts, validateRigid, validateChain, validateDeformable],
+  VII: [validateFluidBackends, validateSelection],
   flight: [validateFlights],
   lattice: [benchmarkLattices],
   benchmark: [benchmarkGPU, benchmarkNBody, benchmarkNeighbours, benchmarkContacts],

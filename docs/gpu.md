@@ -1,6 +1,9 @@
 # GPU compute for CMKit
 
-Work through the following phases in order in one draft pull request. Keep simulation independent of drawing, use an explicit device and preserve the dependency-free CPU entry points.
+CMKit has 13 [time-stepping backends](gpu-selection.md), plus contact
+queries, pressure projection and parallel primitives. Use the CPU entry
+points without installing dependencies. For WebGPU pass a device to the
+factory. No solver requires drawing or an application page.
 
 1. Shared WebGPU runtime, buffer ownership, reductions, prefix sums, sorting and benchmarks
 2. N-body gravity, particle integration, spatial hashing and neighbour queries
@@ -10,7 +13,10 @@ Work through the following phases in order in one draft pull request. Keep simul
 6. Parallel collision detection, rigid-body constraints, chains and deformable systems
 7. Automatic backend selection, adapter profiling and numerical parity tests
 
-Check each phase against an independent solution or CPU calculation. Record limits, units and tolerances. Separate compilation, batched simulation and readback times, and identify software adapters in every performance report. Hardware speed and frame rates require measurements on the target device.
+The guides give equations, assumptions, units and numerical checks.
+[Measurements](gpu-results.md) separate simulation from readback and
+identify software adapters. Measure on the target device before drawing
+conclusions about hardware performance or frame rates.
 
 ## I. Device resources and parallel operations
 
@@ -174,3 +180,20 @@ each constraint can update its bodies without conflicting writes.
 Apply colours in sequence and check residuals as the iteration budget
 changes. The order can affect convergence. The CPU and GPU use the same
 order. Use `VI` to check these four families on a device.
+
+## VII. Selection and validation
+
+Use [`createSimulation`](gpu-selection.md) for automatic or explicit
+selection among JavaScript, WebGPU and, for the 3D bottle, C/Wasm.
+The default uses JavaScript without calibration if no accelerator is
+supplied. A recognised software adapter is excluded from automatic
+selection unless explicitly enabled.
+
+- [Time units and shared fluid controls](gpu-fluid-backends.md)
+- [Snapshot fields and error tolerances](gpu-parity.md)
+- [Profiling in Node and headless Chromium](gpu-profile.md)
+- [Measurements and limits](gpu-results.md)
+
+The device suite's `VII` checks all 13 time-stepping families, including
+negative controls that deliberately expose binary32 rounding at the
+start or later in a run. Both controls must disqualify the candidate.

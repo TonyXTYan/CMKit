@@ -18,3 +18,5 @@ export { createGPUContacts, createWebGPUContacts } from './gpu-contacts.js';
 export { createCPUChain, createWebGPUChain } from './gpu-chain.js';
 export { createCPURigid, createWebGPURigid } from './gpu-rigid.js';
 export { createCPUDeformable, createWebGPUDeformable } from './gpu-deformable.js';
+export { createSimulation, profileSimulation } from './gpu-selection.js';
+export { compareSimulationStates } from './gpu-parity.js';

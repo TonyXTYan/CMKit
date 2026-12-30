@@ -3,8 +3,8 @@
 export function gpuSimulation(ctx, advance, snapshot) {
   let ticks = 0, busy = false, closed = false;
   async function run(operation) {
-    if (closed) throw new Error('GPU simulation has been destroyed');
-    if (busy) throw new Error('Await the previous GPU operation');
+    if (closed) throw new Error('Simulation has been destroyed');
+    if (busy) throw new Error('Await the previous operation');
     busy = true;
     try {
       return await operation();
