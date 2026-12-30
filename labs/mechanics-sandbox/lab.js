@@ -454,6 +454,7 @@ const SNAP = 'cmkit-sandbox-snap';
 function snapping(yes) {
   showing.snap = yes;
   byId('snap').setAttribute('aria-pressed', yes);
+  landAgain();
 }
 byId('snap').onclick = () => {
   snapping(!showing.snap);
@@ -466,8 +467,10 @@ let other = false; // Alt is down
 function turnAbout(event) {
   if (other === event.altKey) return;
   other = event.altKey;
-  if (draft) draft.to = land(whereIs(pointer), draft.from);
+  landAgain();
 }
+/** What is being drawn follows when snapping goes on or off on the way. */
+function landAgain() { if (draft) draft.to = land(whereIs(pointer), draft.from); }
 for (const type of ['keydown', 'keyup']) addEventListener(type, turnAbout);
 addEventListener('blur', () => turnAbout({ altKey: false }));
 /** How far apart the places to snap to are, or 0 for no snapping. */
@@ -549,7 +552,7 @@ function finish() {
     if (!polygon.length) { byId('hint').textContent = 'That outline is too small for the grid. Zoom in, or draw a larger one.'; return; }
     adding(() => { body = world.addBody({ shape: { polygon }, at: [0, 0], ...material() }); });
   }
-  else if (tool === 'water' && (size || d > 3 * least)) adding(() => {
+  else if (tool === 'water' && (size ? min(abs(to[0] - from[0]), abs(to[1] - from[1])) > 0.5 * size : d > 3 * least)) adding(() => {
     const x = [min(from[0], to[0]), max(from[0], to[0])], y = [min(from[1], to[1]), max(from[1], to[1])], w = x[1] - x[0], h = y[1] - y[0], wide = max(0.05, 0.03 * w);
     for (const [at, box] of [[[x[0] - wide / 2, y[0] + 0.6 * h], [wide, 1.2 * h]], [[x[1] + wide / 2, y[0] + 0.6 * h], [wide, 1.2 * h]], [[(x[0] + x[1]) / 2, y[0] - wide / 2], [w + 2 * wide, wide]]]) world.addBody({ shape: { box }, at, fixed: true, friction: 0.4 });
     world.addPool({ x, bottom: y[0], level: y[1] });
