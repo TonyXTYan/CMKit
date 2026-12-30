@@ -250,3 +250,11 @@ test('nonsense is refused', () => {
   assert.throws(() => planarWorld({ bodies: [{ shape: { box: [0, 1] }, at: [0, 0] }] }), RangeError);
   assert.throws(() => planarWorld({ bodies: [ball([0, 0], { mass: -1 })] }), RangeError);
 });
+
+test('a rocket gets all the push of its gas, wherever in a step the gas runs out', () => {
+  for (const [fuel, rate] of [[0.01, 1000], [0.01, 2.5], [0.01, 1.2], [0.01, 0.8]]) { // in 0.001, 0.4, 0.83 and 1.25 steps
+    const world = planarWorld({ gravity: 0, bodies: [{ shape: { disc: 0.1 }, mass: 1, x: 0, y: 0, burns: { fuel, rate, speed: 10 } }] }), should = 10 * Math.log(1 / (1 - fuel));
+    for (let i = 0; i < 5; i++) world.step(0.01);
+    assert.ok(Math.abs(world.bodies[0].vy / should - 1) < 2e-5, `${rate} kg/s gives ${world.bodies[0].vy} m/s, not ${should}`);
+  }
+});

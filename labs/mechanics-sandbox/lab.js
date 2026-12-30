@@ -155,6 +155,7 @@ function goTo(time) {
     byId('felt').hidden = true;
   }
   if (act) { letGo(); act = draft = null; } // what another finger holds is of another time
+  pack(); // a link made of the time that is left would tell of a future that no longer comes
   swap(film.at(time, onward));
   scrub.short = film.short;
   inspect(); // it may have had other numbers then
@@ -252,9 +253,11 @@ function judge() {
   const right = scene.answer(p), guess = guessOf(), measured = scene.tries ? scene.measure(p)() : found;
   const box = byId('verdict'), off = guess === null ? null : abs(guess - right) / (abs(right) || 1);
   const unit = scene.unit && scene.unit !== '°' && scene.unit !== '%' ? ` ${scene.unit}` : scene.unit ?? '';
-  let head = guess === null ? 'Next time, guess first' : scene.whole ? guess === right ? 'Spot on' : 'Not this time' : off < 0.01 ? 'Spot on' : off < 0.05 ? 'Very close' : off < 0.15 ? 'Close' : off < 0.5 ? 'In the right region' : 'A long way off';
+  const agree = abs(measured - right) <= 3 * max(scene.off, 1e-3) * (abs(right) || 1); // the tests see to that everywhere, but nobody should be praised if it ever fails
+  let head = !agree ? 'The sandbox and the formula disagree here' : guess === null ? 'Next time, guess first' : scene.whole ? guess === right ? 'Spot on' : 'Not this time' : off < 0.01 ? 'Spot on' : off < 0.05 ? 'Very close' : off < 0.15 ? 'Close' : off < 0.5 ? 'In the right region' : 'A long way off';
+  if (!agree) scored = true; // it doesn't count
   if (!scored && guess !== null) { streak = scene.whole ? guess === right ? streak + 1 : 0 : off < 0.05 ? streak + 1 : 0; scored = true; }
-  if (streak > 1 && guess !== null) head += `, ${streak} in a row`;
+  if (agree && streak > 1 && guess !== null) head += `, ${streak} in a row`;
   const title = Object.assign(document.createElement('b'), { textContent: head });
   const list = document.createElement('dl');
   const line = (name, value) => list.append(Object.assign(document.createElement('dt'), { textContent: name }), Object.assign(document.createElement('dd'), { textContent: value }));
@@ -266,7 +269,7 @@ function judge() {
   box.append(list);
   if (scene.gap) box.append(Object.assign(document.createElement('p'), { textContent: scene.gap }));
   box.style.color = '';
-  title.style.color = off === null ? '' : off < 0.05 ? 'var(--good)' : off > 0.5 ? 'var(--bad)' : '';
+  title.style.color = off === null || !agree ? '' : off < 0.05 ? 'var(--good)' : off > 0.5 ? 'var(--bad)' : '';
   box.hidden = false;
 }
 
