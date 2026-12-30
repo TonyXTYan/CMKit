@@ -96,6 +96,37 @@ async function movingPlanes(device) {
   }
 }
 
+async function translatedWalls(device) {
+  // A common 5 km translation must not consume the 4 mm clearance.
+  // The first tick is free flight, the second makes contact.
+  for (const d of [2,3]) {
+    const base = [5000,-4000,3000].slice(0,d);
+    const normal = [1,0,0].slice(0,d);
+    const options = {
+      method:'pbf', gravity:0, spacing:h, dt:0.002,
+      positions:[[5000.009,...base.slice(1)]], velocities:[[-1,0.25,0].slice(0,d)],
+      ...(d === 2 ? { planes:[{ normal,offset:base[0] }] } :
+        { bounds:[[5000,-4001,2999],[5001,-3999,3001]] }),
+    };
+    const sim = await createWebGPUParticleFluid(device,options);
+    try {
+      for (const tick of [1,2]) {
+        await sim.step();
+        const state = await sim.snapshot();
+        const p = [5000.009-tick*0.002,-4000+tick*0.0005,3000].slice(0,d);
+        const u = [tick === 1 ? -1 : 0,0.25,0].slice(0,d);
+        const L = state.mass*(p[0]*u[1]-p[1]*u[0]);
+        check(error(state.positions[0],p) < 1e-8 && error(state.centre,p) < 1e-8 &&
+          error(state.velocities[0],u) < 1e-6 && Math.abs(state.angularMomentum[2]-L) < 1e-7 &&
+          Math.abs(state.wallImpulse[0]+(tick === 1 ? 0 : state.mass)) < 1e-8,
+          'Translated wall response or world-frame snapshot');
+      }
+    } finally {
+      sim.destroy();
+    }
+  }
+}
+
 async function rejection(device,options,pattern) {
   const sim = await createWebGPUParticleFluid(device,{ method:'pbf', gravity:0, spacing:h, dt, ...options });
   try {
@@ -125,6 +156,15 @@ export async function validateParticleFluid(device) {
   check(many.maxCompression < one.maxCompression/20 && many.maxCompressionRate < 0.001,
     'DFSPH failed to reduce compression');
   await movingPlanes(device);
+  await translatedWalls(device);
+  for (const method of ['sph','pbf','dfsph']) {
+    const step = 1/4096;
+    await rejection(device,{ method,dt:step, artificialViscosity:0,
+      positions:[[-step,0,0],[step,0,0]], velocities:[[1,0,0],[-1,0,0]] },/Coincident/);
+    await rejection(device,{ method,dt:step, artificialViscosity:0, capacity:1,
+      positions:[[-2*h-step/2,0,0],[0,0,0],[2*h+step/2,0,0]],
+      velocities:[[1,0,0],[0,0,0],[-1,0,0]] },/capacity/);
+  }
   await rejection(device,{ positions:[[0,0]], planes:[-1,1].map(s =>
     ({ normal:[s,0], offset:-h/2, velocity:[s,0] })) },/wall projection/);
   await rejection(device,{ positions:[[0,0],[h,0],[0,h]], capacity:1 },/capacity/);

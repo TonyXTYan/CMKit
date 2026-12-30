@@ -233,12 +233,15 @@ export async function createGPUParticleKernel(ctx,count,{
   const divergence = df && await ctx.kernel(base + multiplierShader(true,true,iterations),'Divergence multipliers');
   const correct = project && await ctx.kernel(base + correctionShader(resolve),'Pressure impulse');
 
-  function encode(encoder,p,v,step,afterDrift) {
+  function buildRows(encoder,p,step) {
+    neighbours.encode(encoder,p);
+    gather(encoder,[step,fault,p,list,rows,...(project ? [edges] : [])],groups);
+  }
+  function encode(encoder,p,v,step,afterDrift,prepared) {
     if (v?.size !== bytes || !(step?.size >= 4) || p === v || v === step || p === step) {
       throw new RangeError('Expected distinct position, velocity and step buffers');
     }
-    neighbours.encode(encoder,p);
-    gather(encoder,[step,fault,p,list,rows,...(project ? [edges] : [])],groups);
+    if (!prepared) buildRows(encoder,p,step);
     if (!afterDrift) {
       impulses(encoder,[step,fault,p,v,list,rows,scratch],groups);
       encoder.copyBufferToBuffer(scratch,0,v,0,bytes);
@@ -261,8 +264,8 @@ export async function createGPUParticleKernel(ctx,count,{
     if (flags & 8) throw new RangeError('Coincident particle centres');
     return flags;
   }
-  return { fault,check,
-    kick:(encoder,p,v,step) => encode(encoder,p,v,step,false),
+  return { fault,check,buildRows,
+    kick:(encoder,p,v,step,prepared = false) => encode(encoder,p,v,step,false,prepared),
     divergence:(encoder,p,v,step) => { if (df) encode(encoder,p,v,step,true); },
   };
 }

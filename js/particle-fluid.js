@@ -176,6 +176,16 @@ function makeWalls(d, h, bounds, boundaries, maxWallSpeed) {
   return { collect, resolve };
 }
 
+// Shared by adaptive CPU steps and fixed WebGPU ticks. Both signs of
+// zero disable a term. Dividing by -0 could invalidate all four limits.
+export function forceStepLimit(h,density,soundSpeed,gravity,artificialViscosity,kinematicViscosity,surfaceTension) {
+  return Math.min(
+    nonnegative(gravity) ? 0.25 * Math.sqrt(h / gravity) : Infinity,
+    nonnegative(surfaceTension) ? 0.05 * Math.sqrt(density*h**3 / surfaceTension) : Infinity,
+    nonnegative(kinematicViscosity) ? 0.01 * h*h / kinematicViscosity : Infinity,
+    nonnegative(artificialViscosity) ? 0.1*h / (artificialViscosity*soundSpeed) : Infinity);
+}
+
 /** Equal-mass 2D or 3D particle fluid. Positions and velocities use SI
  * units, and 2D results are per metre of depth. See docs/particle-fluid.md. */
 export function createParticleFluid({ positions, velocities, spacing: h, method = 'dfsph',
@@ -189,15 +199,12 @@ export function createParticleFluid({ positions, velocities, spacing: h, method 
   const particleMass = positive(positive(density) * positive(h) ** d);
   const mass = positive(n * particleMass);
   positive(soundSpeed);
-  nonnegative(gravity);
   nonnegative(maxWallSpeed);
-  nonnegative(artificialViscosity);
   positive(densityTolerance);
   positive(divergenceTolerance);
   integer(maxIterations);
   const limit = Math.min(maxStep === undefined ? Infinity : positive(maxStep),
-    0.25 * Math.sqrt(h / gravity), 0.05 * Math.sqrt(density*h**3 / nonnegative(surfaceTension)),
-    0.01 * h*h / nonnegative(kinematicViscosity), 0.1*h / (artificialViscosity*soundSpeed));
+    forceStepLimit(h,density,soundSpeed,gravity,artificialViscosity,kinematicViscosity,surfaceTension));
   const walls = makeWalls(d, h, bounds, boundaries, maxWallSpeed);
   const box = bounds && boxSupport(bounds, n, h, d);
   const kernel = particleKernel(n, h, { dimensions: d, box, method, soundSpeed,

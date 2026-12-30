@@ -1,9 +1,9 @@
 import { createGPUContext } from './gpu-runtime.js';
 import { gpuSimulation } from './gpu-simulation.js';
 import { createGPUParticleKernel } from './gpu-particle-kernel.js';
-import { boxSupport } from './particle-fluid.js';
+import { boxSupport, forceStepLimit } from './particle-fluid.js';
 import { particleKernel } from './particle-kernel.js';
-import { finite, nonnegative, positive } from './fluid-values.js';
+import { finite, positive } from './fluid-values.js';
 
 function vector(row,d) {
   if (!(Array.isArray(row) || ArrayBuffer.isView(row)) || row.length !== d) {
@@ -26,10 +26,7 @@ function prepare({ positions, velocities, spacing: h, dt, method = 'dfsph', dens
     throw new RangeError('Invalid WebGPU particle fluid options');
   }
   const particleMass = positive(positive(density)*h**d), mass = positive(n*particleMass);
-  const limit = Math.min(0.25*Math.sqrt(h/nonnegative(gravity)),
-    0.1*h/(nonnegative(artificialViscosity)*soundSpeed),
-    0.05*Math.sqrt(density*h**3/nonnegative(surfaceTension)),
-    0.01*h*h/nonnegative(kinematicViscosity));
+  const limit = forceStepLimit(h,density,soundSpeed,gravity,artificialViscosity,kinematicViscosity,surfaceTension);
   const coordinateLimit = 2**19*h;
   const faces = [];
   if (bounds !== undefined) {
@@ -63,9 +60,13 @@ function prepare({ positions, velocities, spacing: h, dt, method = 'dfsph', dens
   const speedLimit = 0.25*h/dt - wallSpeed - (method === 'sph' ? soundSpeed : 0);
   if (dt > limit || speedLimit < 0) throw new RangeError('Reduce the fixed fluid step');
   const x = new Float32Array(4*n), v = new Float32Array(4*n);
-  const seen = new Set();
+  // Subtract a common translation in double precision before packing
+  // either side of a contact. The midpoint minimises the largest local
+  // coordinate along each axis and preserves the neighbour hash range.
+  const lo = Array(d).fill(Infinity), hi = Array(d).fill(-Infinity);
+  const points = Array.from(positions,row => vector(row,d));
   for (let i=0; i<n; i++) {
-    const p = vector(positions[i],d);
+    const p = points[i];
     const u = velocities === undefined ? [0,0,0] : vector(velocities[i],d);
     if (Math.hypot(...u) > Math.min(speedLimit,1e6) || p.some(t => Math.abs(t) > coordinateLimit)) {
       throw new RangeError('Reduce the step or rescale the particle state');
@@ -74,13 +75,21 @@ function prepare({ positions, velocities, spacing: h, dt, method = 'dfsph', dens
       const distance = p.reduce((s,value,k) => s + value*face.normal[k],-face.offset);
       if (distance < h*(0.5-1e-6)) throw new RangeError('Initial particle intersects a wall');
     }
-    x.set(p,4*i);
+    for (let k=0; k<d; k++) {
+      lo[k] = Math.min(lo[k],p[k]);
+      hi[k] = Math.max(hi[k],p[k]);
+    }
     v.set(u,4*i);
+  }
+  const origin = lo.map((a,k) => (a+hi[k])/2);
+  const seen = new Set();
+  for (let i=0; i<n; i++) {
+    for (let k=0; k<d; k++) x[4*i+k] = points[i][k]-origin[k];
     const key = x.subarray(4*i,4*i+d).join(',');
     if (seen.has(key)) throw new RangeError('Coincident particle centres in single precision');
     seen.add(key);
   }
-  return { n, d, h, dt, x, v, particleMass, mass, gravity, bounds, faces,
+  return { n, d, h, dt, x, v, origin, particleMass, mass, gravity, bounds, faces,
     extraPlanes: planes.length, wallSpeed, speedLimit, coordinateLimit,
     kernel: { dimension:d, spacing:h, method, density, soundSpeed, artificialViscosity,
       kinematicViscosity, surfaceTension, capacity, iterations } };
@@ -128,7 +137,7 @@ fn boxSupport(p: vec3f) -> vec4f {
   const resolveVelocity = `
 fn resolveVelocity(point: vec4f, v: vec3f, dt: f32) -> vec3f {
   let p = point.xyz;
-  let tol = 5e-7*max(vec3f(${literal(h)}),abs(p));
+  let tol = min(vec3f(${literal(1e-4*h)}),5e-7*max(vec3f(${literal(h)}),abs(p)));
   let u = select(v,max(v,vec3f(0)),p <= ${low}+tol);
   return select(u,min(u,vec3f(0)),p >= ${high}-tol);
 }
@@ -139,11 +148,12 @@ fn resolveVelocity(point: vec4f, v: vec3f, dt: f32) -> vec3f {
 // At oblique intersections a later contact may release an earlier one.
 // Project velocities with a non-negative accumulated impulse per face.
 function wallShaders(options) {
-  const { faces, bounds, h, extraPlanes, wallSpeed } = options;
-  const box = bounds ? boxShaders(options) : { clip:'return p;', resolveVelocity:'' };
+  const { faces, bounds, h, extraPlanes, wallSpeed, origin } = options;
+  const local = bounds?.map(row => row.map((a,k) => a-origin[k]));
+  const box = bounds ? boxShaders({ ...options, bounds:local }) : { clip:'return p;', resolveVelocity:'' };
   if (!extraPlanes) return box;
   const normals = faces.map(f => vec3(f.normal)).join(',');
-  const radii = faces.map(f => literal(f.offset+h/2)).join(',');
+  const radii = faces.map(f => literal(origin.reduce((a,x,k) => a-x*f.normal[k],f.offset)+h/2)).join(',');
   const speeds = faces.map(f => literal(f.speed)).join(',');
   const resolveVelocity = `
 const wallCount = ${faces.length}u;
@@ -154,7 +164,7 @@ const speeds = array(${speeds});
 fn clearance(p: vec3f, t: f32, j: u32) -> vec2f {
   let distance = initial[j] + speeds[j]*t;
   let scale = max(${literal(h)},abs(distance)+dot(abs(p),abs(normals[j])));
-  return vec2f(distance - dot(p,normals[j]),5e-7*scale);
+  return vec2f(distance - dot(p,normals[j]),min(${literal(1e-4*h)},5e-7*scale));
 }
 
 fn resolveVelocity(point: vec4f, v: vec3f, dt: f32) -> vec3f {
@@ -208,7 +218,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (id.x < arrayLength(&v)) { v[id.x].y -= params.y; }
 }`;
 
-function driftShader({ resolveVelocity, clip }, coordinateLimit) {
+function driftShader({ resolveVelocity, clip }, { coordinateLimit, origin }) {
   return `
 @group(0) @binding(0) var<storage,read_write> positions: array<vec4f>;
 @group(0) @binding(1) var<storage,read_write> velocities: array<vec4f>;
@@ -228,7 +238,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let point = vec4f(projectPosition(old.xyz+dt*v,params.w),params.w);
   v.y -= params.y;
   ${resolveVelocity ? 'v = resolveVelocity(point,v,dt);' : ''}
-  if (!all(abs(point.xyz) <= vec3f(${literal(coordinateLimit)})) || !all(abs(v) <= vec3f(1e6))) {
+  let extent = max(abs(point.xyz),abs(point.xyz+${vec3(origin)}));
+  if (!all(extent <= vec3f(${literal(coordinateLimit)})) || !all(abs(v) <= vec3f(1e6))) {
     atomicOr(&fault,64u);
     return;
   }
@@ -240,7 +251,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 // Snapshot diagnostics use the CPU density kernel on the read-back state.
 // Subtracting the change of momentum from the gravity impulse accounts
 // for both contact and pressure impulses, up to floating-point residuals.
-function diagnostics({ n, d, h, particleMass, mass, gravity, bounds, kernel }) {
+function diagnostics({ n, d, h, origin, particleMass, mass, gravity, bounds, kernel }) {
   const box = bounds && boxSupport(bounds,n,h,d);
   const measure = particleKernel(n,h,{ dimensions:d, method:'sph', box, density:kernel.density }).measure;
   const state = Object.fromEntries(['x','y','z','vx','vy','vz'].map(key => [key,new Float64Array(n)]));
@@ -251,7 +262,7 @@ function diagnostics({ n, d, h, particleMass, mass, gravity, bounds, kernel }) {
     let kineticEnergy = 0;
     for (let i=0; i<n; i++) {
       const j = 4*i;
-      const p = Array.from(x.subarray(j,j+d)), u = Array.from(v.subarray(j,j+d));
+      const p = Array.from(x.subarray(j,j+d),(a,k) => a+origin[k]), u = Array.from(v.subarray(j,j+d));
       positions.push(p);
       velocities.push(u);
       [state.x[i],state.y[i],state.z[i]=0] = p;
@@ -263,8 +274,8 @@ function diagnostics({ n, d, h, particleMass, mass, gravity, bounds, kernel }) {
         if (before) wallImpulse[k] += particleMass*(before[j+k]-u[k]);
       }
       for (let k=0; k<3; k++) {
-        const a = j+(k+1)%3, b = j+(k+2)%3;
-        angularMomentum[k] += particleMass*(x[a]*v[b]-x[b]*v[a]);
+        const a = (k+1)%3, b = (k+2)%3;
+        angularMomentum[k] += particleMass*((p[a] ?? 0)*v[j+b]-(p[b] ?? 0)*v[j+a]);
       }
     }
     if (before) wallImpulse[1] -= mass*gravity*duration;
@@ -283,10 +294,11 @@ export async function createWebGPUParticleFluid(device,options) {
     const fluid = await createGPUParticleKernel(ctx,n,{ ...kernel,
       boxSupport:walls.boxSupport, resolveVelocity:walls.resolveVelocity });
     const gravityKick = gravity && await ctx.kernel(halfKick,'First half gravity kick');
-    const drift = await ctx.kernel(driftShader(walls,coordinateLimit),'Fluid drift and wall contacts');
+    const drift = await ctx.kernel(driftShader(walls,config),'Fluid drift and wall contacts');
     const positions = ctx.buffer(x), velocities = ctx.buffer(v);
     const before = faces.length && ctx.buffer(v.byteLength);
-    const maxBatch = kernel.method === 'dfsph' ? Math.max(1,Math.floor(512/(12+4*kernel.iterations))) : 32;
+    const df = kernel.method === 'dfsph';
+    const maxBatch = df ? Math.max(1,Math.floor(512/(12+4*kernel.iterations))) : 32;
     const groups = Math.ceil(n/128);
     // Separate parameter buffers keep each moving-plane time fixed until submission.
     const steps = Array.from({ length:wallSpeed ? maxBatch : 1 },() =>
@@ -309,9 +321,13 @@ export async function createWebGPUParticleFluid(device,options) {
           const step = steps[wallSpeed ? i : 0];
           if (wallSpeed) ctx.write(step,new Float32Array([(prior+i+1)*dt]),12);
           if (gravityKick) gravityKick(encoder,[velocities,step],groups);
-          fluid.kick(encoder,positions,velocities,step);
+          // Validate the final configuration too. SPH and PBF leave
+          // these rows untouched until the next kick, even across a
+          // step boundary. DFSPH consumes its rows in the rate solve.
+          fluid.kick(encoder,positions,velocities,step,!df && prior+i>0);
           drift(encoder,[positions,velocities,step,fluid.fault],groups);
-          fluid.divergence(encoder,positions,velocities,step);
+          if (df) fluid.divergence(encoder,positions,velocities,step);
+          else fluid.buildRows(encoder,positions,step);
         }
         ctx.submit(encoder);
         const flags = await fluid.check();
