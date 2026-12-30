@@ -15,6 +15,7 @@
     "./fluids": "./js/fluids.js",
     "./gpu": "./js/gpu.js",
     "./forces": "./js/forces.js",
+    "./inverted-oscillator": "./js/inverted-oscillator.js",
     "./mechanics": "./js/mechanics.js",
     "./nbody": "./js/nbody.js",
     "./orbit": "./js/orbit.js",
