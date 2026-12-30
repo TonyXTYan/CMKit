@@ -468,14 +468,15 @@ function inspect() {
     parts.push(control('t-mass', 'Mass', 'kg', Number((log - 2).toFixed(2)), Number((log + 2).toFixed(2)), 0.01, log, () => {}));
     const slide = parts.at(-1), input = slide.querySelector('input'), out = slide.querySelector('output');
     const tell = () => { out.value = `${number(10 ** input.valueAsNumber)} kg`; };
-    let moved = false;
-    input.oninput = () => { moved = true; tell(); };
-    for (const end of ['pointerup', 'pointercancel', 'blur']) input.addEventListener(end, () => { moved = false; }); // a drag that ends where it began gives no `change`
-    input.onchange = () => { moved = false; rewrite(picked, it => { it.inertia *= 10 ** input.valueAsNumber / it.mass; it.mass = 10 ** input.valueAsNumber; }); };
+    let taken = false;
+    input.oninput = () => { taken = true; tell(); };
+    input.addEventListener('pointerdown', () => { taken = true; }); // it stays under the finger
+    for (const end of ['pointerup', 'pointercancel', 'blur']) input.addEventListener(end, () => { taken = false; }); // a drag that ends where it began gives no `change`
+    input.onchange = () => { taken = false; rewrite(picked, it => { it.inertia *= 10 ** input.valueAsNumber / it.mass; it.mass = 10 ** input.valueAsNumber; }); };
     tell();
     weigh = () => { // rockets, snowballs and raindrops change their mass on the way
       const now = Math.log10(picked?.m);
-      if (moved || !Number.isFinite(now) || abs(now - input.valueAsNumber) < 0.006) return;
+      if (taken || !Number.isFinite(now) || abs(now - input.valueAsNumber) < 0.006) return;
       if (now < Number(input.min)) input.min = now; else if (now > Number(input.max)) input.max = now;
       input.value = now;
       tell();
