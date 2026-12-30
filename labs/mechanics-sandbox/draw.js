@@ -233,7 +233,7 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
         c.strokeStyle = given.colour === undefined ? theme.edge : main;
         c.lineWidth = max(3, 0.03 * scale);
         c.beginPath();
-        if (part.kind === 'arc') { const from = part.from + body.a, to = from + part.sweep; c.arc(X(part.wx), Y(part.wy), part.r * scale, -from, -to, part.sweep > 0); }
+        if (part.kind === 'arc') { const from = part.wfrom, to = from + part.sweep; c.arc(X(part.wx), Y(part.wy), part.r * scale, -from, -to, part.sweep > 0); }
         else { c.moveTo(X(part.wp[0]), Y(part.wp[1])); c.lineTo(X(part.wp[2]), Y(part.wp[3])); }
         c.stroke();
       }

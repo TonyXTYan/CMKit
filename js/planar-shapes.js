@@ -162,6 +162,7 @@ export function place(body) {
       part.x0 = part.y0 = -Infinity; part.x1 = part.y1 = Infinity;
     } else {
       const x = part.wx = body.x + c * part.x - s * part.y, y = part.wy = body.y + s * part.x + c * part.y;
+      if (part.kind === 'arc') part.wfrom = part.from + body.a; // a track turns with its body
       part.x0 = x - part.r; part.x1 = x + part.r; part.y0 = y - part.r; part.y1 = y + part.r;
     }
     x0 = min(x0, part.x0); x1 = max(x1, part.x1); y0 = min(y0, part.y0); y1 = max(y1, part.y1);
@@ -188,7 +189,7 @@ function polyHalf(a, b, body, reach, hit) {
   }
 }
 const within = (arc, angle) => {
-  const turn = ((angle - arc.from) * Math.sign(arc.sweep) % (2 * PI) + 2 * PI) % (2 * PI);
+  const turn = ((angle - arc.wfrom) * Math.sign(arc.sweep) % (2 * PI) + 2 * PI) % (2 * PI);
   return turn <= abs(arc.sweep) || abs(arc.sweep) >= 2 * PI;
 };
 // A round thing of radius r (zero for a corner) against a thin arc, from the side on which it is.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planarWorld } from '../js/planar.js';
+import { holds, planarWorld } from '../js/planar.js';
 
 const g = 9.81, near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} differs from ${b}`);
 const ball = (at, more = {}) => ({ shape: { disc: 0.1 }, at, mass: 1, ...more });
@@ -111,6 +111,19 @@ test('every joint knows how it changes when its bodies move', () => {
       at(was);
       near(found, claimed, 1e-6);
     }));
+  }
+});
+
+test('a circular track that is turned is felt where it stands', () => {
+  const polar = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
+  for (const [from, sweep] of [[0, Math.PI / 2], [Math.PI / 2, -Math.PI / 2], [3, 1], [1, -2.5]]) for (const angle of [0, Math.PI / 2, -2, 7]) {
+    const on = angle + from + sweep / 2, off = on + Math.PI, touches = way => {
+      const world = planarWorld({ gravity: 0, bodies: [{ shape: { arc: { at: [0, 0], r: 2, from, sweep } }, at: [0, 0], angle, fixed: true }, { shape: { disc: 0.15 }, at: polar(1.85, way), mass: 1 }] });
+      assert.equal(holds(world.bodies[0], ...polar(2, way), 0.01), way === on);
+      return world.contacts.length;
+    };
+    assert.equal(touches(on), 1);
+    assert.equal(touches(off), 0);
   }
 });
 
