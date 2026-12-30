@@ -132,9 +132,9 @@ function loop(now) {
     listen();
     if (over()) { running = false; buttons(); }
   }
-  if (wanted !== null) { goTo(wanted); wanted = null; }
+  if (wanted !== null) { goTo(wanted); wanted = null; } else if (scrub?.short) catchUp();
   if (act?.kind === 'hold' && act.moved && !running) drag(...whereIs(pointer)); // what hangs together may need a few goes to follow
-  panel.clock(world.time, film.marks ? film.from : world.time, scrub ? film.to : world.time);
+  panel.clock(scrub?.short ?? world.time, film.marks ? film.from : world.time, scrub ? film.to : world.time);
   paint();
 }
 /** The time stands still while something that carries others is moved. */
@@ -151,10 +151,21 @@ function goTo(time) {
     echo = null;
     byId('felt').hidden = true;
   }
-  swap(film.at(time, it => { it.step(it.dt); scene.each?.(it, p); }));
+  if (act) { letGo(); act = draft = null; } // what another finger holds is of another time
+  swap(film.at(time, onward));
+  scrub.short = film.short;
+  follow();
+  inspect(); // it may have had other numbers then
   const seen = world.time + 1e-9;
   record = scrub.record.filter(it => it.at(-1) <= seen);
   keep.trails = new Map(world.bodies.length === scrub.count ? [...scrub.trails].map(([i, trail]) => [world.bodies[i], trail.filter(it => it[2] <= seen)]) : []);
+}
+const onward = it => { it.step(it.dt); scene.each?.(it, p); };
+/** Where a heavy scene took too long to step again within one frame, it goes on in the next ones. */
+function catchUp() {
+  for (const begun = performance.now(); world.time + world.dt / 2 < scrub.short && performance.now() - begun < 30;) onward(world);
+  if (world.time + world.dt / 2 >= scrub.short) scrub.short = null;
+  follow();
 }
 /** From here on the world goes its own way again. */
 function goOn() {
@@ -408,7 +419,7 @@ function rewrite(body, change) {
   save();
   const now = freeze(world), at = world.bodies.indexOf(body);
   change(now.all.bodies[at], now.all);
-  swap(thaw(now, planarWorld));
+  swap(thaw({ ...now, forces: null }, planarWorld));
   touched();
   pick(world.bodies[at] ?? null);
 }
@@ -417,9 +428,14 @@ function pick(body) {
   record = [];
   turns = !picked || picked.moves || open(picked) || picked.still && (it => it.stuck || it.stiff)(together(world, picked)) ? null : { zero: picked.a };
   tidy();
-  const box = byId('thing');
+  inspect();
+  if (picked) { panel.show(byId('thing')); reading(); } else byId('reading').textContent = '';
+}
+/** The numbers of what is picked. The world may be another one by the time a slider moves, so they all go by `picked`. */
+function inspect() {
+  const box = byId('thing'), body = picked;
   box.hidden = !picked;
-  if (!picked) { byId('reading').textContent = ''; box.replaceChildren(); return; }
+  if (!picked) { box.replaceChildren(); return; }
   const title = Object.assign(document.createElement('h3'), { textContent: body.given.face === 'cat' ? 'This cat' : body.given.face === 'duck' ? 'This duck' : body.given.teeth ? `This wheel, ${body.given.teeth} teeth` : 'This piece' });
   const parts = [title];
   const button = (words, act, on) => { const it = Object.assign(document.createElement('button'), { textContent: words, onclick: act }); if (on !== undefined) it.setAttribute('aria-pressed', on); return it; };
@@ -437,20 +453,18 @@ function pick(body) {
     const slide = parts.at(-1), input = slide.querySelector('input'), out = slide.querySelector('output');
     const tell = () => { out.value = `${number(10 ** input.valueAsNumber)} kg`; };
     input.oninput = tell;
-    input.onchange = () => rewrite(body, it => { it.inertia *= 10 ** input.valueAsNumber / it.mass; it.mass = 10 ** input.valueAsNumber; });
+    input.onchange = () => rewrite(picked, it => { it.inertia *= 10 ** input.valueAsNumber / it.mass; it.mass = 10 ** input.valueAsNumber; });
     tell();
   }
   for (const [key, name, low, high] of [['friction', 'Friction', 0, 1.2], ['bounce', 'Bounce', 0, 1]]) {
-    parts.push(tune(`t-${key}`, name, low, high, body[key] ?? 0, value => { body[key] = body.given[key] = value; }));
+    parts.push(tune(`t-${key}`, name, low, high, body[key] ?? 0, value => { picked[key] = picked.given[key] = value; }));
   }
   const row = Object.assign(document.createElement('div'), { className: 'row ticks' });
   const clear = body.given.glass;
-  if (!body.parts.some(part => part.kind === 'half' || part.kind === 'arc')) row.append(button(clear ? 'Not glass' : 'Glass', () => rewrite(body, it => { if (clear) { delete it.glass; delete it.abbe; } else { it.glass = 1.52; it.abbe = 45; } })), button('Trail', () => { if (body.given.trail) { delete body.given.trail; keep.trails?.delete(body); } else body.given.trail = true; pick(body); }, Boolean(body.given.trail)));
+  if (!body.parts.some(part => part.kind === 'half' || part.kind === 'arc')) row.append(button(clear ? 'Not glass' : 'Glass', () => rewrite(picked, it => { if (clear) { delete it.glass; delete it.abbe; } else { it.glass = 1.52; it.abbe = 45; } })), button('Trail', () => { if (picked.given.trail) { delete picked.given.trail; keep.trails?.delete(picked); } else picked.given.trail = true; pick(picked); }, Boolean(body.given.trail)));
   parts.push(row);
-  if (clear) parts.push(tune('t-index', 'Refractive index', 1, 2.5, clear, value => { body.given.glass = value; }));
+  if (clear) parts.push(tune('t-index', 'Refractive index', 1, 2.5, clear, value => { picked.given.glass = value; }));
   box.replaceChildren(...parts);
-  panel.show(box);
-  reading();
 }
 /** The buttons for what is picked, over the picture. */
 const piece = Object.assign(document.createElement('div'), { className: 'piece', hidden: true });
@@ -744,7 +758,7 @@ canvas.addEventListener('pointerdown', event => {
   other = event.altKey;
   hovering = true;
   act = { kind: 'press', x, y, at: pointer, moved: false };
-  if (event.button) Object.assign(act, { kind: 'pan', view: { ...view }, body: picked }); // the right or middle button moves the picture with every tool
+  if (event.button) Object.assign(act, { kind: 'pan', view: { ...view }, quiet: true }); // the right or middle button moves the picture with every tool
   else if (tool === 'grab') {
     if (top && hypot(x - top[0], y - top[1]) < near(touching ? 24 : 14)) Object.assign(act, { kind: 'turn', body: picked });
     else {
@@ -780,11 +794,12 @@ canvas.addEventListener('pointermove', event => {
   }
   const [x, y] = place(event);
   if (!act.moved && hypot(pointer[0] - act.at[0], pointer[1] - act.at[1]) < 4 / panel.zoom) return;
-  if (!act.moved) { act.moved = true; if (act.kind === 'hold') hold(); if (act.kind === 'lamp') { save(); touched(); } if (act.kind === 'set' || act.kind === 'turn') carry(); }
+  if (!act.moved) { act.moved = true; if (act.kind === 'hold') hold(); if (act.kind === 'lamp') { save(); touched(); world.held = true; } if (act.kind === 'set' || act.kind === 'turn') carry(); }
   if (act.kind === 'pan') view = { ...act.view, x: act.view.x - (pointer[0] - act.at[0]) / view.scale, y: act.view.y + (pointer[1] - act.at[1]) / view.scale };
   else if (act.kind === 'lamp') { const { lamp } = act; const size = step(), angle = Math.atan2(y - lamp.at[1], x - lamp.at[0]); if (act.end || event.shiftKey) lamp.angle = size ? turned(angle) : angle; else lamp.at = size ? toGrid([x, y], size) : [x, y]; } else if (act.kind === 'draw') { landAgain(); if (tool === 'shape') draft.points.push([x, y]); } else if (act.kind === 'hold') drag(x, y); else if (act.kind === 'set') set(x, y); else if (act.kind === 'turn') turn(x, y);
 });
 function hold() {
+  film.changed();
   if (!edited || !running) { save(); touched(); } // a grip changes the course of things, so the problem no longer measures
   act.hand = { body: act.body, at: act.local, x: act.x, y: act.y, stiff: 14, m: gripOf(world, act.body, act.local) };
   if (running) world.hands.push(act.hand);
@@ -800,22 +815,19 @@ function drag(x, y) {
   const [mx, my] = grid ? nudgeOnto({ parts: body.parts, x: body.x + dx, y: body.y + dy, x0: body.x0 + dx, y0: body.y0 + dy }, grid) : [0, 0];
   if (hypot(dx + mx, dy + my) < 1e-9 || act.stays?.[0] === x && act.stays[1] === y) return;
   const was = world.bodies.map(b => [b.x, b.y, b.a]), far = hypot(dx + mx, dy + my), left = world.pull(body, act.local, [x + mx, y + my]);
-  if (left > far * 0.999) act.stays = [x, y]; // it can come no nearer
+  act.stays = left > far * 0.999 ? [x, y] : null; // it can come no nearer
   world.bodies.forEach((b, i) => { if (!b.still && (b.x !== was[i][0] || b.y !== was[i][1] || b.a !== was[i][2])) b.vx = b.vy = b.w = 0; });
   if (left > far * 0.999 && far > near(20) && !act.told) { act.told = true; byId('hint').textContent = 'What it is joined to holds it there. Drag a pivot to move it all.'; }
 }
 /** Take hold of something that stands still, or of the knob. The time waits until it is let go. */
 function carry() {
+  const loose = act.kind === 'turn' && !act.body.still, now = freeze(world);
+  if (!loose) act.group = together(world, act.end ?? act.body, now.all);
+  if (act.group?.stuck) { byId('hint').textContent = act.group.stuck; act.kind = 'none'; return; }
   save();
   act.from = past.at(-1);
   touched(false);
-  if (act.kind === 'turn' && !act.body.still) { act.local = localPoint(act.body, ...knob()); act.joined = world.joints.some(j => j.places?.some(p => p.body === act.body) || j.a === act.body || j.b === act.body); return; }
-  act.group = together(world, act.end ?? act.body, act.from.all);
-  if (!act.group.stuck) return;
-  byId('hint').textContent = act.group.stuck;
-  past.pop();
-  panel.buttons.undo.disabled = !past.length;
-  act.kind = 'none';
+  if (loose) { act.local = localPoint(act.body, ...knob()); act.joined = world.joints.some(j => j.places?.some(p => p.body === act.body) || j.a === act.body || j.b === act.body); return; }
 }
 /** Try the world with something moved from where it was. If that would tear a joint, it stays where it still held. */
 function attempt(all) {
@@ -849,7 +861,7 @@ function lift(event) {
   if (act.moved && (['lamp', 'set', 'turn'].includes(act.kind) || act.hand && !running)) { film.changed(); pack(); } // the link has where it ended
   if (event.type === 'pointerup') {
     if (act.kind === 'draw') { if (act.moved || tool === 'ball') finish(); } else if (act.kind === 'press') press(act.x, act.y);
-    else if (!act.moved && act.kind !== 'lamp' && act.kind !== 'turn') pick(act.body ?? null);
+    else if (!act.moved && !act.quiet && act.kind !== 'lamp' && act.kind !== 'turn') pick(act.body ?? null);
   }
   if (act.kind === 'draw') draft = null;
   act = null;

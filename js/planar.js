@@ -435,11 +435,11 @@ export function planarWorld(description = {}) {
     }) : []);
     const ropes = world.joints.filter(j => j.pulls), long = new Set();
     for (let i = 0; i < 6; i++) {
-      const more = ropes.filter(j => !long.has(j) && j.rows[0].C > 1e-9);
+      const more = ropes.filter(j => !long.has(j) && j.rows[0].C > 1e-4 * j.rest);
       for (const it of more) long.add(it);
       if (i ? more.length : past.length || more.length) join([...own, ...past, ...long]); else break;
     }
-    return max(0, ...own.flatMap(j => j.rows.map(r => abs(r.C))), ...past.map(j => abs(j.rows[0].C)), ...ropes.map(j => j.rows[0].C));
+    return max(0, ...own.flatMap(j => j.rows.map(r => abs(r.C))), ...past.map(j => abs(j.rows[0].C)), ...[...long].map(j => j.rows[0].C));
   }
   function join(own) {
     const all = jointSystem(own);
@@ -889,6 +889,8 @@ export function planarWorld(description = {}) {
   };
   /** The world as it is now, as a plain description that builds it again. */
   world.describe = () => {
+    // What each part of a rope has to spare. One that has just gone slack can be a hair too long.
+    const spare = parts => { const all = parts.map(j => j.taut ? 0 : -j.rows[0].C || 1e-12); return all.length > 1 ? all : all[0]; };
     const name = body => body === ground ? null : `b${body.id}`;
     const end = (body, at) => body === ground ? { at: [...at] } : { body: name(body), at: [at[0] + body.centre[0], at[1] + body.centre[1]] };
     const clean = given => { const { through, at, a, b, ...rest } = given; return rest; };
@@ -912,7 +914,7 @@ export function planarWorld(description = {}) {
         if (j.kind !== 'rope') return [{ ...clean(j.given), a: end(j.a, j.la ?? [0, 0]), b: end(j.b, j.lb ?? [0, 0]), ...(j.kind === 'rod' ? { length: j.length } : {}) }];
         if (ropes.has(j.whole)) return [];
         ropes.add(j.whole);
-        return [{ ...clean(j.given), slack: j.taut ? 0 : max(0, -j.rows[0].C), through: j.whole.map(p => ({ ...end(p.body, p.at), ...(p.r ? { r: p.r, turn: p.turn, grip: p.grip } : {}) })) }];
+        return [{ ...clean(j.given), slack: spare(world.joints.filter(k => k.whole === j.whole)), through: j.whole.map(p => ({ ...end(p.body, p.at), ...(p.r ? { r: p.r, turn: p.turn, grip: p.grip } : {}) })) }];
       }),
       springs: world.springs.map(s => ({ ...clean(s.given), a: end(s.a, s.la), b: end(s.b, s.lb), rest: s.rest })),
       gases: world.gases.map(g => ({ ...clean(g.given), a: end(g.a, g.la), b: end(g.b, g.lb), pressure: g.p0 * (g.start / reach(g)) ** g.gamma })),

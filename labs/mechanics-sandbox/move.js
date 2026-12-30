@@ -102,14 +102,16 @@ export function gripOf(world, body, at) {
   return min(0.5 / (28 * world.dt) * own, max(own, whole / 4, felt < Infinity ? felt : 0));
 }
 
-const KEPT = ['seen', 'memo', 'way', 'next']; // what the scenes write on a world
+const KEPT = ['seen', 'memo', 'way', 'next', 'pushed', 'held']; // what the scenes write on a world
 /** The world as it is now, to come back to: its description, and what a description doesn't say. */
-export const freeze = world => ({ all: world.describe(), time: world.time, ...Object.fromEntries(KEPT.filter(key => world[key] !== undefined).map(key => [key, structuredClone(world[key])])) });
+export const freeze = world => ({ all: world.describe(), time: world.time, forces: world.bodies.map(b => [b.fx, b.fy, b.ft]), ...Object.fromEntries(KEPT.filter(key => world[key] !== undefined).map(key => [key, structuredClone(world[key])])) });
 /** The world from then, or from another description at that time. `make` builds a world. */
 export function thaw(frozen, make, all = frozen.all) {
   const world = make(all);
   world.time = frozen.time;
   for (const b of world.bodies) b.born = world.time;
+  // A step begins with the forces that the last one ended with.
+  if (frozen.forces && all === frozen.all) world.bodies.forEach((b, i) => { [b.fx, b.fy, b.ft] = frozen.forces[i]; });
   for (const key of KEPT) if (frozen[key] !== undefined) world[key] = structuredClone(frozen[key]);
   return world;
 }

@@ -36,8 +36,8 @@ longer measures, and Start over brings it back. The sums are in [`move.js`](../l
 ## Going back in time
 
 The slider under the picture goes back through the last twenty seconds, and Play goes on from there. [`tape.js`](../labs/mechanics-sandbox/tape.js) keeps the whole world four times each second and steps
-again from the last of these moments to the one that you ask for. The steps are the same, but for how contacts begin, so in the scenes that the tests try you see what you saw to a tenth of a millimetre. The
-exception is the machine in which everything moves everything, where the smallest difference grows within a second. While a hand pulls, the moments are twenty each second and nothing is stepped again.
+again from the last of these moments to the one that you ask for. The steps are the same, but for how contacts begin, so in the scenes that the tests try you see what you saw to a tenth of a millimetre. Where
+the smallest difference grows fast, it can still go another way from there on. While a hand pulls, the moments are twenty each second and nothing is stepped again.
 
 ## Everything moves everything
 
@@ -57,8 +57,8 @@ through the cell alone. The rocket burns for about a minute and a half, and the 
 
 **Nudge something** builds the world twice as it is at that moment, gives one part of one of them a push of about a third of a metre per second, and
 lets both go on. A part gets a red rim as soon as it is a millimetre away from its twin. The [tests](../tests/mechanics-everything.test.mjs) do
-this without the attraction between bodies, which would link every pair directly: from one moment six seconds into the run, a nudge to any part
-(for the jelly, four of its twelve lumps) moves all the others by more than a millimetre within three seconds. Two runs without
+this without the attraction between bodies, which would link every pair directly: from one moment three seconds into the run, a nudge to any part
+(for the jelly, four of its twelve lumps) moves all the others by more than a millimetre within three and a half seconds. From other moments the last of them can take five seconds or more. Two runs without
 a nudge stay the same to the last digit. Without motor, rocket and snow the energy only goes down.
 
 ## How far to trust it

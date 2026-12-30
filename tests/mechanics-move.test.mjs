@@ -129,10 +129,25 @@ test('going back in time gives what was there, in every scene', () => {
       const then = film.at(time, step, Infinity), was = seen.get(then.time.toFixed(6));
       near(then.time, time, w.dt, scene.id);
       assert.ok(was && was.length === then.bodies.length, scene.id);
-      // In the machine where everything moves everything the light on a cell sets the motor, so a rounding error soon shows.
-      assert.ok(apart(places(then), was) < (scene.id === 'everything' ? 0.03 : 1e-4), `${scene.id} at ${time}: ${apart(places(then), was)}`);
+      assert.ok(apart(places(then), was) < 1e-4, `${scene.id} at ${time}: ${apart(places(then), was)}`);
     }
     assert.ok(film.marks <= 6);
+  }
+});
+
+test('what a scene does once is not done again after going back', () => {
+  for (const scene of scenes.filter(it => it.each)) {
+    const p = starting(scene), w = built(scene), step = it => { it.step(it.dt); scene.each(it, p); }, end = scene.id === 'overboard' ? 5 : 1.6;
+    while (w.time < end) {
+      if (Math.floor(w.time / 0.5) !== Math.floor((w.time - w.dt) / 0.5) && w.time > 0.1) {
+        const again = thaw(freeze(w), planarWorld), on = thaw(freeze(w), planarWorld);
+        const speeds = it => it.bodies.map(b => [b.vx, b.vy]), was = speeds(w);
+        step(again); step(w);
+        assert.equal(again.bodies.length, w.bodies.length, scene.id);
+        speeds(again).forEach((v, i) => assert.ok(hypot(v[0] - w.bodies[i].vx, v[1] - w.bodies[i].vy) < 0.01, `${scene.id} at ${w.time}: body ${i} went from ${was[i]} to ${v} and not ${[w.bodies[i].vx, w.bodies[i].vy]}`));
+        assert.equal(on.time, again.time - again.lastStep);
+      } else step(w);
+    }
   }
 });
 
@@ -142,6 +157,9 @@ test('the last twenty seconds are kept, a change by hand is a mark, and nothing 
   assert.ok(film.from > 9.5 && film.from <= 10.01 && film.marks < 90);
   near(film.at(20, step).bodies[0].x, 20, 0.02);
   near(film.at(3, step).time, film.from, 1e-9); // no further back than that
+  assert.equal(film.short, null);
+  film.at(20.2, step, 0);
+  near(film.short, 20.2); // no time to step at all
   w.bodies[0].x = 100;
   film.changed();
   film.note(w);
