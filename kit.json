@@ -17,6 +17,7 @@
   "Nonlinear dynamics and chaos": "Simple rules whose motion nobody can foresee for long."
  },
  "labs": {
+  "mechanics-sandbox": {"title": "Mechanics sandbox", "area": "Newton’s laws and conservation", "level": "first course", "tags": ["sandbox", "educational"], "related": ["inverted-oscillator"]},
   "inverted-oscillator": {"title": "Catching an inverted oscillator", "area": "Oscillations", "level": "second course", "tags": ["educational"], "related": ["QMKit/feedback-cooling"]}
  },
  "elsewhere": {
