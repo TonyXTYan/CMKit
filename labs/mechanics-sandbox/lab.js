@@ -136,6 +136,7 @@ function loop(now) {
   }
   if (act?.kind === 'hold' && act.moved && !running) drag(...whereIs(pointer)); // what hangs together may need a few goes to follow
   weigh?.();
+  keepLink(now);
   panel.clock(scrub?.short ?? world.time, film.marks ? film.from : world.time, scrub ? film.to : world.time);
   paint();
 }
@@ -937,24 +938,30 @@ const all = gallery(byId('gallery'), { scenes, groups, still, now: () => scene, 
 
 // --- links --------------------------------------------------------------------------------------------------------------
 // What was built by hand goes into the link too, squeezed. Too long a link breaks in some mail programs, so there is a limit.
-let packing = 0;
-function pack() {
-  clearTimeout(packing);
-  own = null;
-  packing = setTimeout(async () => {
-    const plain = JSON.stringify({ ...freeze(world), forces: undefined, way: undefined }, (key, value) => typeof value === 'number' ? Number(value.toPrecision(7)) : value);
+// It has the very moment that is shown while the time stands still, and one of less than a second ago while it runs.
+let changes = 0, packing = false, packed = {};
+const pack = () => { changes++; };
+const fresh = now => packed.changes === changes && (packed.time === world.time || running && now - packed.at < 700);
+async function keepLink(now) {
+  if (!edited || packing || now - (packed.at ?? -Infinity) < (running ? 500 : 100) || packed.changes === changes && packed.time === world.time) return;
+  packing = true;
+  const it = { changes, time: world.time, at: now }, plain = JSON.stringify({ ...freeze(world), forces: undefined, way: undefined }, (key, value) => typeof value === 'number' ? Number(value.toPrecision(7)) : value);
+  let text = '';
+  try {
     const bytes = new Uint8Array(await new Response(new Blob([plain]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
-    let text = '';
     for (const byte of bytes) text += String.fromCharCode(byte);
-    own = btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }, 300);
+    text = btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  } catch { text = null; }
+  own = text;
+  packed = it;
+  packing = false;
 }
 async function unpack(text) {
   const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
 }
 const link = () => new URLSearchParams({ scene: scene.id, ...Object.fromEntries(Object.entries(p).map(([key, value]) => [`n-${key}`, value])), ...panel.link(), ...(edited && own ? { own } : {}) }).toString();
-const tooMuch = () => edited && (own === null ? 'One moment, and try again' : own.length > 7000 ? 'This one is too big for a link' : '');
+const tooMuch = () => edited && (!fresh(performance.now()) ? 'One moment, and try again' : own === null ? 'This browser can’t pack what you built' : own.length > 7000 ? 'This one is too big for a link' : '');
 
 // --- start --------------------------------------------------------------------------------------------------------------
 panel = labPanel(root, {
