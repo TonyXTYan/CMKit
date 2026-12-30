@@ -90,6 +90,18 @@ export function turnedAbout(description, group, [cx, cy], angle) {
   spots(all, group, change);
   return all;
 }
+/**
+ * The mass that a hand on a body is made for, so that it can also lift what hangs on it. What it feels there, or a quarter of all that is joined to
+ * it if that is more, but never so much more than its own that the grip would ring: its damping, 28 m each second, has to stay well below one over the step.
+ */
+export function gripOf(world, body, at) {
+  const reach = list => { const all = new Set([body]); for (const b of all) for (const it of list) if (it.includes(b)) for (const other of it) if (!other.still) all.add(other); return [...all].reduce((sum, b) => sum + b.m, 0); };
+  const ends = list => list.map(it => it.places?.map(p => p.body) ?? [it.a, it.b]), whole = reach(ends([...world.joints, ...world.springs])), own = reach(ends(world.joints.filter(j => j.kind === 'weld')));
+  if (!world.joints.some(j => j.a === body || j.b === body || j.places?.some(p => p.body === body))) return min(0.5 / (28 * world.dt) * own, max(own, whole / 4));
+  const felt = world.heft(body, at);
+  return min(0.5 / (28 * world.dt) * own, max(own, whole / 4, felt < Infinity ? felt : 0));
+}
+
 const KEPT = ['seen', 'memo', 'way', 'next']; // what the scenes write on a world
 /** The world as it is now, to come back to: its description, and what a description doesn't say. */
 export const freeze = world => ({ all: world.describe(), time: world.time, ...Object.fromEntries(KEPT.filter(key => world[key] !== undefined).map(key => [key, structuredClone(world[key])])) });

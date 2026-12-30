@@ -21,6 +21,10 @@ Choices, with their reasons:
   for contrast and colour blindness hold for it, and `panel.css` needs its colours for the panel. Tony chose Chalk and paper to open with.
 - **One panel, one set of looks, any canvas** (`js/lab-panel/`). Tony asked on 30 December for the large labs of the kits to have the same theme, their controls in the panel, and
   canvases of any size with one that fills the screen. The files know nothing of mechanics, and ThermoKit copies them at a pinned commit. The size of the canvas never enters the sums.
+- **Anything can be dragged** (`move.js`). Tony expected that on 30 December, and ramps, tanks and pivots could not be. What stands still moves on a description of the world as it was when the drag began, with
+  all that only makes sense with it, so nothing drifts. Joined things that are dragged while the time stands still go where a mass-weighted step puts them (`world.pull`).
+- **The time has a bar under the picture**, with a slider to go back (`tape.js`), because Tony asked for better controls. Settings are at the left and tools at the right, as Joule Box has them, and the picture
+  and the panel fill the window as in the other kits.
 - **JavaScript only for now.** The load of a scene is under a third of real time, so Rust or a graphics card would only pay for heaps of
   hundreds of bodies.
 - No scene or picture was copied from Algodoo.

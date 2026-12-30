@@ -491,7 +491,7 @@ export function planarWorld(description = {}) {
         for (const b of world.bodies) place(b);
         measure();
         const apart = settle(), next = hypot(...off());
-        better = apart < 1e-7 && next < far * (1 - 1e-6);
+        better = apart < 1e-7 && next < far * (1 - 1e-8);
         if (better) { far = next; break; }
         world.bodies.forEach((b, k) => { [b.x, b.y, b.a] = was[k]; place(b); });
         measure();

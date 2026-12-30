@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { planarWorld } from '../js/planar.js';
+import { gripOf } from '../labs/mechanics-sandbox/move.js';
 import { sceneOf, scenes, starting } from '../labs/mechanics-sandbox/scenes.js';
 
 const chance = seed => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
@@ -18,7 +19,8 @@ function handle(scene, seed, { pulls = 2.5, end = 3.5, each = 0.5, from = 0, loo
     if (w.time < pulls) {
       if (w.time >= until) {
         const free = w.bodies.filter(b => !b.still && !b.given.unseen);
-        w.hands = [{ body: free[Math.floor(next() * free.length)], at: [0, 0], x: x[0] + (x[1] - x[0]) * next(), y: y[0] + (y[1] - y[0]) * next(), stiff: 14 }];
+        const body = free[Math.floor(next() * free.length)];
+        w.hands = [{ body, at: [0, 0], x: x[0] + (x[1] - x[0]) * next(), y: y[0] + (y[1] - y[0]) * next(), stiff: 14, m: gripOf(w, body, [0, 0]) }];
         until = w.time + each;
       }
     } else if (w.hands.length) { w.hands = []; w.step(); energy = w.energy().total; }

@@ -4,7 +4,7 @@ import { planarWorld, pointOf, localPoint } from '../../js/planar.js';
 import { draw, fitView, keepUp } from './draw.js';
 import { apart, twins } from './everything.js';
 import { looks, mix } from './looks.js';
-import { endAt as endNear, endsOf, freeze, shifted, thaw, together, turnedAbout } from './move.js';
+import { endAt as endNear, endsOf, freeze, gripOf, shifted, thaw, together, turnedAbout } from './move.js';
 import { show as number } from './practice.js';
 import { cornerOf, gripAt, nudgeOnto, outlineOn, radiusOf, sizeIn, stepAt, toGrid, turned, turnedTo } from './snap.js';
 import { groups, sceneOf, scenes, shuffled, starting } from './scenes.js';
@@ -132,14 +132,17 @@ function loop(now) {
     listen();
     if (over()) { running = false; buttons(); }
   }
+  if (wanted !== null) { goTo(wanted); wanted = null; }
   if (act?.kind === 'hold' && act.moved && !running) drag(...whereIs(pointer)); // what hangs together may need a few goes to follow
   panel.clock(world.time, film.marks ? film.from : world.time, scrub ? film.to : world.time);
   paint();
 }
 /** The time stands still while something that carries others is moved. */
 const waits = () => Boolean(act?.moved) && ['set', 'turn'].includes(act.kind);
+let wanted = null; // the time that the slider asks for, which the next frame shows
+const seek = time => { wanted = time; };
 /** Go to another time of the last seconds. Whatever came after it is still there, until the world goes on from here. */
-function seek(time) {
+function goTo(time) {
   if (!film.marks) return;
   if (!scrub) {
     if (running) { running = false; buttons(); }
@@ -410,9 +413,9 @@ function rewrite(body, change) {
   pick(world.bodies[at] ?? null);
 }
 function pick(body) {
-  picked = body && !body.given.unseen && !body.parts.some(part => part.kind === 'half') ? body : null;
+  picked = body && !body.given.unseen ? body : null;
   record = [];
-  turns = !picked || picked.moves || picked.still && (it => it.stuck || it.stiff)(together(world, picked)) ? null : { zero: picked.a };
+  turns = !picked || picked.moves || open(picked) || picked.still && (it => it.stuck || it.stiff)(together(world, picked)) ? null : { zero: picked.a };
   tidy();
   const box = byId('thing');
   box.hidden = !picked;
@@ -458,8 +461,9 @@ function tidy() {
   piece.hidden = !picked;
   if (!picked) { piece.replaceChildren(); return; }
   const button = (words, title, act) => { const it = Object.assign(document.createElement('button'), { type: 'button', textContent: words, title, onclick: () => act(picked) }); return it; };
-  piece.replaceChildren(...picked.moves ? [] : [button(picked.still ? 'Let it move' : 'Nail it down', '', body => rewrite(body, it => { if (body.still) { delete it.fixed; it.density ??= 600; it.friction ??= 0.4; } else it.fixed = true; }))],
-    button('Copy', '', copy), button('Remove', 'Delete', erase), button('Done', 'Esc', () => pick(null)));
+  const ground = picked.moves || open(picked);
+  piece.replaceChildren(...ground ? [] : [button(picked.still ? 'Let it move' : 'Nail it down', '', body => rewrite(body, it => { if (body.still) { delete it.fixed; it.density ??= 600; it.friction ??= 0.4; } else it.fixed = true; }))],
+    ...ground ? [] : [button('Copy', '', copy)], button('Remove', 'Delete', erase), button('Done', 'Esc', () => pick(null)));
 }
 let side = '';
 /** They stand where the picked thing is not. */
@@ -548,8 +552,10 @@ for (const type of ['keydown', 'keyup']) addEventListener(type, turnAbout);
 addEventListener('blur', () => turnAbout({ altKey: false }));
 /** How far apart the places to snap to are, or 0 for no snapping. */
 const step = () => showing.snap !== other ? stepAt(view.scale) : 0;
+/** Whether a body is open ground, a wall or a floor without an end. */
+const open = body => body.parts.some(part => part.kind === 'half');
 /** The middle of a thing, or null for open ground, which has none. */
-const middleOf = body => body.parts.some(part => part.kind === 'half') ? null : [body.x, body.y];
+const middleOf = body => open(body) ? null : [body.x, body.y];
 /** Where what is being drawn would start or end for a pointer at [x, y]. */
 function land(at, from = null) {
   const size = step();
@@ -715,7 +721,7 @@ function under(x, y) {
   const wheel = body && !body.still && body.parts.every(part => part.kind === 'disc') ? 0.35 * (body.x1 - body.x0) : Infinity;
   const end = endNear(ends ??= endsOf(world), [x, y], min(near(touching ? 18 : 10), wheel));
   if (end && !(body && !body.still && hypot(body.x - end.at[0], body.y - end.at[1]) > wheel)) return { kind: 'set', end, body };
-  if (!body || body.parts.some(part => part.kind === 'half')) return null;
+  if (!body || open(body)) return null;
   return body.still ? { kind: 'set', body } : { kind: 'hold', body };
 }
 /** The knob that turns what is picked, in metres, or null where there is nothing to turn. */
@@ -743,7 +749,7 @@ canvas.addEventListener('pointerdown', event => {
     if (top && hypot(x - top[0], y - top[1]) < near(touching ? 24 : 14)) Object.assign(act, { kind: 'turn', body: picked });
     else {
       const it = aim = under(x, y);
-      if (!it) Object.assign(act, { kind: 'pan', body: null, view: { ...view } });
+      if (!it) Object.assign(act, { kind: 'pan', body: movable(x, y) ?? null, view: { ...view } }); // open ground has numbers too
       else Object.assign(act, it, it.kind === 'lamp' ? { end: hypot(x - it.lamp.at[0], y - it.lamp.at[1]) > near(12) } : it.kind === 'hold' ? { local: localPoint(it.body, x, y) } : {});
     }
   } else if (!['pin', 'rub', 'motor'].includes(tool)) { act.kind = 'draw'; const from = land([x, y]); draft = { from, to: from, points: [[x, y]], on: movable(x, y) ?? null, off: null }; }
@@ -780,9 +786,7 @@ canvas.addEventListener('pointermove', event => {
 });
 function hold() {
   if (!edited || !running) { save(); touched(); } // a grip changes the course of things, so the problem no longer measures
-  act.hand = { body: act.body, at: act.local, x: act.x, y: act.y, stiff: 14 };
-  // Strong enough for what is joined to it, but not so strong that a small wheel moves a mountain.
-  if (world.joints.some(j => j.a === act.body || j.b === act.body)) act.hand.m = min(12 * act.body.m, max(act.body.m, world.heft(act.body, act.local)));
+  act.hand = { body: act.body, at: act.local, x: act.x, y: act.y, stiff: 14, m: gripOf(world, act.body, act.local) };
   if (running) world.hands.push(act.hand);
 }
 function drag(x, y) {
