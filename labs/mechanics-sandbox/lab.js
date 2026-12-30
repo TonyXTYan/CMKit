@@ -155,6 +155,7 @@ function goTo(time) {
     byId('felt').hidden = true;
   }
   if (act) { letGo(); act = draft = null; } // what another finger holds is of another time
+  pack(); // a link made of the time that is left would tell of a future that no longer comes
   swap(film.at(time, onward));
   scrub.short = film.short;
   inspect(); // it may have had other numbers then
