@@ -37,6 +37,9 @@ Browser callback rates for these four Chromium rows were 51.3, 59.8,
 60.0 and 59.5 Hz respectively, against an idle 60.5 Hz. Even with spare
 compute time the scheduler can miss a refresh. A larger particle count,
 different motion or busier host can change the result substantially.
+On a repeat of the 240-frame Chromium C/Wasm PBF test, the p95 was
+8.10 ms, the maximum was 19.0 ms and the callback rate was 59.7 Hz.
+One of the 480 samples across the two runs exceeded 16.67 ms.
 
 ### Optional Wasm SIMD experiment
 

@@ -113,8 +113,11 @@ fn segment(a: vec4f, v: vec3f, start: vec3f, end: vec3f) -> Hit {
 
 fn box(a: vec4f, v: vec3f, lo: vec3f, hi: vec3f) -> Hit {
   let x = a.xyz;
-  let end = x+v*dt;
-  let pad = a.w*(1.0+tolerance);
+  let travel = v*dt;
+  let end = x+travel;
+  // Match both inStep's time tolerance and snap's radius tolerance.
+  // Rounding a long sweep can shift the endpoint by more than the latter.
+  let pad = vec3f(a.w*(1.0+tolerance)) + tolerance*abs(travel);
   if (any(min(x,end) > hi+pad) || any(max(x,end) < lo-pad)) { return miss; }
   let point = clamp(x,lo,hi);
   let delta = x-point;

@@ -70,7 +70,10 @@ to the relative line of flight. The first entry is half a chord
 the distance to entry by rationalising the subtraction. A segment sweep
 tests its end caps and the intervening cylinder. A solid axis-aligned box
 uses its faces, edges and vertices so a ball can skim a rounded corner
-without a false hit against an enlarged rectangular slab.
+without a false hit against an enlarged rectangular slab. The initial
+box bounds check includes the rounding allowance for both the radius
+and the distance travelled along each axis. This keeps endpoint hits
+in the search when a long sweep finishes close to a face.
 
 Count accepted contacts per row, find the minimum non-negative time by
 an atomic minimum of unsigned float bits and scan the counts to obtain
@@ -110,11 +113,13 @@ the detector. The context owns all low-level resources.
   16 single-precision spacings at one, relative to the radius or dt.
   Very close tangencies and almost coincident features can change
   classification under rounding.
-- [Device tests](../tests/validate-gpu-contacts.mjs) compare 1,252 records
-  across seven searches against exhaustive CPU sweeps. Cases include
+- [Device tests](../tests/validate-gpu-contacts.mjs) compare 1,254 records
+  across nine searches against exhaustive CPU sweeps. Cases include
   static and moving bodies, tangencies, a near miss at a box corner and
-  a zero-length segment. The component tolerances are 2 × 10⁻⁵ m for
-  depth and point, 2 × 10⁻⁵ s for time and 2 × 10⁻⁴ for the normal.
+  a zero-length segment. A 19.8 m sweep reaches a box face exactly at
+  the end of the interval while a sweep 0.1 mm shorter misses it. The
+  component tolerances are 2 × 10⁻⁵ m for depth and point, 2 × 10⁻⁵ s
+  for time and 2 × 10⁻⁴ for the normal.
   On SwiftShader 5.0.0 the largest differences were below 4.16 × 10⁻⁷ m,
   2.04 × 10⁻⁷ s and 1.12 × 10⁻⁶ respectively.
 

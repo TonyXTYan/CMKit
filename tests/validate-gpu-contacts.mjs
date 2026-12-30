@@ -145,6 +145,17 @@ export async function validateContacts(device) {
   const response = resolveContact({x:[-0.5,0],v:[10,0],m:1},null,test[0],{restitution:0.5});
   check(test[0].time === 0.25 && response.a.v[0] === -5,'Missed the fast disc');
 
+  // In f32, 20 - 19.8 leaves 0.20000076. The first ball touches at
+  // exactly one second. The second falls short by 0.1 mm.
+  for (const dimension of [2,3]) {
+    const balls = [19.8,19.7999].map((speed,i) => dimension === 2
+      ? { x:[-20,0.25+0.5*i], v:[speed,0], r:0.2 }
+      : { x:[0.25+0.5*i,0.5,20], v:[0,0,-speed], r:0.2 });
+    const target = dimension === 2 ? { min:[0,0],max:[1,1] } : { min:[0,0,-1],max:[1,1,0] };
+    const hits = await run(balls,{ dimension,dt:1,maxSpeed:20,maxRadius:0.2,boxes:[target] });
+    check(hits.length === 1 && hits[0].a === 0 && hits[0].kind === 'box','Swept box endpoint');
+  }
+
   // Grazing and near-miss corner, exact endpoint, two moving centres,
   // initial penetration, zero-length obstacle and a central line hit.
   await run([[-3,1.5],[-3,1.51],[0,0],[1,1],[6,0],[3,0]].map((x,i) =>
