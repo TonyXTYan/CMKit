@@ -674,7 +674,7 @@ async function unpack(text) {
   const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
 }
-const link = () => new URLSearchParams({ scene: scene.id, ...Object.fromEntries(Object.entries(p).map(([key, value]) => [`n-${key}`, value])), ...(style === FIRST ? {} : { style }), ...(edited && own ? { own } : {}) }).toString();
+const link = () => new URLSearchParams({ scene: scene.id, ...Object.fromEntries(Object.entries(p).map(([key, value]) => [`n-${key}`, value])), style, ...(edited && own ? { own } : {}) }).toString();
 const tooMuch = () => edited && (own === null ? 'One moment, and try again' : own.length > 7000 ? 'This one is too big for a link' : '');
 
 // --- the look -----------------------------------------------------------------------------------------------------------

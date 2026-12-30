@@ -37,6 +37,14 @@ for (const [title, theme] of dressed) test(`${title}: every scene can be drawn, 
   }
 });
 
+test('a face lies over ropes, and what is nearer than a face lies over it', () => {
+  const box = (at, colour, more) => ({ shape: { box: [1, 1] }, at, mass: 1, colour, ...more }), order = [];
+  const world = planarWorld({ gravity: 0, bodies: [{ shape: { disc: 0.5 }, at: [0, 0], mass: 1, face: 'cat', colour: '#111111' }, box([0.3, 0], '#222222', { depth: 2 }), box([5, 0], '#333333', { depth: 2 }), box([0, 0.3], '#444444')] });
+  const c = new Proxy({ measureText: () => ({ width: 1 }) }, { get: (all, key) => all[key] ?? (() => {}), set: (all, key, value) => { if (key === 'fillStyle' && /^#(1|2|3|4)\1{5}$/.test(value)) order.push(value[1]); all[key] = value; return true; } });
+  draw(c, world, { theme: looks.plain.dark, view: { x: 0, y: 0, scale: 40 }, ...frame });
+  assert.equal(order.filter((it, i) => it !== order[i - 1]).join(''), '42312'); // all but the cat, the cat, and once more what is nearer and in its way
+});
+
 // --- what can be read ---------------------------------------------------------------------------------------------------
 const linear = colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const light = colour => { const [r, g, b] = linear(colour); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
