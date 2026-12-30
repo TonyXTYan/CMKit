@@ -3,6 +3,7 @@ import { draw, fitView, keepUp } from './draw.js';
 import { apart, twins } from './everything.js';
 import { looks, mix } from './looks.js';
 import { show as number } from './practice.js';
+import { cornerOf, gripAt, nudgeOnto, outlineOn, radiusOf, sizeIn, stepAt, toGrid, turned, turnedTo } from './snap.js';
 import { groups, sceneOf, scenes, shuffled, starting } from './scenes.js';
 
 const byId = id => document.getElementById(id), { abs, hypot, max, min, PI } = Math;
@@ -17,7 +18,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let scene, p = {}, world, view, home, size = [800, 500], keep = {}, before = 0, owed = 0;
 let running = false, picked = null, tool = 'grab', made = 'wood', gauge = null, found, edited = false, own = '', past = [], told = false;
 let record = [], pointer = [0, 0], draft = null, streak = 0, scored = false, echo = null;
-const showing = { velocity: false, forces: false };
+const showing = { velocity: false, forces: false, snap: false };
 
 // --- the scene ----------------------------------------------------------------------------------------------------------
 const guessOf = () => { const value = byId('guess').valueAsNumber; return Number.isFinite(value) ? value : null; };
@@ -227,12 +228,13 @@ function marks() {
 function paint() {
   const [w, h] = size, c = ready(canvas, w, h);
   draw(c, world, { view, width: w, height: h, theme: lighting(scene), show: showing, picked, keep, marks: marks(), look: pointer, lit: lit() });
-  if (draft) sketch(c);
+  if (draft) sketch(c); else mark(c);
   if (!graph.hidden) plot();
   if (picked) reading();
 }
 const X = x => size[0] / 2 + (x - view.x) * view.scale, Y = y => size[1] / 2 - (y - view.y) * view.scale;
-const place = event => { const box = canvas.getBoundingClientRect(); return [view.x + (event.clientX - box.left - size[0] / 2) / view.scale, view.y - (event.clientY - box.top - size[1] / 2) / view.scale]; };
+const whereIs = ([px, py]) => [view.x + (px - size[0] / 2) / view.scale, view.y - (py - size[1] / 2) / view.scale];
+const place = event => { const box = canvas.getBoundingClientRect(); return whereIs([event.clientX - box.left, event.clientY - box.top]); };
 
 // --- graphs -------------------------------------------------------------------------------------------------------------
 // For something that turns about a fixed pin or rod the natural coordinate is its angle, for anything else where it is.
@@ -406,7 +408,8 @@ function copy(body) {
   save();
   const it = structuredClone(world.describe().bodies[world.bodies.indexOf(body)]);
   delete it.name;
-  it.at = [it.at[0] + 0.3 * (body.x1 - body.x0) + 0.1, it.at[1] + 1.1 * min(2, body.y1 - body.y0)];
+  const size = step(), aside = [0.3 * (body.x1 - body.x0) + 0.1, 1.1 * min(2, body.y1 - body.y0)].map(v => size ? Math.ceil(v / size) * size : v);
+  it.at = [it.at[0] + aside[0], it.at[1] + aside[1]];
   if (!body.still) it.v = [0, 0];
   const made = world.addBody(it);
   touched();
@@ -439,9 +442,51 @@ const tools = {
   light: ['Light', '<path d="M4 9h7v6H4zM11 12h9M17 8.500l3 3.500-3 3.500"/>', 'Press where the lamp goes and drag the way it shines. Glass and water bend its light.'],
   rub: ['Remove', '<path d="M6 7h12M10 7V5h4v2M8 7l1 12h6l1-12"/>', 'Click on what should go.'],
 };
-byId('tools').innerHTML = Object.entries(tools).map(([key, [name, path]]) => `<button data-tool="${key}" aria-pressed="${key === tool}">${icon(path)}${name}</button>`).join('') + `<label>Made of <select id="made">${Object.entries(stuff).map(([key, { name }]) => `<option value="${key}">${name}</option>`).join('')}</select></label>`;
+byId('tools').innerHTML = Object.entries(tools).map(([key, [name, path]]) => `<button data-tool="${key}" aria-pressed="${key === tool}">${icon(path)}${name}</button>`).join('') + `<label>Made of <select id="made">${Object.entries(stuff).map(([key, { name }]) => `<option value="${key}">${name}</option>`).join('')}</select></label><button id="snap" aria-pressed="false" title="Snap to the grid (G). Hold Alt for the opposite.">${icon('<path d="M4 9h16M4 15h16M9 4v16M15 4v16"/><circle cx="15" cy="9" r="2.6" fill="currentcolor"/>')}Snap</button>`;
 byId('made').onchange = event => { made = event.target.value; };
 byId('tools').onclick = event => { const to = event.target.closest('[data-tool]')?.dataset.tool; if (to) use(to); };
+// --- snapping -----------------------------------------------------------------------------------------------------------
+const SNAP = 'cmkit-sandbox-snap';
+function snapping(yes) {
+  showing.snap = yes;
+  byId('snap').setAttribute('aria-pressed', yes);
+  landAgain();
+}
+byId('snap').onclick = () => {
+  snapping(!showing.snap);
+  try { localStorage.setItem(SNAP, showing.snap ? 'on' : ''); } catch { /* it lasts for this page */ }
+  byId('hint').textContent = showing.snap ? 'What you build now lands on the grid, and so does what you move while the time stands still. Hold Alt for the opposite.' : tools[tool][2];
+};
+try { snapping(localStorage.getItem(SNAP) === 'on'); } catch { /* no storage here */ }
+let other = false; // Alt is down
+/** Alt goes down or up, with the pointer at rest too. What is being drawn follows at once. */
+function turnAbout(event) {
+  if (other === event.altKey) return;
+  other = event.altKey;
+  landAgain();
+}
+/** What is being drawn follows when snapping goes on or off, or the picture is zoomed, on the way. A click stays one. */
+function landAgain() {
+  if (!draft || !act?.moved) return;
+  const at = whereIs(pointer);
+  draft.to = land(at, draft.from);
+  draft.off = movable(...at) ?? null;
+}
+for (const type of ['keydown', 'keyup']) addEventListener(type, turnAbout);
+addEventListener('blur', () => turnAbout({ altKey: false }));
+/** How far apart the places to snap to are, or 0 for no snapping. */
+const step = () => showing.snap !== other ? stepAt(view.scale) : 0;
+/** The middle of a thing, or null for open ground, which has none. */
+const middleOf = body => body.parts.some(part => part.kind === 'half') ? null : [body.x, body.y];
+/** Where what is being drawn would start or end for a pointer at [x, y]. */
+function land(at, from = null) {
+  const size = step();
+  if (!size || tool === 'shape' || tool === 'grab' || tool === 'rub' || tool === 'motor') return at;
+  if (tool === 'pin') { const body = lying(...at).at(-1); return body ? gripAt(at, size, 10 / view.scale, middleOf(body), (x, y) => lying(...at).every(b => hits(b, x, y, 0))) : toGrid(at, size); }
+  if (['spring', 'rod', 'rope'].includes(tool)) { const body = movable(...at); return gripAt(at, size, 10 / view.scale, body ? middleOf(body) : null, (x, y) => body ? hits(body, x, y, 0) : !movable(x, y)); }
+  if (!from) return toGrid(at, size);
+  return tool === 'box' || tool === 'water' ? cornerOf(from, at, size) : tool === 'light' ? turnedTo(from, at) : at;
+}
 function use(name) {
   tool = name;
   draft = null;
@@ -451,21 +496,42 @@ function use(name) {
 }
 const material = () => Object.fromEntries(Object.entries(stuff[made]).filter(([key]) => key !== 'name'));
 function sketch(c) {
-  const t = lighting(scene), { from, to, points } = draft;
+  const t = lighting(scene), { from, to, points } = draft, grid = step();
   c.strokeStyle = t.ink;
   c.lineWidth = 2;
   c.setLineDash([6, 5]);
   c.beginPath();
-  if (tool === 'ball') c.arc(X(from[0]), Y(from[1]), hypot(to[0] - from[0], to[1] - from[1]) * view.scale, 0, 7);
+  if (tool === 'ball') c.arc(X(from[0]), Y(from[1]), (grid ? radiusOf(from, to, grid) : hypot(to[0] - from[0], to[1] - from[1])) * view.scale, 0, 7);
   else if (tool === 'box' || tool === 'water') c.rect(X(min(from[0], to[0])), Y(max(from[1], to[1])), abs(to[0] - from[0]) * view.scale, abs(to[1] - from[1]) * view.scale);
   else if (tool === 'shape') points.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
   else { c.moveTo(X(from[0]), Y(from[1])); c.lineTo(X(to[0]), Y(to[1])); }
   c.stroke();
   c.setLineDash([]);
+  if (!grid || tool === 'shape') return;
+  c.font = `600 14px ${t.font}`;
+  c.textAlign = 'left';
+  c.textBaseline = 'bottom';
+  c.lineWidth = 4;
+  c.strokeStyle = t.paper;
+  c.fillStyle = t.ink;
+  const words = sizeIn(tool, from, to, grid), at = [min(pointer[0] + 14, size[0] - 90), max(pointer[1] - 10, 18)];
+  c.strokeText(words, ...at);
+  c.fillText(words, ...at);
 }
+/** A ring where the next press would start. */
+function mark(c) {
+  if (!step() || ['grab', 'rub', 'motor', 'shape'].includes(tool) || !hovering) return;
+  const [x, y] = land(whereIs(pointer));
+  c.strokeStyle = lighting(scene).ink;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(X(x), Y(y), 5, 0, 7);
+  c.stroke();
+}
+const lying = (x, y) => world.bodies.filter(b => !b.given.unseen && !b.ghost && hits(b, x, y, 0));
 const movable = (x, y) => world.bodies.findLast(b => !b.given.unseen && !(b.still && b.ghost) && hits(b, x, y, 6 / view.scale));
 const hits = (b, x, y, slack) => world.at(x, y) === b || (() => { const others = world.bodies; world.bodies = [b]; const hit = world.at(x, y, slack); world.bodies = others; return hit === b; })();
-const endAt = (x, y) => { const body = movable(x, y); if (!body) return { at: [x, y] }; const [a, b] = localPoint(body, x, y); return { body, at: [a + body.centre[0], b + body.centre[1]] }; };
+const endAt = (x, y, body = movable(x, y)) => { if (!body) return { at: [x, y] }; const [a, b] = localPoint(body, x, y); return { body, at: [a + body.centre[0], b + body.centre[1]] }; };
 /** Fewer corners on a line drawn by hand (Douglas and Peucker). */
 function simpler(points, tolerance) {
   if (points.length < 3) return points;
@@ -475,21 +541,26 @@ function simpler(points, tolerance) {
   return far > tolerance ? [...simpler(points.slice(0, at + 1), tolerance).slice(0, -1), ...simpler(points.slice(at), tolerance)] : [points[0], points.at(-1)];
 }
 function finish() {
-  const { from, to, points } = draft, d = hypot(to[0] - from[0], to[1] - from[1]), least = 8 / view.scale;
+  const { from, to, points, on } = draft, d = hypot(to[0] - from[0], to[1] - from[1]), least = 8 / view.scale, size = step();
+  const last = draft.off;
   draft = null;
   let body = null;
   const adding = act => { save(); try { act(); touched(); } catch (error) { undo(); byId('hint').textContent = `That one doesn’t work: ${error.message}.`; } };
-  if (tool === 'ball') adding(() => { body = world.addBody({ shape: { disc: max(d, 2 * least) }, at: from, ...material() }); });
+  if (tool === 'ball') adding(() => { body = world.addBody({ shape: { disc: size ? radiusOf(from, to, size) : max(d, 2 * least) }, at: from, ...material() }); });
   else if (tool === 'box' && d > least) adding(() => { body = world.addBody({ shape: { box: [max(least, abs(to[0] - from[0])), max(least, abs(to[1] - from[1]))] }, at: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], ...material() }); });
-  else if (tool === 'shape' && points.length > 3) adding(() => { body = world.addBody({ shape: { polygon: simpler([...points, points[0]], 3 / view.scale).slice(0, -1) }, at: [0, 0], ...material() }); });
-  else if (tool === 'water' && d > 3 * least) adding(() => {
+  else if (tool === 'shape' && points.length > 3) {
+    const rough = simpler([...points, points[0]], size ? 0.5 * size : 3 / view.scale).slice(0, -1), polygon = size ? outlineOn(rough, size) : rough;
+    if (!polygon.length) { byId('hint').textContent = 'That outline is too small for the grid. Zoom in, or draw a larger one.'; return; }
+    adding(() => { body = world.addBody({ shape: { polygon }, at: [0, 0], ...material() }); });
+  }
+  else if (tool === 'water' && (size ? min(abs(to[0] - from[0]), abs(to[1] - from[1])) > 0.5 * size : d > 3 * least)) adding(() => {
     const x = [min(from[0], to[0]), max(from[0], to[0])], y = [min(from[1], to[1]), max(from[1], to[1])], w = x[1] - x[0], h = y[1] - y[0], wide = max(0.05, 0.03 * w);
     for (const [at, box] of [[[x[0] - wide / 2, y[0] + 0.6 * h], [wide, 1.2 * h]], [[x[1] + wide / 2, y[0] + 0.6 * h], [wide, 1.2 * h]], [[(x[0] + x[1]) / 2, y[0] - wide / 2], [w + 2 * wide, wide]]]) world.addBody({ shape: { box }, at, fixed: true, friction: 0.4 });
     world.addPool({ x, bottom: y[0], level: y[1] });
   });
   else if (tool === 'light' && d > least) adding(() => { world.lamps.push({ at: from, angle: Math.atan2(to[1] - from[1], to[0] - from[0]) }); });
   else if (['spring', 'rod', 'rope'].includes(tool) && d > least) {
-    const a = endAt(...from), b = endAt(...to);
+    const a = endAt(...from, on), b = endAt(...to, last);
     if (a.body === b.body) { byId('hint').textContent = 'Both ends are on the same thing. Try from one to another.'; return; }
     adding(() => {
       if (tool === 'spring') { const m = min(a.body?.m || Infinity, b.body?.m || Infinity); world.addSpring({ a, b, k: Number.isFinite(m) ? 60 * m : 100, damping: Number.isFinite(m) ? 0.4 * m : 1 }); } else if (tool === 'rod') world.addJoint({ kind: 'rod', a, b });
@@ -499,7 +570,7 @@ function finish() {
   if (body) pick(body);
 }
 function press(x, y) {
-  const under = world.bodies.filter(b => !b.given.unseen && !b.ghost && hits(b, x, y, 0));
+  const under = lying(x, y);
   if (tool === 'rub') {
     const link = linkAt(x, y), body = movable(x, y);
     if (world.lamps.includes(link)) { save(); world.lamps = world.lamps.filter(it => it !== link); touched(); } else if (link || body) erase(link ?? body);
@@ -507,7 +578,7 @@ function press(x, y) {
     const top = under.at(-1);
     if (!top) { byId('hint').textContent = 'Click on something to pin it.'; return; }
     save();
-    world.addJoint({ kind: 'pin', a: under.length > 1 ? { body: under.at(-2) } : {}, b: { body: top }, at: [x, y] });
+    world.addJoint({ kind: 'pin', a: under.length > 1 ? { body: under.at(-2) } : {}, b: { body: top }, at: land([x, y]) });
     touched();
   } else if (tool === 'motor') {
     const body = under.findLast(b => !b.still);
@@ -531,18 +602,23 @@ canvas.addEventListener('pointerdown', event => {
   if (fingers.size > 2) return;
   const [x, y] = place(event);
   pointer = [event.offsetX, event.offsetY];
+  other = event.altKey;
+  hovering = true;
   act = { kind: 'press', x, y, at: pointer, moved: false };
   if (tool === 'grab') {
     const lamp = linkAt(x, y), body = movable(x, y);
     if (world.lamps.includes(lamp)) Object.assign(act, { kind: 'lamp', lamp, end: hypot(x - lamp.at[0], y - lamp.at[1]) > 12 / view.scale });
     else if (body && !body.still) Object.assign(act, { kind: 'hold', body, local: localPoint(body, x, y) });
     else Object.assign(act, { kind: 'pan', body, view: { ...view } });
-  } else if (!['pin', 'rub', 'motor'].includes(tool)) { act.kind = 'draw'; draft = { from: [x, y], to: [x, y], points: [[x, y]] }; }
+  } else if (!['pin', 'rub', 'motor'].includes(tool)) { act.kind = 'draw'; const from = land([x, y]); draft = { from, to: from, points: [[x, y]], on: movable(x, y) ?? null, off: null }; }
 });
+let hovering = false;
 const spread = () => { const [a, b] = [...fingers.values()]; return hypot(a[0] - b[0], a[1] - b[1]); };
 const middle = () => { const [a, b] = [...fingers.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
 canvas.addEventListener('pointermove', event => {
   pointer = [event.offsetX, event.offsetY];
+  other = event.altKey;
+  hovering = true;
   if (!act || !fingers.has(event.pointerId)) return;
   fingers.set(event.pointerId, pointer);
   if (act.kind === 'pinch') {
@@ -556,10 +632,10 @@ canvas.addEventListener('pointermove', event => {
   if (!act.moved && hypot(pointer[0] - act.at[0], pointer[1] - act.at[1]) < 4) return;
   if (!act.moved) { act.moved = true; if (act.kind === 'hold') hold(); if (act.kind === 'lamp') { save(); touched(); } }
   if (act.kind === 'pan') view = { ...act.view, x: act.view.x - (pointer[0] - act.at[0]) / view.scale, y: act.view.y + (pointer[1] - act.at[1]) / view.scale };
-  else if (act.kind === 'lamp') { const { lamp } = act; if (act.end || event.shiftKey) lamp.angle = Math.atan2(y - lamp.at[1], x - lamp.at[0]); else lamp.at = [x, y]; } else if (act.kind === 'draw') { draft.to = [x, y]; if (tool === 'shape') draft.points.push([x, y]); } else if (act.kind === 'hold') drag(x, y);
+  else if (act.kind === 'lamp') { const { lamp } = act; const size = step(), angle = Math.atan2(y - lamp.at[1], x - lamp.at[0]); if (act.end || event.shiftKey) lamp.angle = size ? turned(angle) : angle; else lamp.at = size ? toGrid([x, y], size) : [x, y]; } else if (act.kind === 'draw') { landAgain(); if (tool === 'shape') draft.points.push([x, y]); } else if (act.kind === 'hold') drag(x, y);
 });
 function hold() {
-  if (!edited) { save(); touched(); } // a grip changes the course of things, so the problem no longer measures
+  if (!edited || !running) { save(); touched(); } // a grip changes the course of things, so the problem no longer measures
   act.hand = { body: act.body, at: act.local, x: act.x, y: act.y, stiff: 14 };
   if (running) world.hands.push(act.hand);
 }
@@ -570,8 +646,11 @@ function drag(x, y) {
   if (running) { if (!world.hands.includes(hand)) world.hands.push(hand); return; }
   // While the time stands still a thing goes where it is put, and what is joined to it follows.
   const [px, py] = pointOf(body, act.local);
-  body.x += x - px;
-  body.y += y - py;
+  const size = step(), was = [body.x, body.y, body.x0, body.y0];
+  Object.assign(body, { x: was[0] + x - px, y: was[1] + y - py, x0: was[2] + x - px, y0: was[3] + y - py });
+  const [mx, my] = size ? nudgeOnto(body, size) : [0, 0];
+  body.x += mx;
+  body.y += my;
   for (const b of world.bodies) if (!b.still) { b.vx = b.vy = b.w = 0; }
   world.changed();
   world.settle();
@@ -582,6 +661,7 @@ function lift(event) {
   if (!act) return;
   if (act.kind === 'pinch') { if (!fingers.size) act = null; return; }
   letGo();
+  if (act.moved && (act.kind === 'lamp' || act.hand && !running)) pack(); // the link has where it ended
   if (event.type === 'pointerup') {
     if (act.kind === 'draw') { if (act.moved || tool === 'ball') finish(); } else if (act.kind === 'press') press(act.x, act.y);
     else if (!act.moved && act.kind !== 'lamp') pick(act.body ?? null);
@@ -590,11 +670,13 @@ function lift(event) {
   act = null;
 }
 canvas.addEventListener('pointerup', lift);
+canvas.addEventListener('pointerleave', () => { hovering = false; });
 canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('wheel', event => {
   event.preventDefault();
   const [x, y] = place(event), scale = max(2, min(4000, view.scale * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015))));
   view = { scale, x: x - (event.offsetX - size[0] / 2) / scale, y: y + (event.offsetY - size[1] / 2) / scale };
+  landAgain();
 }, { passive: false });
 canvas.addEventListener('dblclick', () => { if (tool === 'grab') fit(); });
 
@@ -624,6 +706,7 @@ byId('previous').onclick = () => go(-1);
 byId('next').onclick = () => go(1);
 document.querySelector('.demo').addEventListener('keydown', event => {
   if (event.target.matches('input[type="number"], select') || event.ctrlKey && event.key !== 'z' || event.altKey) return;
+  if (event.key === 'g' && !event.metaKey) { byId('snap').click(); return; }
   if (event.key === ' ' && !event.target.matches('button, summary')) { event.preventDefault(); play(); } else if ((event.ctrlKey || event.metaKey) && event.key === 'z') { event.preventDefault(); undo(); } else if ((event.key === 'Delete' || event.key === 'Backspace') && picked) { event.preventDefault(); erase(picked); } else if (event.key === 'Escape') { draft = null; if (tool !== 'grab') use('grab'); else pick(null); }
 });
 
