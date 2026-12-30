@@ -1,4 +1,5 @@
 // Scenes to play with. They ask nothing and are drawn from the same parts as the problems.
+import { cellDrives, everything } from './everything.js';
 import { floor, show as number, wall } from './practice.js';
 const { cos, PI, sin, sqrt } = Math;
 
@@ -111,6 +112,10 @@ export const wild = [
       return { bodies, joints, springs, motors: [{ body: wheel, speed: -2.4, torque: 60 }], pools: [{ x: [1.79, 5.4], bottom: 0, level: 0.95 }] };
     },
     view: () => ({ x: [-4.7, 5.5], y: [-0.35, 4.4] }),
+  },
+  {
+    id: 'everything', name: 'Everything moves everything', group: 'Wild', words: 'No beginning and no end. Light on a cell sets the speed of the motor, and what the motor moves ends up moving the lamp, the lens and the cell. Heavy things attract each other a little, and the box stands on a turntable. Light doesn’t push on anything here: it only acts through the cell. Pick a part, or none, and nudge it to see who feels it.',
+    build: () => everything(), each: cellDrives, nudge: true, view: () => ({ x: [-6.7, 6.7], y: [-0.25, 8.6] }),
   },
   {
     id: 'triple', name: 'Triple pendulum', group: 'Wild', words: 'Three sticks, and no formula for where they go. Restart it, nudge it by a hair, and see how soon it does something else.',

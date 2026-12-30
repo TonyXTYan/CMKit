@@ -211,7 +211,7 @@ export function planarWorld(description = {}) {
       }
       if (whirl) b.fx += b.m * whirl * whirl * b.x;
       const speed = hypot(b.vx, b.vy), hold = air * hypot(b.x1 - b.x0, b.y1 - b.y0) / Math.SQRT2 + b.drag;
-      if (hold || b.syrup) { b.fx -= (hold * speed + b.syrup) * b.vx; b.fy -= (hold * speed + b.syrup) * b.vy; }
+      if (hold || b.syrup) { const all = min(hold * speed + b.syrup, b.m / 2 / world.dt); b.fx -= all * b.vx; b.fy -= all * b.vy; }
     }
     if (world.attraction) attract();
     for (const b of world.bodies) {
@@ -249,9 +249,11 @@ export function planarWorld(description = {}) {
         if (pool.drag) {
           // A rough estimate, for the look of it: form drag on a width of the root of the wet area, and a little that is linear.
           const [vx, vy] = speedAt(body, under.x, under.y), wide = sqrt(under.area), speed = hypot(vx, vy);
-          const hold = pool.drag * pool.density * wide * (0.5 * speed + 0.6);
+          // Drag may slow a body and never turn it round within a step, which it would do to something light and fast.
+          const arm = hypot(under.x - body.x, under.y - body.y), most = 0.5 / world.dt;
+          const hold = min(pool.drag * pool.density * wide * (0.5 * speed + 0.6), most / (body.im + arm * arm * body.ii));
           push(body, under.x, under.y, -hold * vx, -hold * vy);
-          body.ft -= pool.drag * pool.density * under.area * wide * wide * (0.5 * abs(body.w) + 0.6) * body.w;
+          body.ft -= min(pool.drag * pool.density * under.area * wide * wide * (0.5 * abs(body.w) + 0.6), most * body.inertia) * body.w;
         }
       }
     }
@@ -850,7 +852,7 @@ export function planarWorld(description = {}) {
       }),
       springs: world.springs.map(s => ({ ...clean(s.given), a: end(s.a, s.la), b: end(s.b, s.lb), rest: s.rest })),
       gases: world.gases.map(g => ({ ...clean(g.given), a: end(g.a, g.la), b: end(g.b, g.lb), pressure: g.p0 * (g.start / reach(g)) ** g.gamma })),
-      motors: world.motors.map(m => ({ ...m.given, body: name(m.body), on: name(m.on) })),
+      motors: world.motors.map(m => ({ ...m.given, speed: m.speed, torque: m.torque, body: name(m.body), on: name(m.on) })),
       lamps: world.lamps.map(it => ({ ...it, ...(it.body !== undefined && it.body !== null ? { body: name(find(it.body)) } : {}) })),
       pools: world.pools.map(p => ({ ...p.given, level: p.level, volume: p.volume })),
     };

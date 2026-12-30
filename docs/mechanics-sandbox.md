@@ -6,7 +6,7 @@ you see your guess, what the sandbox measured and what the formula says.
 
 ## What there is
 
-- **Wild:** a toy box, triple and twenty-link pendulums, forty double pendulums that start a thousandth of a degree apart,
+- **Wild:** a toy box, [a machine in which everything moves everything](#everything-moves-everything), triple and twenty-link pendulums, forty double pendulums that start a thousandth of a degree apart,
   a trebuchet, a double pendulum thrown by it, a falling slinky, dominoes that grow, a chain reaction, a bridge that is
   loaded with cats until it breaks, a wrecking ball, a gear train that hardly turns, jelly, and light in glass.
 - **Problems:** pendulums and springs, pulleys and gears, friction and rolling, collisions, energy and circles, water and
@@ -14,6 +14,28 @@ you see your guess, what the sandbox measured and what the formula says.
 - **Tools:** draw balls, boxes and other shapes, join them with springs, rods, ropes and pins, add motors, water and lamps,
   and pick what they are made of. Click a thing for its numbers. You can draw the forces on it, and its energy, speed, height
   or path in phase space as a graph. The link of the page keeps the scene, with what you built, as long as it isn't too big.
+
+## Everything moves everything
+
+One machine with no beginning and no end, in [`everything.js`](../labs/mechanics-sandbox/everything.js). It hangs on a frame on springs,
+and its parts are joined in rings:
+
+- A motor drives gears, a belt and a crank. The crank pumps trapped air, the air pushes a see-saw, the see-saw works a hydraulic press, the
+  press lifts a tray of jelly, and the tray pulls on the frame that carries the motor.
+- The see-saw also pulls a rope over a wheel. At its other end a weight dips into the water, where a raft with a duck floats on
+  elastic cords.
+- A lamp rides on the press. Its beam goes through a glass ball that swings from the see-saw and falls on a light cell, and the cell sets the
+  speed of the motor. A cat with a rocket, on a chain in front of the cell, gets in the way.
+
+It uses all eight kinds of joint and every kind of force that the engine has, but for two things that would not fit. A shaken support takes no
+notice of what pushes back, and a turning floor belongs to a world seen from above. Light does not push on anything: it acts
+through the cell alone. The rocket burns for about a minute and a half, and the snowball grows for ever.
+
+**Nudge something** builds the world twice as it is at that moment, gives one part of one of them a push of about a third of a metre per second, and
+lets both go on. A part gets a red rim as soon as it is a millimetre away from its twin. The [tests](../tests/mechanics-everything.test.mjs) do
+this without the attraction between bodies, which would link every pair directly: from one moment six seconds into the run, a nudge to any part
+(for the jelly, four of its twelve lumps) moves all the others by more than a millimetre within three seconds. Two runs without
+a nudge stay the same to the last digit. Without motor, rocket and snow the energy only goes down.
 
 ## How far to trust it
 
