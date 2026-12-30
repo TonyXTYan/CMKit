@@ -472,7 +472,12 @@ function turnAbout(event) {
   landAgain();
 }
 /** What is being drawn follows when snapping goes on or off, or the picture is zoomed, on the way. A click stays one. */
-function landAgain() { if (draft && act?.moved) draft.to = land(whereIs(pointer), draft.from); }
+function landAgain() {
+  if (!draft || !act?.moved) return;
+  const at = whereIs(pointer);
+  draft.to = land(at, draft.from);
+  draft.off = movable(...at) ?? null;
+}
 for (const type of ['keydown', 'keyup']) addEventListener(type, turnAbout);
 addEventListener('blur', () => turnAbout({ altKey: false }));
 /** How far apart the places to snap to are, or 0 for no snapping. */
@@ -633,7 +638,7 @@ canvas.addEventListener('pointermove', event => {
   if (!act.moved && hypot(pointer[0] - act.at[0], pointer[1] - act.at[1]) < 4 / panel.zoom) return;
   if (!act.moved) { act.moved = true; if (act.kind === 'hold') hold(); if (act.kind === 'lamp') { save(); touched(); } }
   if (act.kind === 'pan') view = { ...act.view, x: act.view.x - (pointer[0] - act.at[0]) / view.scale, y: act.view.y + (pointer[1] - act.at[1]) / view.scale };
-  else if (act.kind === 'lamp') { const { lamp } = act; const size = step(), angle = Math.atan2(y - lamp.at[1], x - lamp.at[0]); if (act.end || event.shiftKey) lamp.angle = size ? turned(angle) : angle; else lamp.at = size ? toGrid([x, y], size) : [x, y]; } else if (act.kind === 'draw') { draft.to = land([x, y], draft.from); draft.off = movable(x, y) ?? null; if (tool === 'shape') draft.points.push([x, y]); } else if (act.kind === 'hold') drag(x, y);
+  else if (act.kind === 'lamp') { const { lamp } = act; const size = step(), angle = Math.atan2(y - lamp.at[1], x - lamp.at[0]); if (act.end || event.shiftKey) lamp.angle = size ? turned(angle) : angle; else lamp.at = size ? toGrid([x, y], size) : [x, y]; } else if (act.kind === 'draw') { landAgain(); if (tool === 'shape') draft.points.push([x, y]); } else if (act.kind === 'hold') drag(x, y);
 });
 function hold() {
   if (!edited || !running) { save(); touched(); } // a grip changes the course of things, so the problem no longer measures
