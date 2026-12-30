@@ -44,6 +44,7 @@ test('things are painted by depth, and a rod stops at the face that it holds', (
   const c = new Proxy(its, { get: (all, key) => all[key] ?? (() => {}), set: (all, key, value) => { if (key === 'fillStyle' && /^#(1|2|4)\1{5}$/.test(value)) order.push(value[1]); all[key] = value; return true; } });
   draw(c, world, { theme: looks.plain.dark, view: { x: 0, y: 0, scale: 40 }, ...frame });
   assert.equal(order.filter((it, i) => it !== order[i - 1]).join(' '), '1 4 2 evenodd');
+  assert.equal(order.filter(it => it === 'evenodd').length, 3); // the head and both ears
 });
 
 // --- what can be read ---------------------------------------------------------------------------------------------------

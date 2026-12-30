@@ -93,7 +93,7 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
   const lines = [...world.joints.filter(j => j.kind === 'rope' || j.kind === 'rod' && !j.given.hidden), ...world.springs.filter(s => !s.given.hidden)];
   const faces = new Set(lines.flatMap(it => it.places ? it.places.map(q => q.body) : [it.a, it.b]).filter(b => b.given?.face));
   c.save();
-  for (const body of faces) for (const part of body.parts) {
+  for (const body of faces) for (const part of [...body.parts, ...trimmings(body)]) {
     c.beginPath();
     c.rect(0, 0, width, height);
     add(part);
@@ -183,7 +183,7 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
 
   /** How many of the first pieces of a white beam are the same for all its colours, so that it is still white there. */
   function together(fan) {
-    const near = (p, q) => ['x0', 'y0', 'x1', 'y1'].every(key => abs(p[key] - q[key]) * scale < 0.6);
+    const near = (p, q) => ['x0', 'y0', 'x1', 'y1'].every(key => abs(p[key] - q[key]) * scale < (theme.glow === 'lighter' ? 0.6 : 4)); // on paper the colours add up to brown, so a narrow fan counts as white
     let n = 0;
     while (fan.every(({ pieces }) => pieces[n] && near(pieces[n], fan[0].pieces[n]))) n++;
     return n;
@@ -275,7 +275,7 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     }
     const solid = body.parts.filter(p => p.kind === 'disc' || p.kind === 'poly' && p.wp.length > 4);
     if (!solid.length) return;
-    if (given.face === 'cat') ears(body, solid[0], main);
+    if (given.face === 'cat') for (const ear of trimmings(body)) if (skin) coat(body, ear, main); else { trace(ear); c.fillStyle = main; c.fill(); } // behind the head
     const fill = body.still && given.colour === undefined ? theme.ground : main;
     const own = skin && !glass && !given.mirror && !given.stroke;
     c.fillStyle = c.strokeStyle = fill;
@@ -350,13 +350,11 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     c.fill();
   }
   function afraid(body) { return min(1, max(0, hypot(body.vx, body.vy) - 3) / 8); }
-  function ears(body, { wx, wy, r }, main) { // behind the head, and laid back at speed
-    const fear = afraid(body);
-    for (const way of [-1, 1]) {
-      const wp = [[0.93, -0.36], [0.86 + 0.25 * fear, -1.28 + 0.35 * fear], [0.2, -0.9], [0.4, -0.3]].flatMap(([u, v]) => [wx + r * (body.cos * way * u + body.sin * v), wy + r * (body.sin * way * u - body.cos * v)]);
-      const part = { kind: 'poly', wp };
-      if (skin) coat(body, part, main); else { trace(part); c.fillStyle = main; c.fill(); }
-    }
+  /** What a face has outside its body: the ears of a cat, laid back at speed, or the beak of a duck. */
+  function trimmings(body) {
+    const { wx, wy, r } = body.given.face === 'cat' ? body.parts[0] : body.parts.findLast(p => p.kind === 'disc'), fear = afraid(body);
+    const shapes = body.given.face === 'cat' ? [-1, 1].map(way => [[way * 0.93, -0.36], [way * (0.86 + 0.25 * fear), -1.28 + 0.35 * fear], [way * 0.2, -0.9], [way * 0.4, -0.3]]) : [[[0.75, -0.2], [1.65, 0.08], [0.78, 0.36]]];
+    return shapes.map(corners => ({ kind: 'poly', wp: corners.flatMap(([u, v]) => [wx + r * (body.cos * u + body.sin * v), wy + r * (body.sin * u - body.cos * v)]) }));
   }
   function cat(body, { wx, wy, r }, main) {
     const size = r * scale, fear = afraid(body);
@@ -395,14 +393,13 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
   }
   function duck(body) {
     const head = body.parts.findLast(p => p.kind === 'disc');
+    c.fillStyle = '#ff7a2f';
+    trace(trimmings(body)[0]);
+    c.fill();
     c.save();
     c.translate(X(head.wx), Y(head.wy));
     c.rotate(-body.a);
     c.scale(head.r * scale, head.r * scale);
-    c.fillStyle = '#ff7a2f';
-    c.beginPath();
-    c.moveTo(0.75, -0.2); c.lineTo(1.65, 0.08); c.lineTo(0.78, 0.36);
-    c.fill();
     c.fillStyle = '#16141c';
     c.beginPath();
     c.arc(0.35, -0.22, 0.15, 0, 7);
