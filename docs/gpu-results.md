@@ -1,5 +1,9 @@
 # Simulation measurements
 
+For revision `3f588ad`, [compare all 90 backend candidates in the CSV](https://github.com/TonyXTYan/CMKit/blob/b84245cf4018148c285a6807ad16a85ea4b40a4b/benchmarks/gpu/3f588ad/profiles.csv)
+or [browse the benchmark archive on `assets-only`](https://github.com/TonyXTYan/CMKit/blob/b84245cf4018148c285a6807ad16a85ea4b40a4b/benchmarks/gpu/3f588ad/README.md)
+for raw Node and Chromium profiles, bottle flight timings and validation logs.
+
 Measurements used a shared Linux x64 host reporting an AMD EPYC 9V74,
 four CPU cores of quota, Node 24.22.3 and headless Chromium 156.0.8078.79.
 The WebGPU timings use **SwiftShader**, a software implementation.

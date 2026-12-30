@@ -15,7 +15,9 @@ factory. No solver requires drawing or an application page.
 
 The guides give equations, assumptions, units and numerical checks.
 [Measurements](gpu-results.md) separate simulation from readback and
-identify software adapters. Measure on the target device before drawing
+identify software adapters. The [benchmark archive](https://github.com/TonyXTYan/CMKit/blob/b84245cf4018148c285a6807ad16a85ea4b40a4b/benchmarks/gpu/3f588ad/README.md)
+includes raw profiles and validation logs.
+Measure on the target device before drawing
 conclusions about hardware performance or frame rates.
 
 ## I. Device resources and parallel operations
