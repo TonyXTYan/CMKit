@@ -80,3 +80,27 @@ test('a short pulse delivers a finite impulse even when exp(t) rounds to one', (
   near(model.at(model.captureTime).x, 1);
   near(model.at(model.captureTime).v, -1);
 });
+
+test('the capture time and impulse survive underflow in both dimensionless arguments', () => {
+  for (const sign of [-1, 1]) {
+    const x = sign * 2e-100;
+    const m = invertedOscillator(x, 0, 1e-150, 1);
+    near(m.captureTime / 2e-250, 1);
+    assert.equal(m.at(0).force, sign);
+    const state = m.at(1e-251);
+    near(state.x / x, 1);
+    near(state.v / -1e-251, sign);
+    near(state.growing / 9.5e-101, sign);
+    const forced = forcedOscillator(x, 0, 1e-150, sign, 1e-251);
+    near(forced.x / x, 1);
+    near(forced.v / -1e-251, sign);
+    const released = m.at(m.captureTime);
+    assert.equal(released.force, 0);
+    assert.equal(released.growing, 0);
+    near(released.x / x, 1);
+    near(released.v / -2e-250, sign);
+  }
+  // A pure velocity launch moves v²/(2F) to leading order during braking.
+  near(invertedOscillator(0, 1, 1, 1e20).at(2e-20).x / 5e-21, 1);
+  assert.throws(() => invertedOscillator(2e-100, 0, 1, 1e300), RangeError);
+});

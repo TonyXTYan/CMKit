@@ -39,3 +39,22 @@ class InvertedOscillator(unittest.TestCase):
                      (True, 0, 1, 1, 1), (math.inf, 0, 1, 1, 1)]:
             with self.assertRaises(ValueError):
                 inverted_oscillator(*args)
+
+    def test_dimensionless_underflow(self):
+        for sign in [-1, 1]:
+            args = (sign*2e-100, 0, 1e-150, 1)
+            start = inverted_oscillator(*args, 0)
+            self.assertAlmostEqual(start.capture_time / 2e-250, 1, delta=1e-12)
+            self.assertEqual(start.force, sign)
+            pulse = inverted_oscillator(*args, 1e-251)
+            self.assertAlmostEqual(pulse.x / 2e-100, sign, delta=1e-12)
+            self.assertAlmostEqual(pulse.v / -1e-251, sign, delta=1e-12)
+            self.assertAlmostEqual(pulse.growing / 9.5e-101, sign, delta=1e-12)
+            end = inverted_oscillator(*args, start.capture_time)
+            self.assertEqual(end.force, 0)
+            self.assertEqual(end.growing, 0)
+            self.assertAlmostEqual(end.x / 2e-100, sign, delta=1e-12)
+            self.assertAlmostEqual(end.v / -2e-250, sign, delta=1e-12)
+        self.assertAlmostEqual(inverted_oscillator(0, 1, 1, 1e20, 2e-20).x / 5e-21, 1, delta=1e-12)
+        with self.assertRaises(ValueError):
+            inverted_oscillator(2e-100, 0, 1, 1e300, 0)

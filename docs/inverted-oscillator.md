@@ -106,6 +106,27 @@ and propagate D by exponential decay for the remaining time. Equality at
 the boundary is handled separately to avoid multiplying zero by a growing
 exponential. Extremely large escaping trajectories can overflow.
 
+### Very short pulses
+
+A dimensionless quantity can underflow while the physical time or impulse
+remains measurable. For q = |G₀|/B below 10⁻¹⁶, the leading term of the
+capture time is |G₀|/(Bλ). Its relative correction starts at q/2. Evaluating
+the denominator first keeps this time even when q rounds to zero. If the
+time itself rounds to zero for a non-zero growing coordinate, the numerical
+backends reject that input.
+
+For λt below 10⁻⁸, evaluate the impulse (λ²x − F)t directly and advance
+the position by t times the mean of the initial and final velocities.
+In the exact solution the factors sinh(u)/u and 2(cosh(u) − 1)/u², with
+u = λt, differ from one by less than 2 × 10⁻¹⁷ here. This controls the
+coefficients. Near cancellation between terms can still cost relative
+precision. At release the velocity follows from v = −λx.
+
+With x = 2 × 10⁻¹⁰⁰ m, v = 0, λ = 10⁻¹⁵⁰ s⁻¹ and Fmax = 1 N,
+the capture time is about 2 × 10⁻²⁵⁰ s. At 10⁻²⁵¹ s, λt rounds
+to zero in binary64, yet the velocity is about −10⁻²⁵¹ m/s. The tests
+check both signs within 10⁻¹² relative tolerance.
+
 ## Checks
 
 The [tests](../tests/inverted-oscillator.test.mjs) compare against the
