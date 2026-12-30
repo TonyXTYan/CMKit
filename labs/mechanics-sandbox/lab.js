@@ -1,3 +1,5 @@
+import { gallery } from '../../js/lab-panel/gallery.js';
+import { ICONS, labPanel } from '../../js/lab-panel/panel.js';
 import { planarWorld, pointOf, localPoint } from '../../js/planar.js';
 import { draw, fitView, keepUp } from './draw.js';
 import { apart, twins } from './everything.js';
@@ -8,14 +10,12 @@ import { groups, sceneOf, scenes, shuffled, starting } from './scenes.js';
 
 const byId = id => document.getElementById(id), { abs, hypot, max, min, PI } = Math;
 const canvas = byId('world'), graph = byId('graph'), query = new URLSearchParams(location.search);
-const KEEP = 'cmkit-sandbox-style', FIRST = Object.keys(looks)[0], kept = (() => { try { return localStorage.getItem(KEEP); } catch { return null; } })();
-let style = [query.get('style'), kept].find(name => Object.hasOwn(looks, name)) ?? FIRST;
-const theme = () => looks[style][document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
+const root = document.querySelector('.demo'), theme = () => looks[panel.style][document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
 /** The theme of the picture. Rays of light are shown in a dark room, whatever the page. */
-const lighting = it => it.group === 'Light' || it.dim ? looks[style].dark : theme();
+const lighting = it => it.group === 'Light' || it.dim ? looks[panel.style].dark : theme();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let scene, p = {}, world, view, home, size = [800, 500], keep = {}, before = 0, owed = 0;
+let panel, scene, p = {}, world, view, home, fits, size = [800, 500], keep = {}, before = 0, owed = 0;
 let running = false, picked = null, tool = 'grab', made = 'wood', gauge = null, found, edited = false, own = '', past = [], told = false;
 let record = [], pointer = [0, 0], draft = null, streak = 0, scored = false, echo = null;
 const showing = { velocity: false, forces: false, snap: false };
@@ -53,12 +53,12 @@ function begin(from = null) {
   fit();
   byId('verdict').hidden = true;
   byId('working').open = false;
-  byId('undo').disabled = !past.length;
+  panel.buttons.undo.disabled = !past.length;
   world.onBreak = () => { keep.broke = world.time; };
 }
 function words() {
   const problem = Boolean(scene.ask);
-  byId('scenes').textContent = `${scene.name} ▾`;
+  panel.called(scene.name);
   byId('ask').textContent = scene.ask ?? scene.name;
   byId('words').textContent = scene.words ?? '';
   byId('guessing').hidden = !problem;
@@ -101,7 +101,7 @@ function loop(now) {
   const passed = min(0.05, (now - before) / 1000);
   before = now;
   if (running) {
-    owed += passed * (scene.pace ?? 1) * (byId('slow').getAttribute('aria-pressed') === 'true' || echo && !echo.done ? 0.2 : 1); // slowly while a nudge spreads
+    owed += passed * (scene.pace ?? 1) * (panel.slow || echo && !echo.done ? 0.2 : 1); // slowly while a nudge spreads
     const begun = performance.now();
     while (owed >= world.dt) {
       tick();
@@ -198,22 +198,20 @@ function judge() {
 }
 
 // --- picture ------------------------------------------------------------------------------------------------------------
-function fit() {
-  const [w, h] = size;
-  view = fitView(home, w, h - 60); // the buttons for the scene lie over the top
-  view.y += 26 / view.scale;
+const fit = () => { view = fits = fitView(home, ...size); };
+/** The picture has another size. It shows the same middle at the same share of its size as before, so that a zoom stays as it was. Nothing in the world changes. */
+function resized() {
+  const was = fits;
+  size = panel.size;
+  if (!home) return;
+  fits = fitView(home, ...size);
+  view = { ...view, scale: view.scale * fits.scale / was.scale };
+  paint();
 }
-function measureStage() {
-  const w = max(260, canvas.parentElement.clientWidth), full = document.querySelector('.demo').classList.contains('bare');
-  const h = Math.round(min(w * (w < 560 ? 1.05 : 0.62), (full ? 0.84 : 0.7) * innerHeight));
-  size = [w, max(260, h)];
-}
-function ready(c, w, h) {
-  const ratio = min(2.5, devicePixelRatio || 1);
+function ready(c, w, h, ratio = min(2.5, devicePixelRatio || 1)) {
   if (c.width !== Math.round(w * ratio) || c.height !== Math.round(h * ratio)) {
     c.width = Math.round(w * ratio);
     c.height = Math.round(h * ratio);
-    c.style.height = `${h}px`;
   }
   const ctx = c.getContext('2d');
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -234,7 +232,8 @@ function paint() {
 }
 const X = x => size[0] / 2 + (x - view.x) * view.scale, Y = y => size[1] / 2 - (y - view.y) * view.scale;
 const whereIs = ([px, py]) => [view.x + (px - size[0] / 2) / view.scale, view.y - (py - size[1] / 2) / view.scale];
-const place = event => { const box = canvas.getBoundingClientRect(); return whereIs([event.clientX - box.left, event.clientY - box.top]); };
+/** Where in the picture a pointer is. A picture larger than its room is shown smaller. */
+const spot = event => [event.offsetX / panel.zoom, event.offsetY / panel.zoom], place = event => whereIs(spot(event));
 
 // --- graphs -------------------------------------------------------------------------------------------------------------
 // For something that turns about a fixed pin or rod the natural coordinate is its angle, for anything else where it is.
@@ -328,7 +327,7 @@ const stuff = {
 function save() {
   past.push(world.describe());
   if (past.length > 40) past.shift();
-  byId('undo').disabled = false;
+  panel.buttons.undo.disabled = false;
 }
 function undo() {
   const last = past.pop();
@@ -336,7 +335,7 @@ function undo() {
   const rest = past;
   begin(last);
   past = rest;
-  byId('undo').disabled = !past.length;
+  panel.buttons.undo.disabled = !past.length;
   touched(false);
 }
 function touched(keeps = true) {
@@ -344,7 +343,7 @@ function touched(keeps = true) {
   gauge = null;
   echo = null;
   byId('verdict').hidden = true;
-  if (keeps) byId('undo').disabled = !past.length;
+  if (keeps) panel.buttons.undo.disabled = !past.length;
   pack();
 }
 /** Change what is written about a body and build it again in its place, with everything that is fixed to it. */
@@ -396,6 +395,7 @@ function pick(body) {
   parts.push(row);
   if (clear) parts.push(tune('t-index', 'Refractive index', 1, 2.5, clear, value => { body.given.glass = value; }));
   box.replaceChildren(...parts);
+  panel.show(box);
   reading();
 }
 function erase(thing) {
@@ -442,7 +442,9 @@ const tools = {
   light: ['Light', '<path d="M4 9h7v6H4zM11 12h9M17 8.500l3 3.500-3 3.500"/>', 'Press where the lamp goes and drag the way it shines. Glass and water bend its light.'],
   rub: ['Remove', '<path d="M6 7h12M10 7V5h4v2M8 7l1 12h6l1-12"/>', 'Click on what should go.'],
 };
-byId('tools').innerHTML = Object.entries(tools).map(([key, [name, path]]) => `<button data-tool="${key}" aria-pressed="${key === tool}">${icon(path)}${name}</button>`).join('') + `<label>Made of <select id="made">${Object.entries(stuff).map(([key, { name }]) => `<option value="${key}">${name}</option>`).join('')}</select></label><button id="snap" aria-pressed="false" title="Snap to the grid (G). Hold Alt for the opposite.">${icon('<path d="M4 9h16M4 15h16M9 4v16M15 4v16"/><circle cx="15" cy="9" r="2.6" fill="currentcolor"/>')}Snap</button>`;
+byId('tools').innerHTML = Object.entries(tools).map(([key, [name, path]]) => `<button data-tool="${key}" aria-pressed="${key === tool}">${icon(path)}${name}</button>`).join('');
+byId('made').innerHTML = Object.entries(stuff).map(([key, { name }]) => `<option value="${key}">${name}</option>`).join('');
+byId('snap').innerHTML = `${ICONS.snap}Snap`;
 byId('made').onchange = event => { made = event.target.value; };
 byId('tools').onclick = event => { const to = event.target.closest('[data-tool]')?.dataset.tool; if (to) use(to); };
 // --- snapping -----------------------------------------------------------------------------------------------------------
@@ -579,11 +581,11 @@ let act = null;
 canvas.addEventListener('pointerdown', event => {
   if (event.button > 0) return;
   canvas.setPointerCapture(event.pointerId);
-  fingers.set(event.pointerId, [event.offsetX, event.offsetY]);
+  fingers.set(event.pointerId, spot(event));
   if (fingers.size === 2) { letGo(); draft = null; act = { kind: 'pinch', apart: spread(), middle: middle(), view: { ...view } }; return; }
   if (fingers.size > 2) return;
   const [x, y] = place(event);
-  pointer = [event.offsetX, event.offsetY];
+  pointer = spot(event);
   other = event.altKey;
   hovering = true;
   act = { kind: 'press', x, y, at: pointer, moved: false };
@@ -598,7 +600,7 @@ let hovering = false;
 const spread = () => { const [a, b] = [...fingers.values()]; return hypot(a[0] - b[0], a[1] - b[1]); };
 const middle = () => { const [a, b] = [...fingers.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
 canvas.addEventListener('pointermove', event => {
-  pointer = [event.offsetX, event.offsetY];
+  pointer = spot(event);
   other = event.altKey;
   hovering = true;
   if (!act || !fingers.has(event.pointerId)) return;
@@ -656,26 +658,21 @@ canvas.addEventListener('pointerleave', () => { hovering = false; });
 canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('wheel', event => {
   event.preventDefault();
-  const [x, y] = place(event), scale = max(2, min(4000, view.scale * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015))));
-  view = { scale, x: x - (event.offsetX - size[0] / 2) / scale, y: y + (event.offsetY - size[1] / 2) / scale };
+  const [px, py] = spot(event), [x, y] = place(event), scale = max(2, min(4000, view.scale * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015))));
+  view = { scale, x: x - (px - size[0] / 2) / scale, y: y + (py - size[1] / 2) / scale };
 }, { passive: false });
 canvas.addEventListener('dblclick', () => { if (tool === 'grab') fit(); });
 
 // --- buttons ------------------------------------------------------------------------------------------------------------
-function buttons() {
-  byId('play').textContent = running ? 'Pause' : 'Play';
-}
+const buttons = () => panel.playing(running);
 function play() {
   if (!running && scene.tries && !edited && told) begin(); // play the guess again
   running = !running;
   before = performance.now();
   buttons();
 }
-byId('play').onclick = play;
-byId('again').onclick = () => { edited = false; own = ''; begin(); running = scene.group === 'Wild' && running; buttons(); };
-byId('single').onclick = () => { running = false; for (let i = 0; i < 10; i++) tick(); keepUp(keep, world, 0.01); measureUp(); buttons(); };
-byId('slow').onclick = event => event.target.setAttribute('aria-pressed', event.target.getAttribute('aria-pressed') !== 'true');
-byId('undo').onclick = undo;
+const again = () => { edited = false; own = ''; begin(); running = scene.group === 'Wild' && running; buttons(); };
+const single = () => { running = false; for (let i = 0; i < 10; i++) tick(); keepUp(keep, world, 0.01); measureUp(); buttons(); };
 byId('nudge').onclick = nudge;
 byId('shuffle').onclick = () => { p = shuffled(scene); byId('guess').value = ''; edited = false; own = ''; sliders(); running = false; begin(); words(); buttons(); };
 byId('guess').oninput = () => { if (scene.tries && !edited) { running = false; begin(); buttons(); } };
@@ -683,42 +680,17 @@ byId('guess').onkeydown = event => { if (event.key === 'Enter' && !running) play
 for (const key of ['velocity', 'forces']) byId(`show-${key}`).onclick = event => { showing[key] = !showing[key]; event.target.setAttribute('aria-pressed', showing[key]); };
 byId('which').onchange = event => { graph.hidden = !event.target.value; record = []; if (!graph.hidden) measureUp(); };
 const go = way => { const i = scenes.indexOf(scene); load(scenes[(i + way + scenes.length) % scenes.length].id); };
-byId('previous').onclick = () => go(-1);
-byId('next').onclick = () => go(1);
-document.querySelector('.demo').addEventListener('keydown', event => {
-  if (event.target.matches('input[type="number"], select') || event.ctrlKey && event.key !== 'z' || event.altKey) return;
-  if (event.key === 'g' && !event.metaKey) { byId('snap').click(); return; }
-  if (event.key === ' ' && !event.target.matches('button, summary')) { event.preventDefault(); play(); } else if ((event.ctrlKey || event.metaKey) && event.key === 'z') { event.preventDefault(); undo(); } else if ((event.key === 'Delete' || event.key === 'Backspace') && picked) { event.preventDefault(); erase(picked); } else if (event.key === 'Escape') { draft = null; if (tool !== 'grab') use('grab'); else pick(null); }
+root.addEventListener('keydown', event => {
+  if (event.target.matches('input, select, summary') || event.ctrlKey || event.metaKey || event.altKey) return;
+  if ((event.key === 'Delete' || event.key === 'Backspace') && picked) { event.preventDefault(); erase(picked); } else if (event.key === 'Escape') { draft = null; if (tool !== 'grab') use('grab'); else pick(null); }
 });
 
 // --- the gallery --------------------------------------------------------------------------------------------------------
-const gallery = byId('gallery');
-let shown = 'All';
-function open() {
-  byId('groups').innerHTML = ['All', ...groups].map(name => `<button aria-pressed="${name === shown}">${name}</button>`).join('') + '<button class="shut" aria-label="Close">✕</button>';
-  byId('all').replaceChildren(...scenes.filter(it => shown === 'All' || it.group === shown).map(it => {
-    const button = document.createElement('button'), picture = document.createElement('canvas');
-    if (it === scene) button.setAttribute('aria-current', 'true');
-    picture.width = 400;
-    picture.height = 250;
-    button.append(picture, Object.assign(document.createElement('span'), { textContent: it.name }), Object.assign(document.createElement('small'), { textContent: it.group === 'Wild' ? 'To play with' : it.group }));
-    button.onclick = () => { gallery.close(); load(it.id); canvas.focus({ preventScroll: true }); };
-    later.push(() => still(picture, it));
-    return button;
-  }));
-  if (!gallery.open) gallery.showModal();
-  drawLater();
-}
-const later = [];
-function drawLater() { const next = later.shift(); if (!next) return; next(); setTimeout(drawLater, 0); }
 function still(picture, it) {
   const q = starting(it), tried = it.first?.(q) ?? 0, small = planarWorld(it.build(q, tried)), c = picture.getContext('2d'), its = it.view(q, tried);
   draw(c, small, { view: fitView(its, 400, 250), width: 400, height: 250, theme: lighting(it), show: { grid: false } });
 }
-byId('scenes').onclick = open;
-byId('groups').onclick = event => { if (event.target.closest('.shut')) gallery.close(); else if (event.target.closest('button')) { shown = event.target.textContent; later.length = 0; open(); } };
-gallery.onclick = event => { if (event.target === gallery) gallery.close(); };
-gallery.addEventListener('close', () => { later.length = 0; });
+const all = gallery(byId('gallery'), { scenes, groups, still, now: () => scene, load: it => { load(it.id); canvas.focus({ preventScroll: true }); }, kind: it => it.group === 'Wild' ? 'To play with' : it.group });
 
 // --- links --------------------------------------------------------------------------------------------------------------
 // What was built by hand goes into the link too, squeezed. Too long a link breaks in some mail programs, so there is a limit.
@@ -738,25 +710,18 @@ async function unpack(text) {
   const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
 }
-const link = () => new URLSearchParams({ scene: scene.id, ...Object.fromEntries(Object.entries(p).map(([key, value]) => [`n-${key}`, value])), style, ...(edited && own ? { own } : {}) }).toString();
+const link = () => new URLSearchParams({ scene: scene.id, ...Object.fromEntries(Object.entries(p).map(([key, value]) => [`n-${key}`, value])), ...panel.link(), ...(edited && own ? { own } : {}) }).toString();
 const tooMuch = () => edited && (own === null ? 'One moment, and try again' : own.length > 7000 ? 'This one is too big for a link' : '');
 
-// --- the look -----------------------------------------------------------------------------------------------------------
-byId('style').innerHTML = Object.entries(looks).map(([key, { name }]) => `<option value="${key}">${name}</option>`).join('');
-function dress() {
-  byId('style').value = style;
-  for (const part of [document.querySelector('.demo'), byId('gallery')]) part.dataset.style = style;
-}
-byId('style').onchange = event => {
-  style = event.target.value;
-  try { localStorage.setItem(KEEP, style); } catch { /* it lasts for this page */ }
-  dress();
-  paint();
-};
-dress();
-
 // --- start --------------------------------------------------------------------------------------------------------------
-measureStage();
+panel = labPanel(root, {
+  name: 'cmkit-sandbox', looks, also: [byId('gallery')],
+  scenes: { open: all.open, previous: () => go(-1), next: () => go(1) },
+  time: { play, again, step: single, slow: () => {}, undo },
+  keys: { g: () => byId('snap').click() },
+  change: what => { if (what === 'size') { if (panel) resized(); } else paint(); },
+});
+size = panel.size;
 use('grab');
 {
   const wish = sceneOf(query.get('scene')), numbers = {};
@@ -764,8 +729,6 @@ use('grab');
   load(wish?.id ?? scenes[0].id, numbers);
   if (query.get('own')) unpack(query.get('own')).then(it => { begin(it); edited = true; own = query.get('own'); running = false; buttons(); }).catch(() => { byId('hint').textContent = 'The link was cut off, so this is the scene as it starts.'; });
 }
-new ResizeObserver(() => { const was = size.slice(), moved = view.scale / fitView(home, was[0], was[1] - 60).scale; measureStage(); if (abs(moved - 1) < 1e-6) fit(); paint(); }).observe(canvas.parentElement);
-addEventListener('resize', () => { measureStage(); fit(); });
 document.addEventListener('visibilitychange', () => { before = performance.now(); });
 before = performance.now();
 requestAnimationFrame(loop);

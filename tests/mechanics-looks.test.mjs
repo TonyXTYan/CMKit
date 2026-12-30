@@ -82,7 +82,7 @@ for (const [title, theme] of dressed) test(`${title}: the arrows, and stretched 
 });
 
 test('the buttons and the panel of each look can be read', () => {
-  const page = readFileSync(new URL('../labs/mechanics-sandbox/lab.html', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../js/lab-panel/panel.css', import.meta.url), 'utf8');
   for (const name of Object.keys(looks).filter(it => it !== 'plain')) {
     const rule = start => Object.fromEntries([...page.split('\n').find(line => line.startsWith(start)).matchAll(/--(\w+): (#[0-9a-f]{6})/g)].map(m => m.slice(1)));
     const dark = rule(`[data-style="${name}"] {`), day = { ...dark, ...rule(`[data-theme="light"] [data-style="${name}"] {`) };

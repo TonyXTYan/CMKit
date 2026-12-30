@@ -1,99 +1,48 @@
+<link rel="stylesheet" href="../../js/lab-panel/panel.css">
 <style>
-.lab h1 { white-space: normal; }
-.demo { --good: #a9cf6e; --bad: #ff8f8f; }
-[data-theme="light"] .demo { --good: #49690f; --bad: #b3261e; }
-.demo .stage { position: relative; text-align: left; }
-.demo #world { width: 100%; border-radius: var(--corner); touch-action: none; outline-offset: 2px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.demo button { min-height: 44px; padding: 7px 13px; }
-.demo button:hover { border-color: var(--accent); }
-.demo button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--well); }
-.demo button:disabled { opacity: 0.45; cursor: default; }
-.demo button svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.demo .main { background: var(--accent); color: var(--paper); border-color: var(--accent); font-weight: 600; min-width: 6.2em; }
-.demo .main:hover { background: var(--ink); border-color: var(--ink); }
-.demo .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.demo .tools { gap: 6px; }
-.demo .tools button { display: grid; justify-items: center; gap: 2px; min-width: 56px; padding: 6px 6px 4px; font-size: 13px; line-height: 1.2; }
-.demo .choose { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; pointer-events: none; }
-.demo .choose :is(button, select) { pointer-events: auto; background: var(--paper); }
-.demo .choose select { margin-left: auto; min-height: 44px; max-width: 200px; text-overflow: ellipsis; }
-.demo .choose #scenes { max-width: calc(100% - 206px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.demo .choose .step { width: 44px; padding: 0; display: grid; place-items: center; }
-.demo .panel { display: grid; gap: 18px; }
-.demo .panel h2 { font-size: 1.35rem; line-height: 1.25; text-wrap: balance; }
-.demo .panel h3 { margin: 0; }
-.demo .panel p { margin: 6px 0 0; font-size: 15px; }
-.demo .control { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-top: 8px; font-size: 15px; }
-.demo .control input[type="range"] { grid-column: 1 / -1; width: 100%; min-height: 28px; margin: 0; accent-color: var(--accent); }
-.demo output { font-variant-numeric: tabular-nums; color: var(--accent); }
 .demo .guess { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 .demo .guess input { width: 6.5em; min-height: 44px; padding: 0 10px; font-size: 18px; font-variant-numeric: tabular-nums; background: var(--well); }
-.demo .verdict { padding: 12px 14px; border-radius: var(--corner); background: var(--well); }
+.demo .verdict { margin-top: 12px; padding: 12px 14px; border-radius: var(--corner); background: var(--well); }
 .demo .verdict b { font-family: var(--serif); font-weight: 500; font-size: 1.3rem; }
 .demo .verdict dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
 .demo .verdict dd { margin: 0; text-align: right; }
-.demo details summary { min-height: 32px; cursor: pointer; }
-.demo .ticks { display: flex; flex-wrap: wrap; gap: 6px; }
-.demo .ticks button { min-height: 38px; padding: 4px 11px; font-size: 14px; }
-.demo #graph { width: 100%; background: var(--well); border-radius: var(--corner); }
-.demo select { min-height: 40px; padding: 0 8px; }
-/* The looks. The panel is a sheet of what the picture is on, and its names are those of the page, so that all else follows. */
-[data-style="chalk"] { --paper: #1b3027; --sheet: #21392f; --well: #1a2e25; --ink: #f6f4ea; --text: #e4e6da; --soft: #c3cec4; --line: #456054; --edge: #7f968a; --accent: #fff08f; --corner: 3px; --script: "Chalkboard SE", "Segoe Print", "Comic Neue", cursive; }
-[data-theme="light"] [data-style="chalk"] { --paper: #ffffff; --sheet: #fcfdff; --well: #eef4fa; --ink: #16181f; --text: #2c303a; --soft: #4a4f5c; --line: #c3d3e4; --edge: #6f7f93; --accent: #1c5fbd; --script: "STIX Two Text", "Times New Roman", serif; }
-[data-style="toys"] { --paper: #232a66; --sheet: #1b2150; --well: #141940; --ink: #ffffff; --text: #dfe3fb; --soft: #c3c8ee; --line: #3d4586; --edge: #7b83cf; --accent: #ffd93b; --corner: 14px; --script: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, system-ui, sans-serif; }
-[data-theme="light"] [data-style="toys"] { --paper: #ffffff; --sheet: #e2f2f9; --well: #f6fbfd; --ink: #15213d; --text: #26334f; --soft: #40506f; --line: #a9cfe0; --edge: #5f86a0; --accent: #b3203f; }
-[data-style="brass"] { --paper: #15262d; --sheet: #0f1d23; --well: #0a151a; --ink: #f7ead2; --text: #e3d5ba; --soft: #cdb896; --line: #3c4a4c; --edge: #9a7a3a; --accent: #e3b554; --corner: 2px; --script: "Hoefler Text", Baskerville, "Palatino Linotype", Palatino, serif; }
-[data-theme="light"] [data-style="brass"] { --paper: #eef3f1; --sheet: #dde5e2; --well: #f3f7f5; --ink: #20160f; --text: #33271d; --soft: #54483c; --line: #b0bcb6; --edge: #8a6a2c; --accent: #7d3b1c; }
-.demo:not([data-style="plain"]) .panel { align-content: start; padding: 18px; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-radius: var(--corner); }
-.demo:not([data-style="plain"]) .panel p { color: var(--text); }
-.demo:not([data-style="plain"]) :is(.panel h2, .panel h3, .verdict b, button, select, summary, label), #gallery:not([data-style="plain"]) :is(button, span) { font-family: var(--script); }
-.demo[data-style="chalk"] #world { box-shadow: 0 0 0 1px var(--edge); }
-.demo[data-style="toys"] :is(button, select) { border: 0; box-shadow: 0 0 0 1.5px var(--edge), 0 4px 0 var(--edge); }
-.demo[data-style="toys"] button:active { transform: translateY(3px); box-shadow: 0 0 0 1.5px var(--edge), 0 1px 0 var(--edge); }
-.demo[data-style="toys"] .row { gap: 12px 9px; margin-top: 14px; }
-.demo[data-style="brass"] #world { box-shadow: 0 0 0 1px var(--edge), 0 0 0 4px var(--paper), 0 0 0 5px var(--edge); }
-.demo [hidden] { display: none !important; }
-#gallery { width: min(1080px, 100vw - 24px); max-height: min(860px, 100dvh - 24px); padding: 0; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 10px; }
-#gallery::backdrop { background: rgb(0 0 0 / 0.6); }
-#gallery .bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 6px; padding: 10px 14px; overflow-x: auto; background: var(--paper); border-bottom: 1px solid var(--line); }
-#gallery .bar button { flex: none; min-height: 40px; padding: 4px 13px; border-radius: 20px; }
-#gallery .bar button[aria-pressed="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
-#gallery .bar .shut { margin-left: auto; border: 0; }
-#gallery .all { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 190px), 1fr)); gap: 14px; padding: 14px; }
-#gallery .all button { display: block; padding: 0 0 8px; text-align: left; border: 0; border-radius: var(--corner); }
-#gallery .all canvas { display: block; width: 100%; aspect-ratio: 8 / 5; border: 1px solid var(--line); border-radius: var(--corner); }
-#gallery .all button:hover canvas, #gallery .all button[aria-current="true"] canvas { border-color: var(--accent); }
-#gallery .all span { display: block; margin-top: 6px; line-height: 1.25; }
-#gallery .all small { color: var(--soft); }
-@media (min-width: 761px) { .demo:not(.bare) { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); } }
-@media (max-width: 760px) { .demo .choose select { max-width: 98px; } .demo .choose #scenes { max-width: calc(100% - 200px); } .demo .tools button { min-width: 50px; } .demo .panel { gap: 16px; } }
+.demo .made { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; }
+.demo .made button { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; }
+.demo .made select, .demo .ticks select { padding: 0 8px; }
+.demo #thing:not(:empty) + #its { margin-top: 18px; }
+.demo #its > .row { margin-top: 10px; }
+.demo #sliders > :first-child { margin-top: 0; }
+.demo .ticks { gap: 6px; margin-top: 10px; }
+.demo .ticks button { min-height: 40px; padding: 4px 11px; font-size: 14px; }
+.demo #graph { width: 100%; margin-top: 10px; background: var(--well); border-radius: var(--corner); }
 </style>
-<section class="demo">
-  <div class="stage">
-    <canvas id="world" tabindex="0" role="img" aria-label="The sandbox"></canvas>
-    <div class="choose"><button id="scenes" aria-haspopup="dialog">Scenes</button><button class="step" id="previous" aria-label="Previous scene"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="step" id="next" aria-label="Next scene"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><select id="style" aria-label="Look of the picture" title="Look of the picture"></select></div>
-    <div class="row"><button id="play" class="main">Play</button><button id="again">Start over</button><button id="slow" aria-pressed="false">Slow motion</button><button id="single">One step</button><button id="undo" disabled>Undo</button></div>
-    <div class="row tools" id="tools" role="toolbar" aria-label="Tools"></div>
-    <p id="hint" aria-live="polite"></p>
-  </div>
+<section class="demo lab-bench">
+  <div class="stage"><canvas id="world" tabindex="0" role="img" aria-label="The sandbox"></canvas></div>
   <div class="panel">
-    <div id="question">
+    <div data-part="scene">
       <h2 id="ask"></h2>
       <p id="words"></p>
-      <div id="sliders"></div>
-      <div id="guessing"><div class="guess"><label for="guess">Your guess</label><input id="guess" type="number" inputmode="decimal" step="any" min="0" autocomplete="off"><span id="unit"></span></div></div>
-      <div class="verdict" id="verdict" aria-live="polite" hidden></div>
-      <div class="row"><button id="shuffle">New numbers</button><button id="nudge" hidden>Nudge something</button></div>
-      <p id="felt" aria-live="polite" hidden></p>
-      <details id="working"><summary>How it is worked out</summary><div id="why"></div></details>
+      <div class="guess" id="guessing"><label for="guess">Your guess</label><input id="guess" type="number" inputmode="decimal" step="any" min="0" autocomplete="off"><span id="unit"></span></div>
     </div>
-    <div id="thing" hidden></div>
-    <div id="physics">
+    <div data-part="time">
+      <div class="verdict" id="verdict" aria-live="polite" hidden></div>
+    </div>
+    <div data-part="tools">
+      <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
+      <div class="made"><label for="made">Made of</label><select id="made"></select><button type="button" id="snap" aria-pressed="false" title="Snap to the grid (G). Hold Alt for the opposite."></button></div>
+      <p id="hint" aria-live="polite"></p>
+    </div>
+    <div data-part="settings">
+      <div id="thing" hidden></div>
+      <div id="its"><div id="sliders"></div><div class="row"><button type="button" id="shuffle">New numbers</button><button type="button" id="nudge" hidden>Nudge something</button></div><p id="felt" aria-live="polite" hidden></p></div>
+    </div>
+    <div data-part="readings">
       <h3>See the physics</h3>
-      <div class="row ticks"><button id="show-velocity" aria-pressed="false">Velocities</button><button id="show-forces" aria-pressed="false">Forces</button><label>Graph <select id="which"><option value="">None</option><option value="energy">Energy</option><option value="phase">Phase space</option><option value="speed">Speed</option><option value="height">Height</option></select></label></div>
+      <div class="row ticks"><button type="button" id="show-velocity" aria-pressed="false">Velocities</button><button type="button" id="show-forces" aria-pressed="false">Forces</button><label>Graph <select id="which"><option value="">None</option><option value="energy">Energy</option><option value="phase">Phase space</option><option value="speed">Speed</option><option value="height">Height</option></select></label></div>
       <canvas id="graph" role="img" aria-label="Graph" hidden></canvas>
       <p id="reading"></p>
+      <details id="working"><summary>How it is worked out</summary><div id="why"></div></details>
     </div>
   </div>
 </section>
-<dialog id="gallery" aria-label="Scenes"><div class="bar" id="groups"></div><div class="all" id="all"></div></dialog>
+<dialog id="gallery" class="lab-gallery" aria-label="Scenes"></dialog>
