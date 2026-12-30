@@ -1,31 +1,15 @@
 // Draws a planar world on a 2D canvas. It only reads the world, so any page, slide or still can use it.
 import { pointOf, span } from '../../js/planar.js';
+import { hex, lie, looks, mix } from './looks.js';
 import { lampAt, lightOf, WHITE } from './shine.js';
 
 const { abs, atan2, cos, hypot, max, min, PI, sin, sqrt } = Math;
-
-export const themes = {
-  dark: {
-    paper: '#0d0c11', ink: '#f1eff6', soft: '#a9a6b6', line: '#34323f', ground: '#2a2833', edge: '#5d5a6b', shade: '#0d0c11', grid: 'rgb(255 255 255 / 0.045)',
-    colours: ['#ffb35c', '#63c8ea', '#a9cf6e', '#ff8fa3', '#b9a7ff', '#ffe08a', '#5fd0be', '#e5e1ee'],
-    water: '#3b8fd6', velocity: '#63c8ea', force: '#ffb35c', total: '#ff5d73', pull: '#ff7d7d', press: '#6fb1ff', glow: 'lighter',
-  },
-  light: {
-    paper: '#f3f2f6', ink: '#1b1a21', soft: '#5d5a6b', line: '#d4d2dc', ground: '#cfccd8', edge: '#8b8798', shade: '#2a2833', grid: 'rgb(0 0 0 / 0.05)',
-    colours: ['#e8862a', '#2a93bd', '#6f9a2c', '#d9536c', '#7a62d6', '#d8a820', '#1b9482', '#77738a'],
-    water: '#3b8fd6', velocity: '#086788', force: '#b3560a', total: '#b3261e', pull: '#c43a3a', press: '#2166c2', glow: 'source-over',
-  },
-};
 
 /** The part of the world that fits in width × height pixels around the box x = [left, right], y = [bottom, top]. */
 export function fitView({ x, y }, width, height) {
   const scale = min(width / (x[1] - x[0]), height / (y[1] - y[0]));
   return { x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2, scale };
 }
-const mix = (a, b, t) => {
-  const p = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), q = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16));
-  return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join('');
-};
 
 // The colour of a wavelength in nanometres, as red, green and blue from 0 to 1: a fit by eye, not colorimetry.
 export function hue(nm) {
@@ -38,18 +22,20 @@ const SUM = WHITE.reduce((sum, nm) => sum.map((v, i) => v + hue(nm)[i]), [0, 0, 
  * Draw the world. `view` is { x, y, scale } with the middle of the picture in metres and pixels per metre. `keep` holds what only the
  * picture needs from one frame to the next: trails and ripples. `lit` gives bodies a bright rim, from 0 to 1. Everything else is optional.
  */
-export function draw(c, world, { view, width, height, theme = themes.dark, show = {}, picked = null, keep = {}, marks = [], look = [0, 0], lit = null }) {
+export function draw(c, world, { view, width, height, theme = looks.plain.dark, show = {}, picked = null, keep = {}, marks = [], look = [0, 0], lit = null }) {
   const { scale } = view, X = x => width / 2 + (x - view.x) * scale, Y = y => height / 2 - (y - view.y) * scale;
-  const thin = max(1, min(3, scale * 0.012));
-  const colour = (given, id) => typeof given.colour === 'string' ? given.colour : theme.colours[(given.colour ?? id) % theme.colours.length];
+  const thin = max(1, min(3, scale * 0.012)), { skin } = theme, wire = theme.wire ?? theme.soft;
+  const colour = (given, id) => typeof given.colour === 'string' ? hex(given.colour) : theme.colours[(given.colour ?? id) % theme.colours.length];
   c.save();
   c.lineCap = c.lineJoin = 'round';
   c.fillStyle = theme.paper;
   c.fillRect(0, 0, width, height);
 
   // A grid of metres, so that sizes can be read off.
-  if (show.grid !== false) {
-    const cell = [0.01, 0.1, 1, 10, 100, 1000].find(it => it * scale > 34) ?? 1e4;
+  const cell = [0.01, 0.1, 1, 10, 100, 1000].find(it => it * scale > 34) ?? 1e4;
+  const frame = { width, height, scale, cell, left: view.x - width / 2 / scale, low: view.y - height / 2 / scale, grid: show.grid !== false };
+  if (skin) skin.paper(c, theme, frame);
+  else if (frame.grid) {
     c.strokeStyle = theme.grid;
     c.lineWidth = 1;
     c.beginPath();
@@ -98,15 +84,23 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
     c.globalAlpha = 1;
   }
 
-  const order = world.bodies.map((b, i) => [b, (b.given.depth ?? (b.still ? 0 : 1)) * 1e4 + i]).sort((a, b) => a[1] - b[1]).map(it => it[0]);
+  const order = world.bodies.map((b, i) => [b, (b.given.depth ?? (b.still ? 0 : 1)) * 1e4 + i + (b.given.soft && b.given.face ? 5e3 : 0)]).sort((a, b) => a[1] - b[1]).map(it => it[0]);
+  if (theme.shadow) shadows(order);
+  const rimmed = new Set();
   for (const body of order) paint(body);
 
-  // Springs, ropes and rods lie over what they hold.
-  for (const joint of world.joints) {
-    if (joint.kind === 'rope') cord(joint);
-    if (joint.kind === 'rod' && !joint.given.hidden) bar(joint);
+  // Springs, ropes and rods lie over what they hold, but end at the edge of a face.
+  const lines = [...world.joints.filter(j => j.kind === 'rope' || j.kind === 'rod' && !j.given.hidden), ...world.springs.filter(s => !s.given.hidden)];
+  const faces = new Set(lines.flatMap(it => it.places ? it.places.map(q => q.body) : [it.a, it.b]).filter(b => b.given?.face));
+  c.save();
+  for (const body of faces) for (const part of [...body.parts, ...trimmings(body)]) {
+    c.beginPath();
+    c.rect(0, 0, width, height);
+    add(part);
+    c.clip('evenodd');
   }
-  for (const s of world.springs) if (!s.given.hidden) coil(s);
+  for (const it of lines) if (it.kind === 'rope') cord(it); else if (it.kind === 'rod') bar(it); else coil(it);
+  c.restore();
   for (const joint of world.joints) if ((joint.kind === 'pin' || joint.kind === 'weld') && !joint.given.hidden) {
     const [x, y] = pointOf(joint.b, joint.lb);
     c.fillStyle = joint.kind === 'pin' ? theme.ink : theme.soft;
@@ -137,20 +131,22 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
     c.globalAlpha = 1;
   }
 
+  skin?.over?.(c, theme, frame);
+
   if (world.lamps.length) {
     c.globalCompositeOperation = theme.glow;
     c.lineCap = 'butt';
-    for (const { nanometres, white, pieces } of lightOf(world)) {
-      const rgb = hue(nanometres);
-      for (const it of pieces) {
-        const share = white ? rgb.map((v, i) => min(1, 1.9 * v / SUM[i])) : rgb;
-        const power = white ? it.power : sqrt(it.power); // so that a faint reflection can be seen
-        c.strokeStyle = `rgb(${share.map((v, i) => Math.round(255 * (theme.glow === 'lighter' ? v * power : rgb[i] * 0.85))).join(' ')} / ${theme.glow === 'lighter' ? 1 : white ? min(1, 0.16 * power) : power})`;
-        c.lineWidth = white ? 3 : 2.5;
-        c.beginPath();
-        c.moveTo(X(it.x0), Y(it.y0));
-        c.lineTo(X(it.x1), Y(it.y1));
-        c.stroke();
+    const rays = lightOf(world), many = WHITE.length;
+    for (let i = 0; i < rays.length; i += rays[i].white ? many : 1) {
+      const fan = rays.slice(i, i + (rays[i].white ? many : 1)), joined = rays[i].white ? together(fan) : 0;
+      for (const it of fan[0].pieces.slice(0, joined)) ray(it, theme.glow === 'lighter' ? `rgb(255 255 255 / ${it.power})` : theme.beam, theme.glow === 'lighter' ? 3 : 1 + 3 * it.power);
+      for (const { nanometres, white, pieces } of fan) {
+        const rgb = hue(nanometres);
+        for (const it of pieces.slice(joined)) {
+          const share = white ? rgb.map((v, k) => min(1, 1.9 * v / SUM[k])) : rgb;
+          const power = white ? it.power : sqrt(it.power); // so that a faint reflection can be seen
+          ray(it, `rgb(${share.map((v, k) => Math.round(255 * (theme.glow === 'lighter' ? v * power : rgb[k] * 0.85))).join(' ')} / ${theme.glow === 'lighter' ? 1 : white ? min(1, 0.16 * power) : power})`, white ? 3 : 2.5);
+        }
       }
     }
     c.globalCompositeOperation = 'source-over';
@@ -185,10 +181,55 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
   for (const mark of marks) sign(mark);
   c.restore();
 
-  function trace(part) {
+  /** How many of the first pieces of a white beam are the same for all its colours, so that it is still white there. */
+  function together(fan) {
+    const near = (p, q) => ['x0', 'y0', 'x1', 'y1'].every(key => abs(p[key] - q[key]) * scale < (theme.glow === 'lighter' ? 0.6 : 4)); // on paper the colours add up to brown, so a narrow fan counts as white
+    let n = 0;
+    while (fan.every(({ pieces }) => pieces[n] && near(pieces[n], fan[0].pieces[n]))) n++;
+    return n;
+  }
+  function ray(it, ink, wide) {
+    c.strokeStyle = ink;
+    c.lineWidth = wide;
     c.beginPath();
-    if (part.kind === 'disc') c.arc(X(part.wx), Y(part.wy), part.r * scale, 0, 2 * PI);
-    else if (part.kind === 'poly') { for (let i = 0; i < part.wp.length; i += 2) c[i ? 'lineTo' : 'moveTo'](X(part.wp[i]), Y(part.wp[i + 1])); c.closePath(); }
+    c.moveTo(X(it.x0), Y(it.y0));
+    c.lineTo(X(it.x1), Y(it.y1));
+    c.stroke();
+  }
+  function add(part, dx = 0, dy = 0) {
+    if (part.kind === 'disc') { c.moveTo(X(part.wx) + part.r * scale + dx, Y(part.wy) + dy); c.arc(X(part.wx) + dx, Y(part.wy) + dy, part.r * scale, 0, 2 * PI, true); }
+    else if (part.kind === 'poly') { for (let i = 0; i < part.wp.length; i += 2) c[i ? 'lineTo' : 'moveTo'](X(part.wp[i]) + dx, Y(part.wp[i + 1]) + dy); c.closePath(); }
+  }
+  function trace(part) { c.beginPath(); add(part); }
+  /** All the shadows as one shape, so that they don't darken one another. */
+  function shadows(list) {
+    const [dx, dy, ink] = theme.shadow;
+    c.beginPath();
+    for (const body of list) {
+      const { given } = body;
+      if (given.unseen || given.glass || given.look === 'ring') continue;
+      for (const part of body.parts) if (part.kind === 'disc') add(given.soft && !given.face ? { ...part, r: part.r * given.soft } : part, dx, dy); else if (part.kind === 'poly' && part.wp.length > 4) add(part, dx, dy);
+    }
+    c.fillStyle = ink;
+    c.fill();
+  }
+  /** A solid part in the look's own paint. */
+  function coat(body, part, main) {
+    const about = part.kind === 'disc' ? { round: true, x: X(part.wx), y: Y(part.wy), r: part.r * scale, half: part.r * scale, along: -body.a } : box(part);
+    skin.coat(c, theme, { trace: () => trace(part), main, turn: -body.a, still: body.still, ...about });
+  }
+  function box({ wp }) {
+    const flat = wp.map((v, i) => i % 2 ? Y(v) : X(v)), xs = flat.filter((_, i) => i % 2 === 0), ys = flat.filter((_, i) => i % 2);
+    const low = [min(...xs), min(...ys)], high = [max(...xs), max(...ys)];
+    return { x: (low[0] + high[0]) / 2, y: (low[1] + high[1]) / 2, r: hypot(high[0] - low[0], high[1] - low[1]) / 2, ...lie(flat) };
+  }
+  /** A line with a darker one under it, where the look has that, so that it stands out from what lies behind. */
+  function lined(path, ink, wide) {
+    c.lineWidth = wide;
+    if (theme.under) { c.strokeStyle = theme.under; c.lineWidth = wide + 2; path(); c.stroke(); c.lineWidth = wide; }
+    c.strokeStyle = ink;
+    path();
+    c.stroke();
   }
   function paint(body) {
     const { given } = body, main = colour(given, body.id), glass = given.glass;
@@ -198,10 +239,12 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
     for (const part of body.parts) {
       if (part.kind === 'half') {
         const far = (width + height) / scale + hypot(view.x - body.x, view.y - body.y), tx = -part.wny, ty = part.wnx;
-        c.fillStyle = theme.ground;
-        c.beginPath();
-        for (const [i, [along, deep]] of [[-far, 0], [far, 0], [far, -far], [-far, -far]].entries()) c[i ? 'lineTo' : 'moveTo'](X(body.x + tx * along + part.wnx * deep), Y(body.y + ty * along + part.wny * deep));
-        c.fill();
+        const strip = thick => {
+          c.beginPath();
+          for (const [i, [along, deep]] of [[-far, 0], [far, 0], [far, -thick], [-far, -thick]].entries()) c[i ? 'lineTo' : 'moveTo'](X(body.x + tx * along + part.wnx * deep), Y(body.y + ty * along + part.wny * deep));
+        };
+        if (skin) skin.land(c, theme, { fill: () => strip(far), band: d => strip(d / scale), along: atan2(-ty, tx) });
+        else { strip(far); c.fillStyle = theme.ground; c.fill(); }
         c.strokeStyle = theme.edge;
         c.lineWidth = 2;
         c.beginPath();
@@ -209,34 +252,42 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
         c.lineTo(X(body.x + far * tx), Y(body.y + far * ty));
         c.stroke();
       } else if (part.kind === 'arc' || part.wp?.length === 4) {
-        c.strokeStyle = given.colour === undefined ? theme.edge : main;
-        c.lineWidth = max(3, 0.03 * scale);
-        c.beginPath();
-        if (part.kind === 'arc') { const from = part.wfrom, to = from + part.sweep; c.arc(X(part.wx), Y(part.wy), part.r * scale, -from, -to, part.sweep > 0); }
-        else { c.moveTo(X(part.wp[0]), Y(part.wp[1])); c.lineTo(X(part.wp[2]), Y(part.wp[3])); }
-        c.stroke();
+        lined(() => {
+          c.beginPath();
+          if (part.kind === 'arc') { const from = part.wfrom, to = from + part.sweep; c.arc(X(part.wx), Y(part.wy), part.r * scale, -from, -to, part.sweep > 0); }
+          else { c.moveTo(X(part.wp[0]), Y(part.wp[1])); c.lineTo(X(part.wp[2]), Y(part.wp[3])); }
+        }, given.colour === undefined ? theme.edge : main, max(3, 0.03 * scale));
       }
     }
     if (given.soft && !given.face) { // one of the many weights in something soft, drawn so large that they run together
-      const [{ wx, wy, r }] = body.parts;
-      c.fillStyle = main;
+      if (skin && !rimmed.has(main)) { // one edge round them all, under the first
+        rimmed.add(main);
+        c.beginPath();
+        for (const it of world.bodies) if (it.given.soft && !it.given.face && colour(it.given, it.id) === main) add({ ...it.parts[0], r: it.given.soft * it.parts[0].r + 2.2 / scale });
+        c.fillStyle = theme.board ? mix(main, '#ffffff', 0.25) : mix(main, theme.deep ?? theme.ink, 0.6);
+        c.fill();
+      }
+      c.fillStyle = skin && !theme.deep ? mix(theme.paper, main, 0.4) : main;
       c.beginPath();
-      c.arc(X(wx), Y(wy), given.soft * r * scale, 0, 7);
+      add({ ...body.parts[0], r: given.soft * body.parts[0].r });
       c.fill();
       return;
     }
     const solid = body.parts.filter(p => p.kind === 'disc' || p.kind === 'poly' && p.wp.length > 4);
     if (!solid.length) return;
+    if (given.face === 'cat') for (const ear of trimmings(body)) if (skin) coat(body, ear, main); else { trace(ear); c.fillStyle = main; c.fill(); } // behind the head
     const fill = body.still && given.colour === undefined ? theme.ground : main;
+    const own = skin && !glass && !given.mirror && !given.stroke;
     c.fillStyle = c.strokeStyle = fill;
     c.globalAlpha = glass ? 0.28 : 1;
-    for (const part of solid) { trace(part); c.fill(); if (!glass && solid.length > 1) { c.lineWidth = 1; c.stroke(); } }
+    if (own) for (const part of solid) coat(body, part, fill);
+    else for (const part of solid) { trace(part); c.fill(); if (!glass && solid.length > 1) { c.lineWidth = 1; c.stroke(); } }
     c.globalAlpha = 1;
     if (glass || given.mirror) {
       c.strokeStyle = given.mirror ? theme.ink : mix(fill, '#ffffff', 0.35);
       c.lineWidth = given.mirror ? 3 : 1.5;
       for (const part of solid) { trace(part); c.stroke(); }
-    } else if (solid.length === 1) {
+    } else if (!own && solid.length === 1) {
       c.strokeStyle = mix(fill, theme.shade, 0.35);
       c.lineWidth = given.stroke ?? max(1, thin);
       if (given.stroke) c.strokeStyle = fill;
@@ -255,21 +306,19 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
       c.stroke();
     }
     if (given.label) {
-      c.fillStyle = theme.shade === fill ? theme.ink : '#16141c';
+      const over = skin && !theme.deep; // words over hatching get a rim of paper
+      c.fillStyle = over || theme.shade === fill ? theme.ink : '#16141c';
       const size = max(10, min(18, 0.5 * (body.y1 - body.y0) * scale, 1.5 * (body.x1 - body.x0) * scale / given.label.length));
-      c.font = `600 ${size}px system-ui, sans-serif`;
+      c.font = `600 ${size}px ${theme.font}`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
+      if (over) { c.strokeStyle = mix(theme.paper, fill, 0.3); c.lineWidth = 5; c.strokeText(given.label, X(body.x), Y(body.y)); }
       c.fillText(given.label, X(body.x), Y(body.y));
     }
   }
   function hoop(body, main) {
     const [{ wx, wy, r }] = body.parts;
-    c.strokeStyle = main;
-    c.lineWidth = 0.16 * r * scale;
-    c.beginPath();
-    c.arc(X(wx), Y(wy), 0.92 * r * scale, 0, 7);
-    c.stroke();
+    lined(() => { c.beginPath(); c.arc(X(wx), Y(wy), 0.92 * r * scale, 0, 7); }, main, 0.16 * r * scale);
     c.fillStyle = theme.ink;
     c.beginPath();
     c.arc(X(wx + 0.92 * r * body.cos), Y(wy + 0.92 * r * body.sin), max(2, 0.07 * r * scale), 0, 7);
@@ -279,31 +328,36 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
   function wheel(body, main) {
     const [{ wx, wy, r }] = body.parts, n = body.given.teeth, high = min(0.12 * r, 2.2 * r / n), start = body.a + (body.given.mesh ?? 0);
     const at = (angle, d) => [X(wx + d * cos(angle)), Y(wy + d * sin(angle))], one = 2 * PI / n;
-    c.fillStyle = main;
-    c.strokeStyle = mix(main, theme.shade, 0.35);
-    c.lineWidth = max(1, thin);
-    c.beginPath();
-    for (let i = 0; i < n; i++) {
-      const a = start + i * one;
-      for (const [f, d] of [[-0.27, -1], [-0.13, 1], [0.13, 1], [0.27, -1]]) c.lineTo(...at(a + f * one, r + d * high / 1.1));
-    }
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.fillStyle = theme.paper;
     const holes = r * scale > 26 ? 5 : 0;
-    for (let i = 0; i < holes; i++) {
+    const outline = () => {
       c.beginPath();
-      c.arc(...at(body.a + i * 2 * PI / holes, 0.58 * r), 0.17 * r * scale, 0, 7);
-      c.fill();
+      for (let i = 0; i < n; i++) for (const [f, d] of [[-0.27, -1], [-0.13, 1], [0.13, 1], [0.27, -1]]) c.lineTo(...at(start + (i + f) * one, r + d * high / 1.1));
+      c.closePath();
+      for (let i = 0; i < holes; i++) { const [x, y] = at(body.a + i * 2 * PI / holes, 0.58 * r); c.moveTo(x + 0.17 * r * scale, y); c.arc(x, y, 0.17 * r * scale, 0, 2 * PI); }
+    };
+    if (skin) skin.coat(c, theme, { trace: outline, main, x: X(wx), y: Y(wy), r: r * scale, half: r * scale, turn: -body.a, along: -body.a, round: true, still: body.still, rule: 'evenodd' });
+    else {
+      outline();
+      c.fillStyle = main;
+      c.fill('evenodd');
+      c.strokeStyle = mix(main, theme.shade, 0.35);
+      c.lineWidth = max(1, thin);
+      c.stroke();
     }
     c.fillStyle = theme.ink;
     c.beginPath();
     c.arc(...at(body.a, holes ? 0.86 * r : 0.6 * r), max(1.5, 0.035 * r * scale), 0, 7);
     c.fill();
   }
+  function afraid(body) { return min(1, max(0, hypot(body.vx, body.vy) - 3) / 8); }
+  /** What a face has outside its body: the ears of a cat, laid back at speed, or the beak of a duck. */
+  function trimmings(body) {
+    const { wx, wy, r } = body.given.face === 'cat' ? body.parts[0] : body.parts.findLast(p => p.kind === 'disc'), fear = afraid(body);
+    const shapes = body.given.face === 'cat' ? [-1, 1].map(way => [[way * 0.93, -0.36], [way * (0.86 + 0.25 * fear), -1.28 + 0.35 * fear], [way * 0.2, -0.9], [way * 0.4, -0.3]]) : [[[0.75, -0.2], [1.65, 0.08], [0.78, 0.36]]];
+    return shapes.map(corners => ({ kind: 'poly', wp: corners.flatMap(([u, v]) => [wx + r * (body.cos * u + body.sin * v), wy + r * (body.sin * u - body.cos * v)]) }));
+  }
   function cat(body, { wx, wy, r }, main) {
-    const size = r * scale, fear = min(1, max(0, hypot(body.vx, body.vy) - 3) / 8);
+    const size = r * scale, fear = afraid(body);
     c.save();
     c.translate(X(wx), Y(wy));
     c.rotate(-body.a);
@@ -311,13 +365,6 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
     c.fillStyle = main;
     c.strokeStyle = mix(main, theme.shade, 0.35);
     c.lineWidth = 0.06;
-    for (const way of [-1, 1]) {
-      c.beginPath();
-      c.moveTo(way * 0.93, -0.36);
-      c.lineTo(way * (0.86 + 0.25 * fear), -1.28 + 0.35 * fear);
-      c.lineTo(way * 0.3, -0.95);
-      c.fill();
-    }
     // It looks where it is going, or at whoever holds the pointer.
     let ex = look[0] - X(wx), ey = look[1] - Y(wy);
     if (hypot(body.vx, body.vy) > 1) { ex = body.vx; ey = -body.vy; }
@@ -346,14 +393,13 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
   }
   function duck(body) {
     const head = body.parts.findLast(p => p.kind === 'disc');
+    c.fillStyle = '#ff7a2f';
+    trace(trimmings(body)[0]);
+    c.fill();
     c.save();
     c.translate(X(head.wx), Y(head.wy));
     c.rotate(-body.a);
     c.scale(head.r * scale, head.r * scale);
-    c.fillStyle = '#ff7a2f';
-    c.beginPath();
-    c.moveTo(0.75, -0.2); c.lineTo(1.65, 0.08); c.lineTo(0.78, 0.36);
-    c.fill();
     c.fillStyle = '#16141c';
     c.beginPath();
     c.arc(0.35, -0.22, 0.15, 0, 7);
@@ -362,59 +408,57 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
   }
   function cord(joint) {
     const { places, taut } = joint;
-    c.strokeStyle = theme.ink;
-    c.globalAlpha = 0.85;
-    c.lineWidth = max(1.5, 0.014 * scale);
-    c.beginPath();
-    places.slice(1).forEach((to, i) => {
-      const it = span(places[i], to);
-      if (taut) { c[i ? 'lineTo' : 'moveTo'](X(it.p[0]), Y(it.p[1])); c.lineTo(X(it.q[0]), Y(it.q[1])); } else {
-        // A slack rope hangs through by about what it has to spare.
-        const spare = sqrt(max(0, -joint.rows[0].C) * it.length * 0.4) / (places.length - 1);
-        c[i ? 'lineTo' : 'moveTo'](X(it.p[0]), Y(it.p[1]));
-        c.quadraticCurveTo(X((it.p[0] + it.q[0]) / 2), Y((it.p[1] + it.q[1]) / 2 - 2 * spare), X(it.q[0]), Y(it.q[1]));
-      }
-      if (to.r && i < places.length - 2) {
-        const [cx, cy] = pointOf(to.body, to.at), next = span(to, places[i + 2]);
-        c.arc(X(cx), Y(cy), to.r * scale, -atan2(it.q[1] - cy, it.q[0] - cx), -atan2(next.p[1] - cy, next.p[0] - cx), to.turn > 0);
-      }
-    });
-    c.stroke();
+    const wide = max(1.5, 0.014 * scale), path = () => {
+      c.beginPath();
+      places.slice(1).forEach((to, i) => {
+        const it = span(places[i], to);
+        if (taut) { c[i ? 'lineTo' : 'moveTo'](X(it.p[0]), Y(it.p[1])); c.lineTo(X(it.q[0]), Y(it.q[1])); } else {
+          // A slack rope hangs through by about what it has to spare.
+          const spare = sqrt(max(0, -joint.rows[0].C) * it.length * 0.4) / (places.length - 1);
+          c[i ? 'lineTo' : 'moveTo'](X(it.p[0]), Y(it.p[1]));
+          c.quadraticCurveTo(X((it.p[0] + it.q[0]) / 2), Y((it.p[1] + it.q[1]) / 2 - 2 * spare), X(it.q[0]), Y(it.q[1]));
+        }
+        if (to.r && i < places.length - 2) {
+          const [cx, cy] = pointOf(to.body, to.at), next = span(to, places[i + 2]);
+          c.arc(X(cx), Y(cy), to.r * scale, -atan2(it.q[1] - cy, it.q[0] - cx), -atan2(next.p[1] - cy, next.p[0] - cx), to.turn > 0);
+        }
+      });
+    };
+    c.globalAlpha = theme.under ? 1 : 0.85;
+    lined(path, theme.cord ?? theme.ink, wide);
+    if (theme.twist) { // laid rope
+      c.strokeStyle = theme.twist;
+      c.setLineDash([1.6, 3.2]);
+      path();
+      c.stroke();
+      c.setLineDash([]);
+    }
     c.globalAlpha = 1;
   }
   function bar(joint) {
     const [ax, ay] = pointOf(joint.a, joint.la), [bx, by] = pointOf(joint.b, joint.lb), most = joint.given.breaks;
     // In a frame that can break, red is stretched and blue is squeezed, up to what it bears.
     const strain = most ? max(-1, min(1, -joint.force / most)) : 0;
-    c.strokeStyle = most ? mix(theme.soft, strain > 0 ? theme.pull : theme.press, min(1, sqrt(abs(strain)))) : theme.soft;
-    c.lineWidth = most ? max(3, 0.07 * scale) : max(2, 0.022 * scale);
-    c.beginPath();
-    c.moveTo(X(ax), Y(ay));
-    c.lineTo(X(bx), Y(by));
-    c.stroke();
+    lined(() => { c.beginPath(); c.moveTo(X(ax), Y(ay)); c.lineTo(X(bx), Y(by)); }, most ? mix(wire, strain > 0 ? theme.pull : theme.press, min(1, sqrt(abs(strain)))) : wire, most ? max(3, 0.07 * scale) : max(2, 0.022 * scale));
   }
   function coil(s) {
     const [ax, ay] = pointOf(s.a, s.la), [bx, by] = pointOf(s.b, s.lb), x0 = X(ax), y0 = Y(ay), dx = X(bx) - x0, dy = Y(by) - y0, d = hypot(dx, dy);
     if (d < 1) return;
     const strain = s.rest ? max(-1, min(1, 1.5 * (s.length - s.rest) / s.rest)) : 0;
-    c.strokeStyle = mix(theme.soft, strain > 0 ? theme.pull : theme.press, abs(strain));
-    if (s.given.thin || s.pullsOnly) {
-      c.lineWidth = max(1, 0.012 * scale);
-      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx, y0 + dy); c.stroke();
-      return;
-    }
+    const ink = mix(wire, strain > 0 ? theme.pull : theme.press, abs(strain));
+    if (s.given.thin || s.pullsOnly) { lined(() => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx, y0 + dy); }, ink, max(1, 0.012 * scale)); return; }
     const ux = dx / d, uy = dy / d, turns = max(4, min(16, Math.round((s.rest || 1) * 11))), wide = min(11, max(3, 0.06 * scale)), end = min(8, 0.08 * d);
-    c.lineWidth = max(1.5, 0.016 * scale);
-    c.beginPath();
-    c.moveTo(x0, y0);
-    c.lineTo(x0 + ux * end, y0 + uy * end);
-    for (let i = 0; i < 2 * turns; i++) {
-      const along = end + (d - 2 * end) * (i + 0.5) / (2 * turns), side = i % 2 ? wide : -wide;
-      c.lineTo(x0 + ux * along - uy * side, y0 + uy * along + ux * side);
-    }
-    c.lineTo(x0 + dx - ux * end, y0 + dy - uy * end);
-    c.lineTo(x0 + dx, y0 + dy);
-    c.stroke();
+    lined(() => {
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x0 + ux * end, y0 + uy * end);
+      for (let i = 0; i < 2 * turns; i++) {
+        const along = end + (d - 2 * end) * (i + 0.5) / (2 * turns), side = i % 2 ? wide : -wide;
+        c.lineTo(x0 + ux * along - uy * side, y0 + uy * along + ux * side);
+      }
+      c.lineTo(x0 + dx - ux * end, y0 + dy - uy * end);
+      c.lineTo(x0 + dx, y0 + dy);
+    }, ink, max(1.5, 0.016 * scale));
   }
   // What a nudge has reached, bright at first and then fainter.
   function rim(body, fresh) {
@@ -456,7 +500,7 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
       const unit = keep.unit = keep.unit ? keep.unit + 0.08 * (min(height, width) * 0.24 / most - keep.unit) : min(height, width) * 0.24 / most;
       for (const [b, list] of lists) {
         let fx = 0, fy = 0;
-        c.font = '13px system-ui, sans-serif';
+        c.font = `13px ${theme.font}`;
         c.textBaseline = 'middle';
         for (const f of list) {
           fx += f.fx;
@@ -465,7 +509,7 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
           arrow(x, y, dx, dy, theme.force);
           if (picked && hypot(dx, dy) > 14) {
             c.textAlign = dx < -1 ? 'right' : 'left';
-            c.fillText(f.kind, x + dx + (dx < -1 ? -7 : 7), y + dy);
+            say(f.kind, x + dx + (dx < -1 ? -7 : 7), y + dy);
           }
         }
         if (picked) arrow(X(b.x), Y(b.y), fx * unit, -fy * unit, theme.total, 4);
@@ -476,36 +520,46 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
       for (const b of few) arrow(X(b.x), Y(b.y), b.vx * unit, -b.vy * unit, theme.velocity);
     }
   }
+  /** Words with a rim of paper, so that they can be read where lines run behind them. */
+  function say(words, x, y) {
+    const ink = c.fillStyle;
+    c.lineWidth = 4;
+    c.strokeStyle = theme.paper;
+    c.strokeText(words, x, y);
+    c.strokeStyle = c.fillStyle = ink;
+    c.lineWidth = 2;
+    c.fillText(words, x, y);
+  }
   // Things that a scene marks: a flag at a place, a line at a height, words.
   function sign({ kind, x = 0, y = 0, words, tone = 'ink', to, points }) {
     const ink = theme[tone] ?? tone;
     c.strokeStyle = c.fillStyle = ink;
     c.lineWidth = 2;
-    c.font = '600 14px system-ui, sans-serif';
+    c.font = `600 ${theme.board ? 15 : 14}px ${theme.font}`;
     c.textAlign = 'left';
     c.textBaseline = 'middle';
     if (kind === 'flag') {
       c.beginPath(); c.moveTo(X(x), Y(y)); c.lineTo(X(x), Y(y) - 44); c.stroke();
       c.beginPath(); c.moveTo(X(x), Y(y) - 44); c.lineTo(X(x) + 24, Y(y) - 36); c.lineTo(X(x), Y(y) - 28); c.fill();
-      if (words) c.fillText(words, min(X(x) + 28, width - c.measureText(words).width - 6), Y(y) - 36);
+      if (words) say(words, min(X(x) + 28, width - c.measureText(words).width - 6), Y(y) - 36);
     } else if (kind === 'level') {
       c.setLineDash([6, 6]);
       c.beginPath(); c.moveTo(0, Y(y)); c.lineTo(width, Y(y)); c.stroke();
       c.setLineDash([]);
-      if (words) c.fillText(words, 12, Y(y) - 12);
+      if (words) say(words, 12, Y(y) - 12);
     } else if (kind === 'span') {
       c.lineWidth = 1.5;
       c.beginPath(); c.moveTo(X(x), Y(y)); c.lineTo(X(to[0]), Y(to[1])); c.stroke();
       const nx = Y(to[1]) - Y(y), ny = X(x) - X(to[0]), d = hypot(nx, ny) || 1;
       for (const [px, py] of [[X(x), Y(y)], [X(to[0]), Y(to[1])]]) { c.beginPath(); c.moveTo(px - 5 * nx / d, py - 5 * ny / d); c.lineTo(px + 5 * nx / d, py + 5 * ny / d); c.stroke(); }
-      if (words) c.fillText(words, (X(x) + X(to[0])) / 2 + 8, (Y(y) + Y(to[1])) / 2);
+      if (words) say(words, (X(x) + X(to[0])) / 2 + 8, (Y(y) + Y(to[1])) / 2);
     } else if (kind === 'ray') {
       c.globalAlpha = 0.7;
       c.setLineDash([4, 6]);
       c.beginPath(); c.moveTo(X(x), Y(y)); c.lineTo(X(to[0]), Y(to[1])); c.stroke();
       c.setLineDash([]);
       c.globalAlpha = 1;
-    } else if (kind === 'path') { c.beginPath(); points.forEach(([px, py], i) => c[i ? 'lineTo' : 'moveTo'](X(px), Y(py))); c.stroke(); } else if (kind === 'dot') { c.beginPath(); c.arc(X(x), Y(y), 5, 0, 7); c.fill(); } else if (kind === 'words') { c.textAlign = 'center'; c.fillText(words, X(x), Y(y)); }
+    } else if (kind === 'path') { c.beginPath(); points.forEach(([px, py], i) => c[i ? 'lineTo' : 'moveTo'](X(px), Y(py))); c.stroke(); } else if (kind === 'dot') { c.beginPath(); c.arc(X(x), Y(y), 5, 0, 7); c.fill(); } else if (kind === 'words') { c.textAlign = 'center'; say(words, X(x), Y(y)); }
   }
 }
 

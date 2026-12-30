@@ -248,7 +248,7 @@ export const wild = [
     view: () => ({ x: [-3.5, 3.5], y: [-0.3, 4.6] }),
   },
   {
-    id: 'rainbow', name: 'Light and glass', group: 'Wild', words: 'White light through a prism, a lens and a ball. Drag them about. Everything that is made of glass bends light, and so does water.',
+    id: 'rainbow', dim: true, name: 'Light and glass', group: 'Wild', words: 'White light through a prism, a lens and a ball. Drag them about. Everything that is made of glass bends light, and so does water.',
     build: () => ({ gravity: 0, bodies: [{ shape: { polygon: [[-0.9, -0.6], [0.9, -0.6], [0, 0.96]] }, at: [-1.4, 0], glass: 1.62, abbe: 22, syrup: 20, density: 30, colour: 1 }, { shape: { disc: 0.6 }, at: [1.6, -1.1], glass: 1.5, abbe: 40, syrup: 20, density: 30, colour: 4 }, { shape: { box: [0.2, 1.8] }, at: [3.6, 0.3], angle: 0.5, mirror: true, syrup: 20, density: 30, colour: 7 }], lamps: [{ at: [-4.2, -0.45], angle: 0.24 }, { at: [-4.2, 1.7], angle: -0.12, nanometres: 532 }] }),
     view: () => ({ x: [-4.8, 4.8], y: [-2.7, 2.7] }),
   },
