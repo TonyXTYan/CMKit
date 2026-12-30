@@ -12,11 +12,35 @@ you see your guess, what the sandbox measured and what the formula says.
 - **Problems:** pendulums and springs, pulleys and gears, friction and rolling, collisions, energy and circles, water and
   pressure, resonance, spinning frames, statics, light, orbits and changing mass.
 - **Tools:** draw balls, boxes and other shapes, join them with springs, rods, ropes and pins, add motors, water and lamps,
-  and pick what they are made of. Click a thing for its numbers. You can draw the forces on it, and its energy, speed, height
-  or path in phase space as a graph. The link of the page keeps the scene, with what you built, as long as it isn't too big.
+  and pick what they are made of. Click a thing for its numbers. You can draw all the forces on it, drag, thrust and your hand among them, and its energy, speed, height
+  or path in phase space as a graph. The link of the page keeps the scene, with what you built as it stands at that moment, as long as it isn't too big.
+- **Grab:** drag anything that has a rim under the pointer. [More on that below](#moving-things-by-hand).
 - **Snap**, or the G key: what you build lands on the grid, and so does what you drag while the time stands still. The lines that it uses are 12 to
   48 pixels apart, so zoom in for finer ones. Balls are whole steps wide, lamps turn by 15°, and ropes, springs, rods and pins take the middle of a thing
   when you are near it. Hold Alt for the opposite. While the time runs, dragging is by hand and doesn't snap. The sums are in [`snap.js`](../labs/mechanics-sandbox/snap.js).
+
+## Moving things by hand
+
+While the time runs, the hand pulls what moves with a soft spring, so you can throw it. It is made for what hangs on the thing too, so a link of a chain can lift the chain.
+An arrow shows the force of the hand on the thing, from where it holds, with its size in newtons. Hold something still in the air and it is the weight of all that hangs there. It doesn't always point at the
+pointer, because the hand also brakes what it holds. The square of its length grows with the force, so that a gentle lift and a throw both fit;
+with the other forces shown it has their scale. While the time stands still, things are put in place without a force.
+While the time stands still, a thing goes where you put it. If it is joined to others, it turns and they follow, as little as that takes when each move is weighed by its mass, and it stops
+where the joints let it come no nearer.
+
+What stands still can be dragged as well, and then the time waits until you let go: ramps, tanks and walls, and the pivots and the fixed ends of rods, ropes and springs, which have a dot while
+the time stands still. Whatever only makes sense with it comes along: a pendulum with its pivot, a block with its ramp, water with its tank, all axles of a gearbox. Something that is held elsewhere too
+stays joined and follows as well as it can. A wall that holds the water back against another wall can't be moved, nor can the ground.
+
+Click a thing for a knob to turn it, for its numbers, and for buttons to nail it down, copy or remove it. The right mouse button moves the picture with every tool. A problem that was changed by hand no
+longer measures, and Start over brings it back. The sums are in [`move.js`](../labs/mechanics-sandbox/move.js) and in `world.pull` and `world.heft` of [`planar.js`](../js/planar.js), and the
+[tests](../tests/mechanics-move.test.mjs) check them against bars, wheels and ropes worked out on paper, and in every scene.
+
+## Going back in time
+
+The slider under the picture goes back through the last twenty seconds, and Play goes on from there. [`tape.js`](../labs/mechanics-sandbox/tape.js) keeps the whole world four times each second and steps
+again from the last of these moments to the one that you ask for. The steps are the same, but for how contacts begin, so in the scenes that the tests try you see what you saw to a tenth of a millimetre. Where
+the smallest difference grows fast, it can still go another way from there on. While a hand pulls, the moments are twenty each second and nothing is stepped again.
 
 ## Everything moves everything
 
@@ -36,8 +60,8 @@ through the cell alone. The rocket burns for about a minute and a half, and the 
 
 **Nudge something** builds the world twice as it is at that moment, gives one part of one of them a push of about a third of a metre per second, and
 lets both go on. A part gets a red rim as soon as it is a millimetre away from its twin. The [tests](../tests/mechanics-everything.test.mjs) do
-this without the attraction between bodies, which would link every pair directly: from one moment six seconds into the run, a nudge to any part
-(for the jelly, four of its twelve lumps) moves all the others by more than a millimetre within three seconds. Two runs without
+this without the attraction between bodies, which would link every pair directly: from one moment three seconds into the run, a nudge to any part
+(for the jelly, four of its twelve lumps) moves all the others by more than a millimetre within three and a half seconds. From other moments the last of them can take five seconds or more. Two runs without
 a nudge stay the same to the last digit. Without motor, rocket and snow the energy only goes down.
 
 ## How far to trust it
@@ -115,8 +139,9 @@ solves five of them by numbers and gets the same.
 
 ## The panel and the canvas
 
-All controls are in the panel beside the picture, or under it on a phone: the scene, playing it, the tools, the settings of the scene, the look, the canvas, and what the physics
-says. Space plays, R starts over, a full stop is one step, L is slow motion, G snaps to the grid, S hides the panel and F fills the screen.
+A bar under the picture runs the time: start over, play, one step, the slider back in time, the speed from a tenth to four times, and undo. The settings of the scene, the look, the canvas and what the
+physics says are in the panel at the left, and the tools at the right. A menu swaps the two. On a narrower window the tools are in the panel, and on a phone the panel is under the picture, which stays in view.
+Space plays, R starts over, a full stop is one step, L is slow motion, G snaps to the grid, S hides the panel and F fills the screen.
 
 The canvas fills the room beside the panel. It can also be 16:9, 4:3, square, tall, or a size of your own from 200 to 4000 pixels a side. Nothing is stretched, and the whole scene stays in
 view: a larger canvas shows more of the world around it. Its size never enters the sums. A scene runs the same on any of them, but one that stops when everything has left the picture stops later

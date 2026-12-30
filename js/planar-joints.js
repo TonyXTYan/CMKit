@@ -113,7 +113,7 @@ export function span(from, to) {
 /**
  * A light rope that can't stretch, through a list of places. Over a wheel with `grip` it doesn't slip, so it turns the wheel and may
  * pull harder on one side. Without grip it slides freely and pulls the same all along. One joint comes back for each part
- * with a pull of its own.
+ * with a pull of its own. `slack` is what the first part has to spare, or a list for all of them.
  */
 export function rope(places, slack = 0) {
   const groups = [];
@@ -121,7 +121,7 @@ export function rope(places, slack = 0) {
   for (let i = 1; i < places.length; i++) {
     if (i === places.length - 1 || places[i].grip) { groups.push(places.slice(from, i + 1)); from = i; }
   }
-  return groups.map((group, part) => ropePart(group, part === 0 ? slack : 0, places));
+  return groups.map((group, part) => ropePart(group, Array.isArray(slack) ? slack[part] ?? 0 : part === 0 ? slack : 0, places));
 }
 function ropePart(places, slack, whole) {
   const bodies = [...new Set(places.map(it => it.body))], rows = [row(bodies)], wraps = places.map(() => null);

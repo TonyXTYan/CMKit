@@ -107,7 +107,7 @@ export function everything({ driven = true, pull = 0.008 } = {}) {
 /** The light cell sets the speed of the motor: from 11 radians each second in the dark to 34 in the full beam. */
 export function cellDrives(world) {
   const cell = world.bodies.find(b => b.given.part === called.cell), motor = world.motors[0];
-  if (!cell || !motor || world.time < (world.seen ?? 0)) return;
+  if (!cell || !motor || world.time < (world.seen ?? 0) - 1e-9) return;
   world.seen = world.time + 0.01;
   const wish = 11 + 23 * min(1, lightOn(world, cell));
   motor.speed += 0.05 * (wish - motor.speed); // it takes a fifth of a second to follow

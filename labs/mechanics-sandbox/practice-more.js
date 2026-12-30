@@ -172,7 +172,7 @@ export const more = [
     ask: 'The rock falls off the raft and sinks. By how much does the water in the pool go down?', unit: 'cm',
     build: p => { const r = sqrt(p.rock / p.density / 2.6), deep = (283 + p.rock) / 2000, stone = [[-0.95, -0.7], [0.8, -0.7], [1.1, 0], [0.5, 0.75], [-0.6, 0.8], [-1.1, 0.1]].map(q => q.map(v => v * r)); const size = polygonArea(stone.flat()) / (p.rock / p.density); stone.forEach(q => { q[0] /= sqrt(size); q[1] /= sqrt(size); }); return { bodies: [floor(-1.7), wall(-2.2, 1), wall(2.2, -1), { shape: { box: [2, 0.55] }, at: [-0.6, 0.276 - deep], density: 250, colour: 0, friction: 0.3, bounce: 0 }, { shape: { polygon: stone }, at: [-0.6, 0.552 - deep + 0.7 * r], mass: p.rock, colour: 7, friction: 0.1, bounce: 0 }, { shape: { disc: 0.17 }, at: [-1.35, 0.73 - deep], mass: 8, face: 'cat', friction: 1, bounce: 0, upright: true }], pools: [{ x: [-2.2, 2.2], bottom: -1.7, level: 0 }] }; },
     view: () => ({ x: [-2.4, 2.4], y: [-1.95, 1.6] }),
-    each: world => { const rock = world.bodies[4]; if (rock && world.time > 4 && !rock.pushed) { rock.pushed = true; rock.vx += 3.6; } },
+    each: world => { const rock = world.bodies[4]; if (rock && world.time > 4 && !world.pushed) { world.pushed = true; rock.vx += 3.6; } },
     marks: (p, w) => w.memo ? [{ kind: 'level', y: w.memo, words: 'Before' }] : [],
     answer: p => 100 * (p.rock / 1000 - p.rock / p.density) / 4.4,
     measure: () => { let sum = 0, n = 0; return w => { const { level } = w.pools[0]; if (w.time > 3.9 && w.memo === undefined) w.memo = level; if (w.time > 10) { sum += level; n++; } return n > 2000 ? 100 * (w.memo - sum / n) : undefined; }; },

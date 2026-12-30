@@ -19,11 +19,20 @@ export function hue(nm) {
 }
 const SUM = WHITE.reduce((sum, nm) => sum.map((v, i) => v + hue(nm)[i]), [0, 0, 0]);
 
+/** A force in words, with three digits: 0.250 N, 38.4 N, 1.20 kN. */
+export function newtons(force) {
+  const i = max(-3, min(4, Math.floor(Math.log10(max(force, 1e-9)) / 3 + 1e-9))), of = k => (force / 1000 ** k).toPrecision(3), k = Number(of(i)) >= 1000 ? i + 1 : i;
+  const text = Number(of(k)) >= 100 ? String(Math.round(force / 1000 ** k)) : of(k);
+  return `${text} ${{ '-3': 'nN', '-2': 'µN', '-1': 'mN', 0: 'N', 1: 'kN', 2: 'MN', 3: 'GN', 4: 'TN' }[k] ?? 'N'}`;
+}
+/** How long the arrow of a hand is, in parts of the smaller side of the picture. Its square grows with the force, so that a gentle lift and a throw both fit; the weight of what it lifts is a tenth. */
+export const pullLength = (force, weight) => min(0.6, 0.1 * sqrt(force / (weight || 1)));
+
 /**
  * Draw the world. `view` is { x, y, scale } with the middle of the picture in metres and pixels per metre. `keep` holds what only the
- * picture needs from one frame to the next: trails and ripples. `lit` gives bodies a bright rim, from 0 to 1. Everything else is optional.
+ * picture needs from one frame to the next: trails, ripples and the pull of the hand. `lit` gives bodies a bright rim, from 0 to 1, and `over` is the one that the hand would take hold of. Everything else is optional.
  */
-export function draw(c, world, { view, width, height, theme = looks.plain.dark, show = {}, picked = null, keep = {}, marks = [], look = [0, 0], lit = null }) {
+export function draw(c, world, { view, width, height, theme = looks.plain.dark, show = {}, picked = null, keep = {}, marks = [], look = [0, 0], lit = null, over = null }) {
   const { scale } = view, X = x => width / 2 + (x - view.x) * scale, Y = y => height / 2 - (y - view.y) * scale;
   const thin = max(1, min(3, scale * 0.012)), { skin } = theme, wire = theme.wire ?? theme.soft;
   const colour = (given, id) => typeof given.colour === 'string' ? hex(given.colour) : theme.colours[(given.colour ?? id) % theme.colours.length];
@@ -188,8 +197,11 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     c.lineTo(X(hand.x), Y(hand.y));
     c.stroke();
     c.setLineDash([]);
+    if (hand.force) pull(hand, X(x), Y(y));
   }
+  if (!world.hands.length) keep.pull = null;
   for (const [body, fresh] of lit ?? []) rim(body, fresh);
+  if (over) { c.strokeStyle = theme.ink; c.globalAlpha = 0.75; c.lineWidth = 2.5; for (const part of over.parts) if (part.kind === 'disc' || part.kind === 'poly') { trace(part); c.stroke(); } c.globalAlpha = 1; }
   if (picked) outline(picked);
   if (show.velocity || show.forces) arrows();
   for (const mark of marks) sign(mark);
@@ -505,12 +517,33 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     c.lineTo(x + dx - ux * head + uy * head * 0.55, y + dy - uy * head - ux * head * 0.55);
     c.fill();
   }
+  /** The force of a hand, from where it holds: an arrow, and its size on the other side, where neither the pointer nor a finger is. */
+  function pull(hand, x, y) {
+    if (keep.pull?.hand !== hand) keep.pull = { hand, fx: hand.force[0], fy: hand.force[1] };
+    const it = keep.pull; // eased over a few frames, so that the digits can be read
+    it.fx += 0.3 * (hand.force[0] - it.fx);
+    it.fy += 0.3 * (hand.force[1] - it.fy);
+    const size = hypot(it.fx, it.fy), ux = it.fx / (size || 1), uy = -it.fy / (size || 1), full = min(width, height);
+    const long = show.forces && keep.unit ? min(0.6 * full, size * keep.unit) : full * pullLength(size, (hand.m ?? hand.body.m) * 9.81); // beside the other forces it has their scale
+    arrow(x, y, ux * (long + 2), uy * (long + 2), theme.paper, 8);
+    arrow(x, y, ux * long, uy * long, theme.force, 4);
+    c.beginPath();
+    c.arc(x, y, 4, 0, 7);
+    c.fillStyle = theme.force;
+    c.fill();
+    c.font = `600 ${theme.board ? 17 : 15}px ${theme.font}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = theme.ink;
+    const words = newtons(size), half = c.measureText(words).width / 2, firm = min(1, long / 14); // with next to no force it has no direction either
+    say(words, max(half + 6, min(width - half - 6, x - firm * ux * (half + 14))), max(14, min(height - 14, y - firm * uy * 22 + (1 - firm) * 22)));
+  }
   function arrows() {
     // One thing if it is picked, everything that moves otherwise. A picked thing also gets the names of its forces.
     const free = world.bodies.filter(b => !b.still), few = picked ? [picked] : free.slice(0, 40);
     if (show.forces) {
       const lists = few.map(b => [b, world.forcesOn(b)]);
-      const most = max(1e-9, ...lists.flatMap(([, list]) => list.map(f => hypot(f.fx, f.fy))));
+      const most = max(1e-9, ...lists.flatMap(([, list]) => list.map(f => hypot(f.fx, f.fy))), ...world.hands.map(it => hypot(...it.force ?? [0, 0])));
       const unit = keep.unit = keep.unit ? keep.unit + 0.08 * (min(height, width) * 0.24 / most - keep.unit) : min(height, width) * 0.24 / most;
       for (const [b, list] of lists) {
         let fx = 0, fy = 0;
@@ -519,6 +552,7 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
         for (const f of list) {
           fx += f.fx;
           fy += f.fy;
+          if (f.kind === 'hand') continue; // that one is always there
           const x = X(f.x), y = Y(f.y), dx = f.fx * unit, dy = -f.fy * unit;
           arrow(x, y, dx, dy, theme.force);
           if (picked && hypot(dx, dy) > 14) {
@@ -596,7 +630,7 @@ export function keepUp(keep, world, dt) {
     if (!body.given.trail) continue;
     if (!keep.trails.has(body)) keep.trails.set(body, []);
     const trail = keep.trails.get(body), at = body.given.trail === true ? [0, 0] : [body.given.trail[0] - body.centre[0], body.given.trail[1] - body.centre[1]];
-    trail.push(pointOf(body, at));
+    trail.push([...pointOf(body, at), world.time]); // when, so that it can go back in time
     if (trail.length > (body.given.trailLength ?? 260)) trail.shift();
   }
   for (const body of keep.trails.keys()) if (!world.bodies.includes(body)) keep.trails.delete(body);
