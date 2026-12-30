@@ -72,3 +72,11 @@ test('a constant force agrees with the control law, and short steps join up', ()
   near(held.x + held.v / 2, 0.35);
   for (const p of [[NaN, 0, 1, 0, 1], [0, 0, 0, 0, 1], [0, 0, 1, 0, -1], [1, 0, 1, 0, 1000]]) assert.throws(() => forcedOscillator(...p), RangeError);
 });
+
+test('a short pulse delivers a finite impulse even when exp(t) rounds to one', () => {
+  const model = invertedOscillator(1, 0, 1, 1e20);
+  near(model.captureTime, 1e-20, 1e-35);
+  near(model.at(5e-21).v, -0.5);
+  near(model.at(model.captureTime).x, 1);
+  near(model.at(model.captureTime).v, -1);
+});
