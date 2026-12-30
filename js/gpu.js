@@ -7,3 +7,6 @@ export { createCPUNBody, createWebGPUNBody } from './gpu-nbody.js';
 export { createGPUNeighbours } from './gpu-neighbours.js';
 export { createWebGPUBottleFlip3D } from './gpu-bottle.js';
 export { createWebGPUParticleFluid } from './gpu-particle-fluid.js';
+export { createWebGPUProjection2D } from './gpu-projection.js';
+export { createWebGPUFlow2D } from './gpu-flow2d.js';
+export { createWebGPUHybridFluid2D } from './gpu-hybrid.js';

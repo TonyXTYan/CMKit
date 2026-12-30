@@ -138,3 +138,13 @@ backend for a different machine.
 
 Run the device suite with `III` for short numerical comparisons and
 `flight` to simulate complete throws with each particle method.
+
+## IV. Pressure and particle–grid transfer
+
+- [Pressure projection](gpu-projection.md) and [multigrid](gpu-multigrid.md)
+- [Incompressible Navier–Stokes and dye](gpu-flow2d.md)
+- [PIC, FLIP and APIC](gpu-hybrid.md)
+
+Both time integrators use the same staggered face layout. Check the
+reported divergence and repeat at a smaller tick size or with a larger
+projection budget when assessing a result.

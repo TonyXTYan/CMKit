@@ -15,11 +15,16 @@ import { validateBottle, validateFlights } from './validate-gpu-bottle.mjs';
 import { validateCavity } from './validate-gpu-cavity.mjs';
 import { validateParticleKernel } from './validate-gpu-kernel.mjs';
 import { validateParticleFluid } from './validate-gpu-particle.mjs';
+import { validateFlow2D } from './validate-gpu-flow2d.mjs';
+import { validateHybrid } from './validate-gpu-hybrid.mjs';
+import { validateMultigrid } from './validate-gpu-multigrid.mjs';
+import { validateProjection } from './validate-gpu-projection.mjs';
 
 const checks = {
   I: [validateRuntime, validateScan, validateSort],
   II: [validateBoris, validateNBody, validateNeighbours],
   III: [validateCavity, validateParticleKernel, validateParticleFluid, validateBottle],
+  IV: [validateMultigrid, validateProjection, validateFlow2D, validateHybrid],
   flight: [validateFlights],
   benchmark: [benchmarkGPU, benchmarkNBody, benchmarkNeighbours],
 };
