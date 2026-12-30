@@ -1,10 +1,13 @@
 # Catching an inverted oscillator
 
-A spring that pushes away from the origin needs active control. In the
-[lab](../labs/inverted-oscillator/), try **Overshoot**. The mass starts at
-0.30 m. After one second it has passed 0.5 m, yet the available force can still
-return it towards the origin. A bound on eventual recovery and a bound on
-displacement answer different questions.
+A spring that pushes away from the origin needs active control. Its potential
+energy −½mλ²x² is a hill, and the mass starts somewhere on its side. In the
+[lab](../labs/inverted-oscillator/), drag the mass along the hill and let go.
+In the plot below, drag the ring to choose its velocity as well.
+
+Try **Overshoot**. The mass starts at 0.30 m and moves outwards. It slides past
+0.6 m before a full push turns it round and brings it back. How far it strays and
+whether it can be caught are different questions.
 
 ## The recovery boundary
 
@@ -34,11 +37,16 @@ This time diverges on approach to either edge. A start on the centre line
 takes zero time. The controller releases at T and lets the remaining D decay.
 Usually the mass only reaches the origin in the limit of infinite time.
 
-Choose **At rest**, then **Growing launch**. At the same position,
-v = λx gives twice the initial G of a release from rest. The lab fixes λ at
-1 s⁻¹. The ring marks launch, the filled dot marks elapsed time and the
-curve spans the first five seconds. Dotted guides mark the example position
-limits. The axes use different units and the plot clips paths at its frame.
+Choose **From rest**, then **Moving outwards**. Both start at 0.6 m, and
+v = λx gives twice the initial G of a release from rest. With a push of 1 N, B is
+0.5 m, so G = 0.3 m can be caught and G = 0.6 m can't. **No push needed** starts on the
+centre line, where the mass coasts from the first moment.
+
+The lab fixes λ at 1 s⁻¹. The ring marks the launch and the dot marks the mass now.
+Its path covers five seconds, in one colour under the push and in the other while it
+coasts. The two arrows compare the push with the spring's force λ²x, which points
+outwards. The hill shows energy against position. It isn't a track that the mass rolls on.
+The axes of the lower plot use different units, and both pictures end at ±2.
 
 ## JavaScript
 

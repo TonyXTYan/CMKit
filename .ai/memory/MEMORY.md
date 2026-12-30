@@ -5,10 +5,10 @@ Index of active memory files. One line per file.
 ## Not settled (`project_*.md`)
 
 - [Open questions](project_open-questions.md): what is still for Tony to decide.
+- [Catching an inverted oscillator](project_inverted-oscillator.md) is the first interactive lab (29 Dec 2026, reworked 30 Dec, waits for Tony's yes).
 
 ## Results (`results/`)
 
-- [Catching an inverted oscillator](results/2026-12-29-inverted-oscillator.md) is the first interactive lab (29 Dec 2026, settled).
 - [Three-dimensional bottle flips](results/2026-12-29-bottle-3d.md) compares fluid solvers in Node and Chromium (29 Dec 2026, settled).
 - [Bottle flip](results/2026-12-29-bottle-flip.md) records the backend scope and performance target (29 Dec 2026, settled).
 - [Collisions and boundaries](results/2026-12-29-collisions.md) covers contact, impact and box boundaries (29 Dec 2026, settled).
