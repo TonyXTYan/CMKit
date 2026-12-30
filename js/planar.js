@@ -150,8 +150,10 @@ export function planarWorld(description = {}) {
 
   world.remove = thing => {
     const uses = (it, body) => it.a === body || it.b === body || it.body === body || it.on === body || it.places?.some(p => p.body === body);
+    const whole = world.bodies.includes(thing); // a body takes everything along that is fixed to it
+    if (whole) world.lamps = world.lamps.filter(it => it.body === undefined || it.body === null || find(it.body) !== thing);
     for (const list of ['bodies', 'joints', 'springs', 'pools', 'gases', 'motors', 'hands']) {
-      world[list] = world[list].filter(it => it !== thing && !(list !== 'bodies' && world.bodies.includes(thing) && uses(it, thing)) && !(it.whole && it.whole === thing.whole));
+      world[list] = world[list].filter(it => it !== thing && !(whole && list !== 'bodies' && uses(it, thing)) && !(it.whole && it.whole === thing.whole));
     }
     // A rope is one thing, though its parts are joints of their own.
     world.joints = world.joints.filter(j => !j.whole || world.joints.filter(k => k.whole === j.whole).every(k => k.places.every(p => p.body === ground || world.bodies.includes(p.body))));
@@ -594,9 +596,9 @@ export function planarWorld(description = {}) {
     for (const c of touching) if (c.normal.holds) { shareOut(c.normal, c.p, after); if (c.slip) shareOut(c.slip, c.t, after); }
     system.rows.forEach((r, i) => { r.after = after[i]; });
     for (const joint of world.joints) {
-      const r = joint.rows[0];
-      joint.force = holding(joint) && r.p !== undefined ? ((r.p ?? 0) + (r.after ?? 0)) / h : 0;
       joint.rows.forEach(one => { one.force = holding(joint) ? ((one.p ?? 0) + (one.after ?? 0)) / h : 0; one.p = 0; });
+      // A pin holds in two directions, so its force is the size of both together. The others have one, with a sign.
+      joint.force = joint.kind === 'pin' || joint.kind === 'weld' ? hypot(joint.rows[0].force, joint.rows[1].force) : joint.rows[0].force;
       joint.strain = joint.strain === undefined ? joint.force : joint.strain + min(1, h / 0.05) * (joint.force - joint.strain);
     }
     unstick(touching);

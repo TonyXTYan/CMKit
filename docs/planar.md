@@ -17,7 +17,7 @@ const world = planarWorld({
 world.run(1);                 // a second, in steps of world.dt = 1 ms
 const [, ball] = world.bodies;
 [ball.x, ball.y, ball.vx, ball.vy];
-world.joints[0].force;        // along the rod in newtons, negative where it is pulled
+world.joints[0].force;        // along the rod in newtons, negative where it is pulled. For a pin or weld, its size
 world.energy().total;
 ```
 

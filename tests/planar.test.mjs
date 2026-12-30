@@ -78,6 +78,23 @@ test('a bar breaks when it is pulled past its limit, and only then', () => {
   assert.equal(hang(10 * g - 0.1), 0);
 });
 
+test('a pin and a weld break under a load from any side', () => {
+  for (const kind of ['pin', 'weld']) for (const gravity of [9.81, 0]) {
+    const pulled = breaks => { const world = planarWorld({ gravity, bodies: [ball([0, 0], { mass: 10 }), ball([5, 0], { fixed: true })], joints: [{ kind, a: {}, b: { body: 0 }, at: [0, 0], breaks }], springs: gravity ? [] : [{ a: { body: 1 }, b: { body: 0 }, k: 98.1, rest: 4 }] }); play(world, 0.5); return world.joints.length; };
+    assert.equal(pulled(98), 0);
+    assert.equal(pulled(98.2), 1);
+  }
+});
+
+test('a body that is removed takes along what was fixed to it', () => {
+  const world = planarWorld({ bodies: [ball([0, 0]), ball([1, 0]), ball([2, 0]), ball([3, 0])], joints: [{ kind: 'rod', a: { body: 0 }, b: { body: 1 } }, { kind: 'pin', a: {}, b: { body: 0 }, at: [0, 0] }, { kind: 'rope', through: [{ body: 0 }, { body: 2 }] }, { kind: 'rod', a: { body: 2 }, b: { body: 3 } }],
+    springs: [{ a: { body: 0 }, b: { body: 2 }, k: 5 }], motors: [{ body: 0, speed: 1, torque: 1 }], gases: [{ a: { body: 1 }, b: { body: 0 }, axis: [-1, 0], area: 0.1 }], lamps: [{ at: [0, 0], angle: 0, body: 0 }, { at: [5, 5], angle: 0 }] });
+  world.remove(world.bodies[0]);
+  assert.deepEqual([world.bodies, world.joints, world.springs, world.motors, world.gases, world.lamps].map(it => it.length), [3, 1, 0, 0, 0, 1]);
+  play(planarWorld(world.describe()), 0.05);
+  play(world, 0.05);
+});
+
 test('gears turn against each other in the ratio of their radii', () => {
   const world = planarWorld({ gravity: 0, bodies: [{ shape: { disc: 0.2 }, at: [0, 0], mass: 1, spin: 6 }, { shape: { disc: 0.6 }, at: [0.8, 0], mass: 1, layer: 1 }].map(b => ({ ...b, layer: 'g' })), joints: [{ kind: 'pin', a: {}, b: { body: 0 }, at: [0, 0] }, { kind: 'pin', a: {}, b: { body: 1 }, at: [0.8, 0] }, { kind: 'gear', a: { body: 0 }, b: { body: 1 }, ra: 0.2, rb: 0.6 }] });
   play(world, 0.2);
