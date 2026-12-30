@@ -28,6 +28,7 @@ the initial data. A byte count allocates zeroed storage. Sizes and offsets
 must be multiples of four. Use `ctx.write(buffer, view, byteOffset = 0)` for
 later uploads. Queue writes precede all commands submitted afterwards,
 including ones already recorded into an open encoder.
+To clear storage between two passes, record `ctx.clear(encoder, buffer)`.
 
 `await ctx.kernel(wgsl, label, entryPoint = 'main')` compiles a compute pipeline
 with consecutive buffer bindings starting at zero in group zero. Call the
@@ -61,3 +62,70 @@ Use `-` in place of a module path for built-in WebGPU. Select phases with
 Roman numerals, or omit them to run all checks. Timing is opt-in. The suite
 reports adapter details and fails on uncaptured WebGPU errors. The development
 checks used Dawn and SwiftShader, a software adapter.
+
+## II. Particles
+
+- [Tiled direct gravity and velocity Verlet](gpu-nbody.md)
+- [Spatial hashing and radius queries](gpu-neighbours.md)
+
+For independent charged particles use the [time-centred Boris step](rigid.md#the-boris-step).
+Provide non-empty matching arrays of three-component positions `q` and velocities
+`v` in metres and m/s, a signed nonzero step `dt` in seconds and a signed
+`chargeToMass` in C/kg, either one number or one per particle. Uniform
+`electric` (V/m) and `magnetic` (T) fields default to zero.
+
+```js
+import { createCPUBoris, createWebGPUBoris } from '@tonyxtyan/cmkit/gpu';
+
+async function cyclotron(device) {
+  const options = { q: [[0,0,0]], v: [[1,0,0]], chargeToMass: 1,
+    dt: 1/128, magnetic: [0,0,1] };
+  const sim = device ? await createWebGPUBoris(device, options) : createCPUBoris(options);
+  try {
+    await sim.step(128);
+    return await sim.snapshot(); // q, v and time in seconds
+  } finally {
+    sim.destroy?.();
+  }
+}
+```
+
+One invocation advances one particle through up to 256 steps in registers.
+Only a four-byte error flag returns per batch. These nonrelativistic
+particles exert no forces on one another. Use normal, finite single-precision
+values or zero. Keep positions, velocities, step size and each component of
+the field times half the charge-to-mass step within 10¹⁶ in absolute value
+to leave room for intermediate products. The [device check](../tests/validate-gpu-boris.mjs)
+compares 257 particles after up to 514 steps with double precision to
+10⁻⁴ per component. It checks speed conservation in a magnetic field to
+10⁻⁵ m/s and the exact constant-acceleration position to 10⁻⁴ m.
+
+The optional `benchmark` command also tests [a translating ring of equal masses](../tests/benchmark-gpu-nbody.mjs)
+and [cubic lattices](../tests/benchmark-gpu-neighbours.mjs). For a softened
+unit ring at angle θ from a reference particle, the squared chord is
+d² = 4 sin²(θ/2) and its inward radial component is d²/2. Summing the
+radial attractions gives the angular speed squared for a circular orbit.
+The benchmark checks 44 snapshots per backend through 198 ticks of 0.001 s
+at 8, 129 and 512 bodies. The cubic test checks every neighbour index on
+5³, 10³ and 17³ sites against the six face directions, removing neighbours
+beyond the boundary. It times a fresh search each tick and includes a
+four-byte error check per batch.
+
+Ring timings in milliseconds on a shared Linux x64 AMD EPYC 9V74 with
+Node 24.22.3, Dawn (webgpu 0.6.2) and **SwiftShader 5.0.0 in software**.
+Each column gives the median of that statistic across three runs.
+The batched column is per tick for batches of eight.
+
+| Bodies | Backend | Batched p50 | Snapshot p50 | Step + snapshot p50 | Step + snapshot p95 |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 8 | CPU | 0.007 | 0.016 | 0.021 | 0.058 |
+| 8 | SwiftShader | 0.921 | 0.307 | 1.133 | 2.515 |
+| 129 | CPU | 0.100 | 0.146 | 0.328 | 0.676 |
+| 129 | SwiftShader | 2.329 | 0.511 | 3.356 | 8.511 |
+| 512 | CPU | 1.461 | 0.942 | 3.352 | 11.060 |
+| 512 | SwiftShader | 10.851 | 1.441 | 10.187 | 30.795 |
+
+The largest position and velocity component errors were 1.43 × 10⁻⁸ m and
+5.60 × 10⁻⁹ m/s on CPU and 8.25 × 10⁻⁷ m and 4.04 × 10⁻⁶ m/s on SwiftShader.
+Use the CPU here. Measure again on a physical adapter before choosing a
+backend for a different machine.

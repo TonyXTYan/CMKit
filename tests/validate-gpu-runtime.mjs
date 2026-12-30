@@ -39,6 +39,12 @@ export async function validateRuntime(device) {
     assert.deepEqual(await after, new Uint32Array([8, 12, 5, 6]));
     assert.deepEqual(await a.read(buffer, Uint32Array, 2, 8), new Uint32Array([5, 6]));
     assert.deepEqual(await a.read(buffer, Uint32Array), await after);
+    const clear = a.encoder();
+    assert.throws(() => a.clear(commands, buffer), TypeError);
+    assert.throws(() => a.clear(clear, b.buffer(4)), TypeError);
+    a.clear(clear, buffer);
+    a.submit(clear);
+    assert.deepEqual(await a.read(buffer), new Float32Array(4));
     a.destroy();
     assert.throws(() => a.buffer(4), /destroyed/);
     assert.throws(() => a.encoder(), /destroyed/);

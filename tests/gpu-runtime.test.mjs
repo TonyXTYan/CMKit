@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as gpu from '@tonyxtyan/cmkit/gpu';
 import * as root from '@tonyxtyan/cmkit';
+import { gpuSimulation } from '../js/gpu-simulation.js';
 
 test('GPU backends import without a device and have matching entry points', () => {
   for (const [name, fn] of Object.entries(gpu)) {
@@ -22,4 +23,24 @@ test('GPU primitives reject impossible sizes before allocating or compiling', as
   }
   await assert.rejects(gpu.createGPUReduction(ctx, 32, 'median'), RangeError);
   await assert.rejects(gpu.createGPUSort(ctx, 32, { keyBits: 0 }), RangeError);
+});
+
+
+test('a failed GPU batch cannot be resumed, concurrent operations fail cleanly', async () => {
+  let allocated = true;
+  const ctx = { destroy() { allocated = false; } };
+  const sim = gpuSimulation(ctx, async (count, prior) => {
+    assert.equal(prior, 0);
+    assert.equal(count, 1);
+    throw new Error('Simulation failed');
+  }, tick => tick);
+  await assert.rejects(sim.step(0.1), RangeError);
+  await sim.step(0);
+  assert.equal(await sim.snapshot(), 0);
+  const failed = sim.step();
+  assert.throws(() => sim.destroy(), /Await/);
+  await Promise.all([assert.rejects(sim.snapshot(), /previous/), assert.rejects(failed, /Simulation failed/)]);
+  await assert.rejects(sim.step(), /destroyed/);
+  sim.destroy();
+  assert.equal(allocated, false);
 });

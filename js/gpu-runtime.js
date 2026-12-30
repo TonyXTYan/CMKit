@@ -60,6 +60,11 @@ export function createGPUContext(device) {
     active();
     if (!encoders.has(commands)) throw new TypeError('Expected an open encoder from this context');
   }
+  function clear(commands, buffer) {
+    checkEncoder(commands);
+    id(buffer);
+    commands.clearBuffer(buffer);
+  }
   function submit(commands) {
     checkEncoder(commands);
     encoders.delete(commands);
@@ -142,5 +147,5 @@ export function createGPUContext(device) {
     staging.clear();
     kernels.clear();
   }
-  return { device, buffer, write, encoder, submit, kernel, read, destroy };
+  return { device, buffer, write, encoder, clear, submit, kernel, read, destroy };
 }

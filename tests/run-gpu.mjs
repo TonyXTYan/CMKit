@@ -6,10 +6,16 @@ import { validateRuntime } from './validate-gpu-runtime.mjs';
 import { validateScan } from './validate-gpu-scan.mjs';
 import { validateSort } from './validate-gpu-sort.mjs';
 import { benchmarkGPU } from './benchmark-gpu.mjs';
+import { validateBoris } from './validate-gpu-boris.mjs';
+import { validateNBody } from './validate-gpu-nbody.mjs';
+import { validateNeighbours } from './validate-gpu-neighbours.mjs';
+import { benchmarkNBody } from './benchmark-gpu-nbody.mjs';
+import { benchmarkNeighbours } from './benchmark-gpu-neighbours.mjs';
 
 const checks = {
   I: [validateRuntime, validateScan, validateSort],
-  benchmark: [benchmarkGPU],
+  II: [validateBoris, validateNBody, validateNeighbours],
+  benchmark: [benchmarkGPU, benchmarkNBody, benchmarkNeighbours],
 };
 
 const [, , runtimePath, ...requested] = process.argv;
@@ -32,7 +38,8 @@ try {
   console.log(process.version, describeGPU(device));
   for (const phase of phases) for (const check of checks[phase]) {
     console.time(check.name);
-    await check(device);
+    const result = await check(device);
+    if (result !== undefined) console.log(result);
     await device.queue.onSubmittedWorkDone();
     if (errors.length) throw new Error(errors.join('\n'));
     console.timeEnd(check.name);
