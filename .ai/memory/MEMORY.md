@@ -8,6 +8,7 @@ Index of active memory files. One line per file.
 
 ## Results (`results/`)
 
+- [Catching an inverted oscillator](results/2026-12-29-inverted-oscillator.md) is the first interactive lab, a game (29 Dec 2026, settled 30 Dec).
 - [Three-dimensional bottle flips](results/2026-12-29-bottle-3d.md) compares fluid solvers in Node and Chromium (29 Dec 2026, settled).
 - [Bottle flip](results/2026-12-29-bottle-flip.md) records the backend scope and performance target (29 Dec 2026, settled).
 - [Collisions and boundaries](results/2026-12-29-collisions.md) covers contact, impact and box boundaries (29 Dec 2026, settled).
