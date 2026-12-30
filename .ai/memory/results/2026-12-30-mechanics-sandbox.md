@@ -18,7 +18,7 @@ Choices, with their reasons:
   allowed, with a reason in `gap` if the formula describes something simpler.
 - **The drawing holds no state** (`draw.js`), so that scenes can go on slides.
 - **A look is colours and a skin** (`looks.js`): how paper, ground and solid things are painted. A new one needs no change in `draw.js`, but the checks
-  for contrast and colour blindness hold for it, and `lab.html` needs its colours for the panel.
+  for contrast and colour blindness hold for it, and `lab.html` needs its colours for the panel. Tony chose Chalk and paper to open with.
 - **JavaScript only for now.** The load of a scene is under a third of real time, so Rust or a graphics card would only pay for heaps of
   hundreds of bodies.
 - No scene or picture was copied from Algodoo.

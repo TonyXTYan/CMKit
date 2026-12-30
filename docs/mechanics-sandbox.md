@@ -14,6 +14,9 @@ you see your guess, what the sandbox measured and what the formula says.
 - **Tools:** draw balls, boxes and other shapes, join them with springs, rods, ropes and pins, add motors, water and lamps,
   and pick what they are made of. Click a thing for its numbers. You can draw the forces on it, and its energy, speed, height
   or path in phase space as a graph. The link of the page keeps the scene, with what you built, as long as it isn't too big.
+- **Snap**, or the G key: what you build lands on the grid, and so does what you drag while the time stands still. The lines that it uses are 12 to
+  48 pixels apart, so zoom in for finer ones. Balls are whole steps wide, lamps turn by 15°, and ropes, springs, rods and pins take the middle of a thing
+  when you are near it. Hold Alt for the opposite. While the time runs, dragging is by hand and doesn't snap. The sums are in [`snap.js`](../labs/mechanics-sandbox/snap.js).
 
 ## Everything moves everything
 

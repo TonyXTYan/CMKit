@@ -1,6 +1,7 @@
 // Draws a planar world on a 2D canvas. It only reads the world, so any page, slide or still can use it.
 import { pointOf, span } from '../../js/planar.js';
 import { hex, lie, looks, mix } from './looks.js';
+import { cellAt, stepAt } from './snap.js';
 import { lampAt, lightOf, WHITE } from './shine.js';
 
 const { abs, atan2, cos, hypot, max, min, PI, sin, sqrt } = Math;
@@ -32,7 +33,7 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
   c.fillRect(0, 0, width, height);
 
   // A grid of metres, so that sizes can be read off.
-  const cell = [0.01, 0.1, 1, 10, 100, 1000].find(it => it * scale > 34) ?? 1e4;
+  const cell = cellAt(scale);
   const frame = { width, height, scale, cell, left: view.x - width / 2 / scale, low: view.y - height / 2 / scale, grid: show.grid !== false };
   if (skin) skin.paper(c, theme, frame);
   else if (frame.grid) {
@@ -42,6 +43,19 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     for (let x = Math.ceil((view.x - width / 2 / scale) / cell) * cell; X(x) < width; x += cell) { c.moveTo(Math.round(X(x)) + 0.5, 0); c.lineTo(Math.round(X(x)) + 0.5, height); }
     for (let y = Math.ceil((view.y - height / 2 / scale) / cell) * cell; Y(y) > 0; y += cell) { c.moveTo(0, Math.round(Y(y)) + 0.5); c.lineTo(width, Math.round(Y(y)) + 0.5); }
     c.stroke();
+  }
+
+  if (show.snap) { // the places to snap to
+    c.strokeStyle = theme.ink;
+    c.lineWidth = 1;
+    for (const [step, alpha] of [[stepAt(scale), 0.13], [cell, 0.2]]) {
+      c.globalAlpha = alpha;
+      c.beginPath();
+      for (let k = Math.ceil(frame.left / step); X(k * step) < width; k++) { const x = Math.round(X(k * step)) + 0.5; c.moveTo(x, 0); c.lineTo(x, height); }
+      for (let k = Math.ceil(frame.low / step); Y(k * step) > 0; k++) { const y = Math.round(Y(k * step)) + 0.5; c.moveTo(0, y); c.lineTo(width, y); }
+      c.stroke();
+    }
+    c.globalAlpha = 1;
   }
 
   for (const [body, trail] of keep.trails ?? []) {
