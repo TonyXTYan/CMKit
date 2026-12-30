@@ -160,3 +160,17 @@ The lattice solvers take ticks in lattice units. Give the two finite-volume
 solvers a fixed `dt` in seconds. Reduce it if the Courant check fails.
 All four keep their state on the device between calls. Run `V` to check
 the four backends, or `lattice` to time D3Q19 against the CPU.
+
+## VI. Contact and constrained motion
+
+- [Continuous collision queries and earliest contact](gpu-contacts.md)
+- [Rigid motion, ball joints and hinges](gpu-rigid.md)
+- [Fixed-end spring chains](gpu-chain.md)
+- [Deformable networks, cloth and tetrahedra](gpu-deformable.md)
+
+Rigid and deformable constraints share a greedy colouring of the input
+rows. Within each colour the participating body sets are disjoint, so
+each constraint can update its bodies without conflicting writes.
+Apply colours in sequence and check residuals as the iteration budget
+changes. The order can affect convergence. The CPU and GPU use the same
+order. Use `VI` to check these four families on a device.

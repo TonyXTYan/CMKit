@@ -23,6 +23,11 @@ import { validateLattice2D } from './validate-gpu-lattice2d.mjs';
 import { validateWebGPU, benchmarkLattices } from './validate-webgpu.mjs';
 import { validateShallowWater } from './validate-gpu-shallow.mjs';
 import { validateEuler } from './validate-gpu-euler.mjs';
+import { validateContacts } from './validate-gpu-contacts.mjs';
+import { validateChain } from './validate-gpu-chain.mjs';
+import { validateRigid } from './validate-gpu-rigid.mjs';
+import { validateDeformable } from './validate-gpu-deformable.mjs';
+import { benchmarkContacts } from './benchmark-gpu-contacts.mjs';
 
 const checks = {
   I: [validateRuntime, validateScan, validateSort],
@@ -30,9 +35,10 @@ const checks = {
   III: [validateCavity, validateParticleKernel, validateParticleFluid, validateBottle],
   IV: [validateMultigrid, validateProjection, validateFlow2D, validateHybrid],
   V: [validateLattice2D, validateWebGPU, validateShallowWater, validateEuler],
+  VI: [validateContacts, validateRigid, validateChain, validateDeformable],
   flight: [validateFlights],
   lattice: [benchmarkLattices],
-  benchmark: [benchmarkGPU, benchmarkNBody, benchmarkNeighbours],
+  benchmark: [benchmarkGPU, benchmarkNBody, benchmarkNeighbours, benchmarkContacts],
 };
 
 const [, , runtimePath, ...requested] = process.argv;

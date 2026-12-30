@@ -14,3 +14,7 @@ export { createWebGPULattice2D } from './gpu-lattice2d.js';
 export { createWebGPULattice3D } from './lattice-webgpu.js';
 export { createWebGPUShallowWater } from './gpu-shallow.js';
 export { createWebGPUEulerFlow } from './gpu-euler.js';
+export { createGPUContacts, createWebGPUContacts } from './gpu-contacts.js';
+export { createCPUChain, createWebGPUChain } from './gpu-chain.js';
+export { createCPURigid, createWebGPURigid } from './gpu-rigid.js';
+export { createCPUDeformable, createWebGPUDeformable } from './gpu-deformable.js';
