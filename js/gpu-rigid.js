@@ -45,11 +45,14 @@ function prepare({ bodies, joints = [], dt, iterations = 8, gravity = zero } = {
   }
   const g = vector(gravity), material = [];
   const initial = Array.from(bodies,item => {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || ArrayBuffer.isView(item)) {
+      throw new RangeError('Expected a rigid body object');
+    }
     const { type = 'dynamic', position = zero, velocity = zero, omega = zero, orientation = identity,
-      mass = 1, inertia = [1,1,1], force = zero, torque = zero } = item ?? {};
+      mass = 1, inertia = [1,1,1], force = zero, torque = zero } = item;
     const fixed = type === 'fixed', dynamic = type === 'dynamic';
     const q = vector(orientation,4), I = vector(inertia), F = vector(force), T = vector(torque);
-    if (!item || typeof item !== 'object' || Array.isArray(item) || !['dynamic','fixed','kinematic'].includes(type) || !(Math.hypot(...q) > 1e-12) ||
+    if (!['dynamic','fixed','kinematic'].includes(type) || !(Math.hypot(...q) > 1e-12) ||
         !Number.isFinite(mass) || mass < 1e-6 || mass > 1e6 || I.some(x => x < 1e-6) ||
         (!dynamic && [...F,...T].some(Boolean))) throw new RangeError('Invalid rigid body');
     const body = { position:vector(position), velocity:vector(velocity), omega:vector(omega), orientation:unit(q) };
@@ -86,7 +89,6 @@ function prepare({ bodies, joints = [], dt, iterations = 8, gravity = zero } = {
 }
 
 function drift(b,m,dt) {
-  valid(b,m,dt);
   if (!m.inverse && !b.omega.some(Boolean)) return { ...b, position:add(b.position,b.velocity,dt) };
   const z = rigidStep([...b.omega,...b.orientation],dt,m.inertia,m.torque);
   const next = { position:add(b.position,add(b.velocity,m.acceleration,dt/2),dt),

@@ -244,6 +244,10 @@ export function createCPUDeformable(options) {
 function shader(config,local) {
   const { n,rules,colours,acceleration,dt,iterations,plane } = config;
   const m = rules.length;
+  // The local path synchronises every colour. Avoid a full group of idle
+  // lanes for a short constraint list, retaining one lane per eight nodes.
+  const width = colours.reduce((max,group) => Math.max(max,group.length),Math.ceil(n/8));
+  const lanes = Math.min(128,2**Math.ceil(Math.log2(width)));
   const scalar = x => Math.fround(x)+'f';
   return `
 struct Node { p:vec3f, w:f32, v:vec3f, accumulated:f32 }
@@ -362,10 +366,11 @@ fn inspect(i:u32) {
   _ = valid(geometry(rule).value,rule.rest);
 }
 ${local ? `
-@compute @workgroup_size(128)
+const LANES = ${lanes}u;
+@compute @workgroup_size(LANES)
 fn main(@builtin(local_invocation_index) lane:u32) {
   // WebGPU zero-initialises the workgroup multipliers at every dispatch.
-  for (var i=lane; i<N; i+=128u) {
+  for (var i=lane; i<N; i+=LANES) {
     nodes[i] = state[i];
     predict(i);
   }
@@ -373,15 +378,15 @@ fn main(@builtin(local_invocation_index) lane:u32) {
   for (var k=0u; k<ITERATIONS; k++) {
     for (var c=0u; c<${colours.length}u; c++) {
       let range = colours[c];
-      for (var i=range.x+lane; i<range.y; i+=128u) { solve(i); }
+      for (var i=range.x+lane; i<range.y; i+=LANES) { solve(i); }
       workgroupBarrier();
     }
     ${plane ? `
-    for (var i=lane; i<N; i+=128u) { contact(i,k+1u==ITERATIONS); }
+    for (var i=lane; i<N; i+=LANES) { contact(i,k+1u==ITERATIONS); }
     workgroupBarrier();` : ''}
   }
-  for (var i=lane; i<M; i+=128u) { inspect(i); }
-  for (var i=lane; i<N; i+=128u) { state[i] = nodes[i]; }
+  for (var i=lane; i<M; i+=LANES) { inspect(i); }
+  for (var i=lane; i<N; i+=LANES) { state[i] = nodes[i]; }
 }` : `
 @compute @workgroup_size(128)
 fn startTick(@builtin(global_invocation_id) id:vec3u) {

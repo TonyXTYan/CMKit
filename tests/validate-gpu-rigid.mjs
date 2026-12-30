@@ -102,6 +102,15 @@ async function hinge(device) {
   vector(end.bodies[0].position,[0.6,1.2,1.8]);
   check(end.maxAnchorError < 1e-6 && end.maxVelocityError < 1e-6 &&
     end.maxAxisError < 1e-6 && end.maxAxisRateError < 1e-6,'Moving hinge residual');
+
+  // A perpendicular drive carries both anchor and axis around the x-axis.
+  const { end:driven } = await compare(device,{ dt:0.01, bodies:[
+    { type:'kinematic', omega:[1,0,0] }, { position:[0,2,0], inertia:[1,2,3] },
+  ], joints:[{ type:'hinge', a:0,b:1, anchorA:[0,1,0], anchorB:[0,-1,0], axisA:[0,1,0], axisB:[0,1,0] }] },100);
+  vector(driven.bodies[1].position,[0,2*Math.cos(1),2*Math.sin(1)]);
+  vector(driven.bodies[1].velocity,[0,-2*Math.sin(1),2*Math.cos(1)]);
+  vector(driven.bodies[1].omega,[1,0,0]);
+  close(driven.kineticEnergy,2.5);
   return { hingeAnchor:end.maxAnchorError, hingeAxis:end.maxAxisError };
 }
 
