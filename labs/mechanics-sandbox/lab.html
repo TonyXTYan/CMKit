@@ -1,5 +1,8 @@
 <link rel="stylesheet" href="../../js/lab-panel/panel.css">
 <style>
+.demo .piece { position: absolute; top: 10px; left: 50%; display: flex; gap: 4px; max-width: calc(100% - 16px); padding: 4px; color: var(--ink); background: var(--sheet, var(--paper)); border: 1px solid var(--edge, var(--line)); border-radius: var(--corner); transform: translateX(-50%); }
+.demo .piece.low { top: auto; bottom: calc(var(--strip, 60px) + 10px); }
+.demo .piece button { padding: 6px 10px; font-size: 15px; white-space: nowrap; }
 .demo .guess { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 .demo .guess input { width: 6.5em; min-height: 44px; padding: 0 10px; font-size: 18px; font-variant-numeric: tabular-nums; background: var(--well); }
 .demo .verdict { margin-top: 12px; padding: 12px 14px; border-radius: var(--corner); background: var(--well); }
@@ -23,8 +26,6 @@
       <h2 id="ask"></h2>
       <p id="words"></p>
       <div class="guess" id="guessing"><label for="guess">Your guess</label><input id="guess" type="number" inputmode="decimal" step="any" min="0" autocomplete="off"><span id="unit"></span></div>
-    </div>
-    <div data-part="time">
       <div class="verdict" id="verdict" aria-live="polite" hidden></div>
     </div>
     <div data-part="tools">

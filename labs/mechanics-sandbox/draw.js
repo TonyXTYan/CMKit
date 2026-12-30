@@ -21,9 +21,9 @@ const SUM = WHITE.reduce((sum, nm) => sum.map((v, i) => v + hue(nm)[i]), [0, 0, 
 
 /**
  * Draw the world. `view` is { x, y, scale } with the middle of the picture in metres and pixels per metre. `keep` holds what only the
- * picture needs from one frame to the next: trails and ripples. `lit` gives bodies a bright rim, from 0 to 1. Everything else is optional.
+ * picture needs from one frame to the next: trails and ripples. `lit` gives bodies a bright rim, from 0 to 1, and `over` is the one that the hand would take hold of. Everything else is optional.
  */
-export function draw(c, world, { view, width, height, theme = looks.plain.dark, show = {}, picked = null, keep = {}, marks = [], look = [0, 0], lit = null }) {
+export function draw(c, world, { view, width, height, theme = looks.plain.dark, show = {}, picked = null, keep = {}, marks = [], look = [0, 0], lit = null, over = null }) {
   const { scale } = view, X = x => width / 2 + (x - view.x) * scale, Y = y => height / 2 - (y - view.y) * scale;
   const thin = max(1, min(3, scale * 0.012)), { skin } = theme, wire = theme.wire ?? theme.soft;
   const colour = (given, id) => typeof given.colour === 'string' ? hex(given.colour) : theme.colours[(given.colour ?? id) % theme.colours.length];
@@ -190,6 +190,7 @@ export function draw(c, world, { view, width, height, theme = looks.plain.dark, 
     c.setLineDash([]);
   }
   for (const [body, fresh] of lit ?? []) rim(body, fresh);
+  if (over) { c.strokeStyle = theme.ink; c.globalAlpha = 0.75; c.lineWidth = 2.5; for (const part of over.parts) if (part.kind === 'disc' || part.kind === 'poly') { trace(part); c.stroke(); } c.globalAlpha = 1; }
   if (picked) outline(picked);
   if (show.velocity || show.forces) arrows();
   for (const mark of marks) sign(mark);
@@ -596,7 +597,7 @@ export function keepUp(keep, world, dt) {
     if (!body.given.trail) continue;
     if (!keep.trails.has(body)) keep.trails.set(body, []);
     const trail = keep.trails.get(body), at = body.given.trail === true ? [0, 0] : [body.given.trail[0] - body.centre[0], body.given.trail[1] - body.centre[1]];
-    trail.push(pointOf(body, at));
+    trail.push([...pointOf(body, at), world.time]); // when, so that it can go back in time
     if (trail.length > (body.given.trailLength ?? 260)) trail.shift();
   }
   for (const body of keep.trails.keys()) if (!world.bodies.includes(body)) keep.trails.delete(body);

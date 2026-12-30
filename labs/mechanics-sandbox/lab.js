@@ -4,9 +4,11 @@ import { planarWorld, pointOf, localPoint } from '../../js/planar.js';
 import { draw, fitView, keepUp } from './draw.js';
 import { apart, twins } from './everything.js';
 import { looks, mix } from './looks.js';
+import { endAt as endNear, endsOf, freeze, shifted, thaw, together, turnedAbout } from './move.js';
 import { show as number } from './practice.js';
 import { cornerOf, gripAt, nudgeOnto, outlineOn, radiusOf, sizeIn, stepAt, toGrid, turned, turnedTo } from './snap.js';
 import { groups, sceneOf, scenes, shuffled, starting } from './scenes.js';
+import { tape } from './tape.js';
 
 const byId = id => document.getElementById(id), { abs, hypot, max, min, PI } = Math;
 const canvas = byId('world'), graph = byId('graph'), query = new URLSearchParams(location.search);
@@ -18,6 +20,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let panel, scene, p = {}, world, view, home, fits, size = [800, 500], keep = {}, before = 0, owed = 0;
 let running = false, picked = null, tool = 'grab', made = 'wood', gauge = null, found, edited = false, own = '', past = [], told = false;
 let record = [], pointer = [0, 0], draft = null, streak = 0, scored = false, echo = null;
+let ends = null, measured = 0, scrub = null; // the ends on the ground, how far the gauge has seen, and what was there when somebody began to go back in time
+const film = tape(planarWorld);
 const showing = { velocity: false, forces: false, snap: false };
 
 // --- the scene ----------------------------------------------------------------------------------------------------------
@@ -38,8 +42,11 @@ function load(id, numbers) {
 }
 /** Start the scene over, with the numbers and the guess as they stand. */
 function begin(from = null) {
-  world = planarWorld(from ?? scene.build(p, playedGuess()));
+  world = from ? thaw(from, planarWorld) : planarWorld(scene.build(p, playedGuess()));
   keep = {};
+  ends = scrub = null;
+  measured = 0;
+  if (!from) film.clear();
   record = [];
   found = undefined;
   told = scored = false;
@@ -54,7 +61,17 @@ function begin(from = null) {
   byId('verdict').hidden = true;
   byId('working').open = false;
   panel.buttons.undo.disabled = !past.length;
-  world.onBreak = () => { keep.broke = world.time; };
+  world.onBreak = broke;
+}
+const broke = () => { keep.broke = world.time; ends = null; };
+/** Put another world in the place of this one, with the same things in it: what was picked stays picked, and trails go on. */
+function swap(next) {
+  const was = world.bodies, same = was.length === next.bodies.length, held = same ? was.indexOf(picked) : -1;
+  for (const key of ['trails', 'waves']) if (keep[key]) keep[key] = new Map([...keep[key]].map(([it, value]) => [key === 'trails' ? same && next.bodies[was.indexOf(it)] : next.pools[world.pools.indexOf(it)], value]).filter(([it]) => it));
+  world = next;
+  world.onBreak = broke;
+  ends = null;
+  if (held >= 0) picked = world.bodies[held]; else if (picked) pick(null);
 }
 function words() {
   const problem = Boolean(scene.ask);
@@ -101,8 +118,8 @@ function loop(now) {
   requestAnimationFrame(loop);
   const passed = min(0.05, (now - before) / 1000);
   before = now;
-  if (running) {
-    owed += passed * (scene.pace ?? 1) * (panel.slow || echo && !echo.done ? 0.2 : 1); // slowly while a nudge spreads
+  if (running && !waits()) {
+    owed += passed * (scene.pace ?? 1) * min(panel.speed, echo && !echo.done ? 0.2 : Infinity); // slowly while a nudge spreads
     const begun = performance.now();
     while (owed >= world.dt) {
       tick();
@@ -115,14 +132,40 @@ function loop(now) {
     listen();
     if (over()) { running = false; buttons(); }
   }
+  if (act?.kind === 'hold' && act.moved && !running) drag(...whereIs(pointer)); // what hangs together may need a few goes to follow
+  panel.clock(world.time, film.marks ? film.from : world.time, scrub ? film.to : world.time);
   paint();
 }
+/** The time stands still while something that carries others is moved. */
+const waits = () => Boolean(act?.moved) && ['set', 'turn'].includes(act.kind);
+/** Go to another time of the last seconds. Whatever came after it is still there, until the world goes on from here. */
+function seek(time) {
+  if (!film.marks) return;
+  if (!scrub) {
+    if (running) { running = false; buttons(); }
+    film.note(world, true);
+    scrub = { record, trails: new Map([...keep.trails ?? []].map(([body, trail]) => [world.bodies.indexOf(body), trail])), count: world.bodies.length };
+    echo = null;
+    byId('felt').hidden = true;
+  }
+  swap(film.at(time, it => { it.step(it.dt); scene.each?.(it, p); }));
+  const seen = world.time + 1e-9;
+  record = scrub.record.filter(it => it.at(-1) <= seen);
+  keep.trails = new Map(world.bodies.length === scrub.count ? [...scrub.trails].map(([i, trail]) => [world.bodies[i], trail.filter(it => it[2] <= seen)]) : []);
+}
+/** From here on the world goes its own way again. */
+function goOn() {
+  if (scrub) { film.cut(world.time); scrub = null; }
+  film.note(world);
+}
 function tick() {
+  goOn();
   world.step(world.dt);
   scene.each?.(world, p);
   if (echo) { echo.twin.step(world.dt); scene.each?.(echo.twin, p); }
   if (world.bodies.some(b => !Number.isFinite(b.x))) { undo(); return; }
-  if (gauge && found === undefined) {
+  if (gauge && found === undefined && world.time > measured) { // a gauge adds things up, so it sees every moment once
+    measured = world.time;
     found = gauge(world);
     if (found !== undefined) judge();
   }
@@ -144,11 +187,11 @@ function over() {
 function nudge() {
   const free = world.bodies.filter(b => !b.still && !b.given.unseen), body = picked && !picked.still ? picked : free[Math.floor(Math.random() * free.length)];
   if (!body) { byId('felt').hidden = false; byId('felt').textContent = 'Nothing here can move. Add something, or start over.'; return; }
-  const index = world.bodies.indexOf(body), held = picked === body, was = world.bodies, [next, twin] = twins(world, planarWorld, index);
-  next.onBreak = world.onBreak;
-  world = next;
-  for (const key of ['trails', 'waves']) if (keep[key]) keep[key] = new Map([...keep[key]].map(([it, value]) => [key === 'trails' ? world.bodies[was.indexOf(it)] : world.pools[0], value]).filter(([it]) => it));
-  if (picked) pick(held ? world.bodies[index] : null);
+  const index = world.bodies.indexOf(body), [next, twin] = twins(world, planarWorld, index);
+  swap(next);
+  if (picked) pick(picked);
+  if (scrub) { film.cut(world.time); scrub = null; }
+  film.changed();
   echo = { twin, index, from: world.time, reached: new Map([[index, world.time]]), all: free.length };
   if (!running) play();
   listen();
@@ -227,8 +270,10 @@ function marks() {
 }
 function paint() {
   const [w, h] = size, c = ready(canvas, w, h);
-  draw(c, world, { view, width: w, height: h, theme: lighting(scene), show: showing, picked, keep, marks: marks(), look: pointer, lit: lit() });
+  draw(c, world, { view, width: w, height: h, theme: lighting(scene), show: showing, picked, over: !aim?.end && act?.kind !== 'none' && aim?.body !== picked && world.bodies.includes(aim?.body) ? aim.body : null, keep, marks: marks(), look: pointer, lit: lit() });
   if (draft) sketch(c); else mark(c);
+  handles(c);
+  aside();
   if (!graph.hidden) plot();
   if (picked) reading();
 }
@@ -254,8 +299,10 @@ const subject = () => picked ?? world.bodies.find(b => !b.still);
 function measureUp() {
   if (graph.hidden) return;
   const kind = byId('which').value, body = subject();
+  if (kind !== 'energy' && !body) return;
   if (kind === 'energy') record.push([world.time, world.energy()]);
-  else if (body) record.push(kind === 'phase' ? [body, coordinate(body)] : [world.time, kind === 'speed' ? hypot(body.vx, body.vy) : body.y]);
+  else record.push(kind === 'phase' ? [world.bodies.indexOf(body), coordinate(body)] : [world.time, kind === 'speed' ? hypot(body.vx, body.vy) : body.y]);
+  record.at(-1).push(world.time);
   if (record.length > (kind === 'phase' ? 1500 : 600)) record.shift();
 }
 function plot() {
@@ -329,7 +376,7 @@ const stuff = {
   glass: { name: 'Glass', density: 2500, friction: 0.3, bounce: 0.3, colour: 1, glass: 1.52, abbe: 45 }, cat: { name: 'Cat', density: 900, friction: 0.6, bounce: 0.4, colour: 0, face: 'cat' },
 };
 function save() {
-  past.push(world.describe());
+  past.push(freeze(world));
   if (past.length > 40) past.shift();
   panel.buttons.undo.disabled = false;
 }
@@ -338,6 +385,7 @@ function undo() {
   if (!last) return;
   const rest = past;
   begin(last);
+  film.cut(last.time);
   past = rest;
   panel.buttons.undo.disabled = !past.length;
   touched(false);
@@ -345,7 +393,9 @@ function undo() {
 function touched(keeps = true) {
   edited = true;
   gauge = null;
-  echo = null;
+  echo = ends = null;
+  if (scrub) { film.cut(world.time); scrub = null; }
+  film.changed();
   byId('verdict').hidden = true;
   if (keeps) panel.buttons.undo.disabled = !past.length;
   pack();
@@ -353,18 +403,17 @@ function touched(keeps = true) {
 /** Change what is written about a body and build it again in its place, with everything that is fixed to it. */
 function rewrite(body, change) {
   save();
-  const all = world.describe(), at = world.bodies.indexOf(body);
-  change(all.bodies[at], all);
-  world = planarWorld(all);
-  world.time = 0;
-  keep = { waves: undefined };
-  record = [];
+  const now = freeze(world), at = world.bodies.indexOf(body);
+  change(now.all.bodies[at], now.all);
+  swap(thaw(now, planarWorld));
   touched();
   pick(world.bodies[at] ?? null);
 }
 function pick(body) {
-  picked = body && !body.given.unseen ? body : null;
+  picked = body && !body.given.unseen && !body.parts.some(part => part.kind === 'half') ? body : null;
   record = [];
+  turns = !picked || picked.moves || picked.still && (it => it.stuck || it.stiff)(together(world, picked)) ? null : { zero: picked.a };
+  tidy();
   const box = byId('thing');
   box.hidden = !picked;
   if (!picked) { byId('reading').textContent = ''; box.replaceChildren(); return; }
@@ -392,8 +441,6 @@ function pick(body) {
     parts.push(tune(`t-${key}`, name, low, high, body[key] ?? 0, value => { body[key] = body.given[key] = value; }));
   }
   const row = Object.assign(document.createElement('div'), { className: 'row ticks' });
-  row.append(button(body.still ? 'Let it move' : 'Nail it down', () => rewrite(body, it => { if (body.still) { delete it.fixed; it.density ??= 600; it.friction ??= 0.4; } else it.fixed = true; })),
-    button('Copy', () => copy(body)), button('Remove', () => erase(body)));
   const clear = body.given.glass;
   if (!body.parts.some(part => part.kind === 'half' || part.kind === 'arc')) row.append(button(clear ? 'Not glass' : 'Glass', () => rewrite(body, it => { if (clear) { delete it.glass; delete it.abbe; } else { it.glass = 1.52; it.abbe = 45; } })), button('Trail', () => { if (body.given.trail) { delete body.given.trail; keep.trails?.delete(body); } else body.given.trail = true; pick(body); }, Boolean(body.given.trail)));
   parts.push(row);
@@ -401,6 +448,25 @@ function pick(body) {
   box.replaceChildren(...parts);
   panel.show(box);
   reading();
+}
+/** The buttons for what is picked, over the picture. */
+const piece = Object.assign(document.createElement('div'), { className: 'piece', hidden: true });
+piece.setAttribute('role', 'group');
+piece.setAttribute('aria-label', 'This piece');
+document.querySelector('.stage').append(piece);
+function tidy() {
+  piece.hidden = !picked;
+  if (!picked) { piece.replaceChildren(); return; }
+  const button = (words, title, act) => { const it = Object.assign(document.createElement('button'), { type: 'button', textContent: words, title, onclick: () => act(picked) }); return it; };
+  piece.replaceChildren(...picked.moves ? [] : [button(picked.still ? 'Let it move' : 'Nail it down', '', body => rewrite(body, it => { if (body.still) { delete it.fixed; it.density ??= 600; it.friction ??= 0.4; } else it.fixed = true; }))],
+    button('Copy', '', copy), button('Remove', 'Delete', erase), button('Done', 'Esc', () => pick(null)));
+}
+let side = '';
+/** They stand where the picked thing is not. */
+function aside() {
+  if (!picked) return;
+  const low = Y((picked.y0 + picked.y1) / 2) < 0.4 * size[1] ? 'low' : '';
+  if (low !== side) piece.classList.toggle('low', (side = low) === 'low');
 }
 function erase(thing) {
   save();
@@ -433,7 +499,7 @@ function linkAt(x, y) {
 // --- tools --------------------------------------------------------------------------------------------------------------
 const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
 const tools = {
-  grab: ['Grab', '<path d="M8 12V6.5a1.5 1.5 0 013 0V11m0-5.5a1.5 1.5 0 013 0V11m0-4a1.5 1.5 0 013 0v7a6 6 0 01-6 6h-.5a6 6 0 01-4.7-2.3L4 14.500a1.500 1.500 0 012.300-1.900L8 14"/>', 'Drag things about. Click one to see its numbers. Drag the background to move the picture, scroll or pinch to zoom.'],
+  grab: ['Grab', '<path d="M8 12V6.5a1.5 1.5 0 013 0V11m0-5.5a1.5 1.5 0 013 0V11m0-4a1.5 1.5 0 013 0v7a6 6 0 01-6 6h-.5a6 6 0 01-4.7-2.3L4 14.500a1.500 1.500 0 012.300-1.900L8 14"/>', 'Drag anything: things, ramps and tanks, and the pivots and ends that hold the rest. Click one for its numbers and a knob to turn it. Drag the background to move the picture, scroll or pinch to zoom.'],
   ball: ['Ball', '<circle cx="12" cy="12" r="7.500"/>', 'Press where the middle goes and drag out to the rim.'],
   box: ['Box', '<rect x="4.500" y="7" width="15" height="10" rx="1"/>', 'Drag from one corner to the other.'],
   shape: ['Shape', '<path d="M5 16l3-10 6 3 5-2-2 11z"/>', 'Draw an outline by hand. It closes by itself.'],
@@ -498,7 +564,7 @@ function use(name) {
   draft = null;
   for (const button of document.querySelectorAll('[data-tool]')) button.setAttribute('aria-pressed', button.dataset.tool === tool);
   byId('hint').textContent = tools[tool][2];
-  canvas.style.cursor = tool === 'grab' ? 'grab' : 'crosshair';
+  if (view) point();
 }
 const material = () => Object.fromEntries(Object.entries(stuff[made]).filter(([key]) => key !== 'name'));
 function sketch(c) {
@@ -524,6 +590,47 @@ function sketch(c) {
   c.strokeText(words, ...at);
   c.fillText(words, ...at);
 }
+/** What can be taken hold of besides the things themselves: the end on the ground under the pointer, and the knob that turns what is picked. */
+function handles(c) {
+  const t = lighting(scene), end = act?.kind === 'set' ? act.end && act.moved && endsOf(world).find(it => it.list === act.end.list && it.index === act.end.index && it.key === act.end.key) : aim?.end, top = knob();
+  c.save();
+  c.strokeStyle = t.ink;
+  c.lineWidth = 2.5;
+  if (tool === 'grab' && !running) for (const { kind, at } of ends ??= endsOf(world)) if (!['slide', 'gas'].includes(kind)) { // where the time stands still there is a dot on each
+    c.beginPath();
+    c.arc(X(at[0]), Y(at[1]), 4, 0, 7);
+    c.fillStyle = t.paper;
+    c.fill();
+    c.lineWidth = 1.5;
+    c.stroke();
+  }
+  c.lineWidth = 2.5;
+  if (end) { c.beginPath(); c.arc(X(end.at[0]), Y(end.at[1]), 10, 0, 7); c.stroke(); }
+  if (top) {
+    const [x, y] = [X(top[0]), Y(top[1])], a = Math.atan2(y - Y(picked.y), x - X(picked.x));
+    c.lineWidth = 1.5;
+    c.setLineDash([4, 4]);
+    c.beginPath();
+    c.moveTo(X(picked.x), Y(picked.y));
+    c.lineTo(x - 11 * Math.cos(a), y - 11 * Math.sin(a));
+    c.stroke();
+    c.setLineDash([]);
+    c.beginPath();
+    c.arc(x, y, 11, 0, 7);
+    c.fillStyle = act?.kind === 'turn' ? t.ink : t.paper;
+    c.fill();
+    c.stroke();
+    // An arrow that goes round.
+    c.strokeStyle = c.fillStyle = act?.kind === 'turn' ? t.paper : t.ink;
+    c.beginPath();
+    c.arc(x, y, 5, -0.4, 4.3);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(x + 8, y - 3.5); c.lineTo(x + 2, y - 3); c.lineTo(x + 5.5, y + 1.5);
+    c.fill();
+  }
+  c.restore();
+}
 /** A ring where the next press would start. */
 function mark(c) {
   if (!step() || ['grab', 'rub', 'motor', 'shape'].includes(tool) || !hovering) return;
@@ -535,7 +642,7 @@ function mark(c) {
   c.stroke();
 }
 const lying = (x, y) => world.bodies.filter(b => !b.given.unseen && !b.ghost && hits(b, x, y, 0));
-const movable = (x, y) => world.bodies.findLast(b => !b.given.unseen && !(b.still && b.ghost) && hits(b, x, y, near(6)));
+const movable = (x, y, slack = 6) => { const near6 = near(slack); return world.bodies.findLast(b => !b.given.unseen && !b.still && hits(b, x, y, 0)) ?? world.bodies.findLast(b => !b.given.unseen && !(b.still && b.ghost) && hits(b, x, y, near6)); };
 const hits = (b, x, y, slack) => world.at(x, y) === b || (() => { const others = world.bodies; world.bodies = [b]; const hit = world.at(x, y, slack); world.bodies = others; return hit === b; })();
 const endAt = (x, y, body = movable(x, y)) => { if (!body) return { at: [x, y] }; const [a, b] = localPoint(body, x, y); return { body, at: [a + body.centre[0], b + body.centre[1]] }; };
 /** Fewer corners on a line drawn by hand (Douglas and Peucker). */
@@ -599,25 +706,55 @@ function press(x, y) {
 
 // --- pointers -----------------------------------------------------------------------------------------------------------
 const fingers = new Map();
-let act = null;
+let act = null, touching = false, aim = null; // `aim` is what a press would take hold of
+/** What a hand takes hold of at a place: a lamp, an end on the ground, or a body. Open ground gives nothing, and then the picture moves. */
+function under(x, y) {
+  const lamp = linkAt(x, y), body = movable(x, y, touching ? 14 : 6);
+  if (world.lamps.includes(lamp)) return { kind: 'lamp', lamp, body };
+  // The axle in the middle of a wheel leaves most of the wheel to turn it by.
+  const wheel = body && !body.still && body.parts.every(part => part.kind === 'disc') ? 0.35 * (body.x1 - body.x0) : Infinity;
+  const end = endNear(ends ??= endsOf(world), [x, y], min(near(touching ? 18 : 10), wheel));
+  if (end && !(body && !body.still && hypot(body.x - end.at[0], body.y - end.at[1]) > wheel)) return { kind: 'set', end, body };
+  if (!body || body.parts.some(part => part.kind === 'half')) return null;
+  return body.still ? { kind: 'set', body } : { kind: 'hold', body };
+}
+/** The knob that turns what is picked, in metres, or null where there is nothing to turn. */
+function knob() {
+  if (!picked || tool !== 'grab' || !turns) return null;
+  const reach = hypot(picked.x1 - picked.x0, picked.y1 - picked.y0) / 2, long = min(reach, 0.3 * min(...size) / view.scale) + near(30);
+  return [picked.x - long * Math.sin(picked.a - turns.zero), picked.y + long * Math.cos(picked.a - turns.zero)];
+}
+let turns = null; // for what is picked: where its knob started
+canvas.addEventListener('contextmenu', event => event.preventDefault());
 canvas.addEventListener('pointerdown', event => {
-  if (event.button > 0) return;
+  if (event.button > 2) return;
   canvas.setPointerCapture(event.pointerId);
   fingers.set(event.pointerId, spot(event));
   if (fingers.size === 2) { letGo(); draft = null; act = { kind: 'pinch', apart: spread(), middle: middle(), view: { ...view } }; return; }
   if (fingers.size > 2) return;
-  const [x, y] = place(event);
+  const [x, y] = place(event), top = knob();
+  touching = event.pointerType === 'touch';
   pointer = spot(event);
   other = event.altKey;
   hovering = true;
   act = { kind: 'press', x, y, at: pointer, moved: false };
-  if (tool === 'grab') {
-    const lamp = linkAt(x, y), body = movable(x, y);
-    if (world.lamps.includes(lamp)) Object.assign(act, { kind: 'lamp', lamp, end: hypot(x - lamp.at[0], y - lamp.at[1]) > near(12) });
-    else if (body && !body.still) Object.assign(act, { kind: 'hold', body, local: localPoint(body, x, y) });
-    else Object.assign(act, { kind: 'pan', body, view: { ...view } });
+  if (event.button) Object.assign(act, { kind: 'pan', view: { ...view }, body: picked }); // the right or middle button moves the picture with every tool
+  else if (tool === 'grab') {
+    if (top && hypot(x - top[0], y - top[1]) < near(touching ? 24 : 14)) Object.assign(act, { kind: 'turn', body: picked });
+    else {
+      const it = aim = under(x, y);
+      if (!it) Object.assign(act, { kind: 'pan', body: null, view: { ...view } });
+      else Object.assign(act, it, it.kind === 'lamp' ? { end: hypot(x - it.lamp.at[0], y - it.lamp.at[1]) > near(12) } : it.kind === 'hold' ? { local: localPoint(it.body, x, y) } : {});
+    }
   } else if (!['pin', 'rub', 'motor'].includes(tool)) { act.kind = 'draw'; const from = land([x, y]); draft = { from, to: from, points: [[x, y]], on: movable(x, y) ?? null, off: null }; }
+  point();
 });
+/** The pointer says what it would do. */
+function point() {
+  const top = knob(), at = whereIs(pointer);
+  if (!act) aim = tool === 'grab' && hovering && !(top && hypot(at[0] - top[0], at[1] - top[1]) < near(14)) ? under(...at) : null;
+  canvas.style.cursor = act && act.kind !== 'draw' && act.kind !== 'press' ? 'grabbing' : tool !== 'grab' ? 'crosshair' : aim || top && hypot(at[0] - top[0], at[1] - top[1]) < near(14) ? 'grab' : 'default';
+}
 let hovering = false;
 const spread = () => { const [a, b] = [...fingers.values()]; return hypot(a[0] - b[0], a[1] - b[1]); };
 const middle = () => { const [a, b] = [...fingers.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
@@ -625,6 +762,7 @@ canvas.addEventListener('pointermove', event => {
   pointer = spot(event);
   other = event.altKey;
   hovering = true;
+  if (!act) { touching = event.pointerType === 'touch'; point(); }
   if (!act || !fingers.has(event.pointerId)) return;
   fingers.set(event.pointerId, pointer);
   if (act.kind === 'pinch') {
@@ -636,13 +774,15 @@ canvas.addEventListener('pointermove', event => {
   }
   const [x, y] = place(event);
   if (!act.moved && hypot(pointer[0] - act.at[0], pointer[1] - act.at[1]) < 4 / panel.zoom) return;
-  if (!act.moved) { act.moved = true; if (act.kind === 'hold') hold(); if (act.kind === 'lamp') { save(); touched(); } }
+  if (!act.moved) { act.moved = true; if (act.kind === 'hold') hold(); if (act.kind === 'lamp') { save(); touched(); } if (act.kind === 'set' || act.kind === 'turn') carry(); }
   if (act.kind === 'pan') view = { ...act.view, x: act.view.x - (pointer[0] - act.at[0]) / view.scale, y: act.view.y + (pointer[1] - act.at[1]) / view.scale };
-  else if (act.kind === 'lamp') { const { lamp } = act; const size = step(), angle = Math.atan2(y - lamp.at[1], x - lamp.at[0]); if (act.end || event.shiftKey) lamp.angle = size ? turned(angle) : angle; else lamp.at = size ? toGrid([x, y], size) : [x, y]; } else if (act.kind === 'draw') { landAgain(); if (tool === 'shape') draft.points.push([x, y]); } else if (act.kind === 'hold') drag(x, y);
+  else if (act.kind === 'lamp') { const { lamp } = act; const size = step(), angle = Math.atan2(y - lamp.at[1], x - lamp.at[0]); if (act.end || event.shiftKey) lamp.angle = size ? turned(angle) : angle; else lamp.at = size ? toGrid([x, y], size) : [x, y]; } else if (act.kind === 'draw') { landAgain(); if (tool === 'shape') draft.points.push([x, y]); } else if (act.kind === 'hold') drag(x, y); else if (act.kind === 'set') set(x, y); else if (act.kind === 'turn') turn(x, y);
 });
 function hold() {
   if (!edited || !running) { save(); touched(); } // a grip changes the course of things, so the problem no longer measures
   act.hand = { body: act.body, at: act.local, x: act.x, y: act.y, stiff: 14 };
+  // Strong enough for what is joined to it, but not so strong that a small wheel moves a mountain.
+  if (world.joints.some(j => j.a === act.body || j.b === act.body)) act.hand.m = min(12 * act.body.m, max(act.body.m, world.heft(act.body, act.local)));
   if (running) world.hands.push(act.hand);
 }
 function drag(x, y) {
@@ -651,15 +791,50 @@ function drag(x, y) {
   hand.y = y;
   if (running) { if (!world.hands.includes(hand)) world.hands.push(hand); return; }
   // While the time stands still a thing goes where it is put, and what is joined to it follows.
-  const [px, py] = pointOf(body, act.local);
-  const size = step(), was = [body.x, body.y, body.x0, body.y0];
-  Object.assign(body, { x: was[0] + x - px, y: was[1] + y - py, x0: was[2] + x - px, y0: was[3] + y - py });
-  const [mx, my] = size ? nudgeOnto(body, size) : [0, 0];
-  body.x += mx;
-  body.y += my;
-  for (const b of world.bodies) if (!b.still) { b.vx = b.vy = b.w = 0; }
-  world.changed();
-  world.settle();
+  world.hands = [];
+  const [px, py] = pointOf(body, act.local), grid = step(), dx = x - px, dy = y - py;
+  const [mx, my] = grid ? nudgeOnto({ parts: body.parts, x: body.x + dx, y: body.y + dy, x0: body.x0 + dx, y0: body.y0 + dy }, grid) : [0, 0];
+  if (hypot(dx + mx, dy + my) < 1e-9 || act.stays?.[0] === x && act.stays[1] === y) return;
+  const was = world.bodies.map(b => [b.x, b.y, b.a]), far = hypot(dx + mx, dy + my), left = world.pull(body, act.local, [x + mx, y + my]);
+  if (left > far * 0.999) act.stays = [x, y]; // it can come no nearer
+  world.bodies.forEach((b, i) => { if (!b.still && (b.x !== was[i][0] || b.y !== was[i][1] || b.a !== was[i][2])) b.vx = b.vy = b.w = 0; });
+  if (left > far * 0.999 && far > near(20) && !act.told) { act.told = true; byId('hint').textContent = 'What it is joined to holds it there. Drag a pivot to move it all.'; }
+}
+/** Take hold of something that stands still, or of the knob. The time waits until it is let go. */
+function carry() {
+  save();
+  act.from = past.at(-1);
+  touched(false);
+  if (act.kind === 'turn' && !act.body.still) { act.local = localPoint(act.body, ...knob()); act.joined = world.joints.some(j => j.places?.some(p => p.body === act.body) || j.a === act.body || j.b === act.body); return; }
+  act.group = together(world, act.end ?? act.body, act.from.all);
+  if (!act.group.stuck) return;
+  byId('hint').textContent = act.group.stuck;
+  past.pop();
+  panel.buttons.undo.disabled = !past.length;
+  act.kind = 'none';
+}
+/** Try the world with something moved from where it was. If that would tear a joint, it stays where it still held. */
+function attempt(all) {
+  const next = thaw(act.from, planarWorld, all), index = world.bodies.indexOf(act.body);
+  if (next.settle() > 1e-6) { byId('hint').textContent = 'What is joined to it can’t reach any further.'; return; }
+  const edits = edited;
+  swap(next);
+  edited = edits;
+  act.body = world.bodies[index];
+  aim = null;
+}
+function set(x, y) {
+  let dx = x - act.x, dy = y - act.y;
+  const grid = step(), { end } = act;
+  if (grid && end) [dx, dy] = toGrid([end.at[0] + dx, end.at[1] + dy], grid).map((v, i) => v - end.at[i]);
+  else if (grid) { const b = act.start ??= { parts: act.body.parts, x: act.body.x, y: act.body.y, x0: act.body.x0, y0: act.body.y0 }, by = nudgeOnto({ parts: b.parts, x: b.x + dx, y: b.y + dy, x0: b.x0 + dx, y0: b.y0 + dy }, grid); dx += by[0]; dy += by[1]; }
+  attempt(shifted(act.from.all, act.group, [dx, dy]));
+}
+function turn(x, y) {
+  const { body } = act, grid = step(), raw = Math.atan2(y - body.y, x - body.x) - PI / 2 + turns.zero, angle = grid ? turned(raw) : raw;
+  if (body.still) { attempt(turnedAbout(act.from.all, act.group, [body.x, body.y], angle - (act.first ??= body.a))); return; }
+  if (act.joined) { const d = hypot(...act.local), a = grid ? angle - turns.zero + PI / 2 : Math.atan2(y - body.y, x - body.x); world.pull(body, act.local, grid ? [body.x + d * Math.cos(a), body.y + d * Math.sin(a)] : [x, y]); } else { body.a = angle; world.changed(); world.settle(); }
+  body.w = 0;
 }
 function letGo() { if (act?.hand) world.hands = world.hands.filter(it => it !== act.hand); }
 function lift(event) {
@@ -667,16 +842,17 @@ function lift(event) {
   if (!act) return;
   if (act.kind === 'pinch') { if (!fingers.size) act = null; return; }
   letGo();
-  if (act.moved && (act.kind === 'lamp' || act.hand && !running)) pack(); // the link has where it ended
+  if (act.moved && (['lamp', 'set', 'turn'].includes(act.kind) || act.hand && !running)) { film.changed(); pack(); } // the link has where it ended
   if (event.type === 'pointerup') {
     if (act.kind === 'draw') { if (act.moved || tool === 'ball') finish(); } else if (act.kind === 'press') press(act.x, act.y);
-    else if (!act.moved && act.kind !== 'lamp') pick(act.body ?? null);
+    else if (!act.moved && act.kind !== 'lamp' && act.kind !== 'turn') pick(act.body ?? null);
   }
   if (act.kind === 'draw') draft = null;
   act = null;
+  point();
 }
 canvas.addEventListener('pointerup', lift);
-canvas.addEventListener('pointerleave', () => { hovering = false; });
+canvas.addEventListener('pointerleave', () => { hovering = false; if (!act) aim = null; });
 canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('wheel', event => {
   event.preventDefault();
@@ -689,7 +865,7 @@ canvas.addEventListener('dblclick', () => { if (tool === 'grab') fit(); });
 // --- buttons ------------------------------------------------------------------------------------------------------------
 const buttons = () => panel.playing(running);
 function play() {
-  if (!running && scene.tries && !edited && told) begin(); // play the guess again
+  if (!running && scene.tries && !edited && told && !scrub) begin(); // play the guess again
   running = !running;
   before = performance.now();
   buttons();
@@ -740,7 +916,7 @@ const tooMuch = () => edited && (own === null ? 'One moment, and try again' : ow
 panel = labPanel(root, {
   name: 'cmkit-sandbox', looks, also: [byId('gallery')],
   scenes: { open: all.open, previous: () => go(-1), next: () => go(1) },
-  time: { play, again, step: single, slow: () => {}, undo },
+  time: { play, again, step: single, undo, speed: () => {}, seek },
   keys: { g: () => byId('snap').click() },
   change: what => { if (what === 'size') { if (panel) resized(); } else paint(); },
 });
@@ -750,7 +926,7 @@ use('grab');
   const wish = sceneOf(query.get('scene')), numbers = {};
   for (const [key, [, , low, high]] of Object.entries(wish?.sliders ?? {})) { const value = Number(query.get(`n-${key}`)); if (query.has(`n-${key}`) && value >= low && value <= high) numbers[key] = value; }
   load(wish?.id ?? scenes[0].id, numbers);
-  if (query.get('own')) unpack(query.get('own')).then(it => { begin(it); edited = true; own = query.get('own'); running = false; buttons(); }).catch(() => { byId('hint').textContent = 'The link was cut off, so this is the scene as it starts.'; });
+  if (query.get('own')) unpack(query.get('own')).then(it => { begin({ all: it, time: 0 }); film.clear(); edited = true; own = query.get('own'); running = false; buttons(); }).catch(() => { byId('hint').textContent = 'The link was cut off, so this is the scene as it starts.'; });
 }
 document.addEventListener('visibilitychange', () => { before = performance.now(); });
 before = performance.now();

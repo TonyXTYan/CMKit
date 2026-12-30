@@ -273,10 +273,11 @@ export function planarWorld(description = {}) {
       on.ft -= torque;
     }
     for (const hand of world.hands) {
-      // A soft spring with critical damping, so a grip neither rings nor tears.
-      const { body } = hand, [x, y] = pointOf(body, hand.at), [vx, vy] = speedAt(body, x, y), k = body.m * hand.stiff ** 2, c = 2 * body.m * hand.stiff;
+      // A soft spring with critical damping, so a grip neither rings nor tears. `m` is the mass that it is made for, more than the body's own
+      // where much is joined to it.
+      const { body, m = body.m } = hand, [x, y] = pointOf(body, hand.at), [vx, vy] = speedAt(body, x, y), k = m * hand.stiff ** 2, c = 2 * m * hand.stiff;
       let fx = k * (hand.x - x) - c * vx, fy = k * (hand.y - y) - c * vy;
-      const most = hand.most ?? 60 * body.m * max(9.81, gravity), size = hypot(fx, fy);
+      const most = hand.most ?? 60 * m * max(9.81, gravity), size = hypot(fx, fy);
       if (size > most) { fx *= most / size; fy *= most / size; }
       hand.force = [fx, fy];
       push(body, x, y, fx, fy);
@@ -423,16 +424,22 @@ export function planarWorld(description = {}) {
     ready = true;
   }
   // Pull joints together that were described with a gap, before any time passes.
+  // Says how far apart the worst of them still is.
   function settle() {
     const own = world.joints.filter(j => !j.pulls);
-    if (!own.length) return;
-    join(own);
-    // What has gone past the end of a slide goes back to it.
+    if (own.length) join(own);
+    // What has gone past the end of a slide goes back to it, and a rope that would have to stretch pulls.
     const past = own.flatMap(j => j.along ? [[j.least, 1], [j.most, -1]].filter(([end, way]) => way * (j.along.C - end) < 0).map(([end]) => {
       const { bodies, J } = j.along;
       return { rows: [{ bodies, J, get C() { return j.along.C - end; } }] };
     }) : []);
-    if (past.length) join([...own, ...past]);
+    const ropes = world.joints.filter(j => j.pulls), long = new Set();
+    for (let i = 0; i < 6; i++) {
+      const more = ropes.filter(j => !long.has(j) && j.rows[0].C > 1e-9);
+      for (const it of more) long.add(it);
+      if (i ? more.length : past.length || more.length) join([...own, ...past, ...long]); else break;
+    }
+    return max(0, ...own.flatMap(j => j.rows.map(r => abs(r.C))), ...past.map(j => abs(j.rows[0].C)), ...ropes.map(j => j.rows[0].C));
   }
   function join(own) {
     const all = jointSystem(own);
@@ -448,6 +455,62 @@ export function planarWorld(description = {}) {
       measure();
     }
   }
+  // How the place of a grip answers to a push there, with the joints holding: a matrix, by its two directions and their sizes (one over a mass).
+  function answer(body, at, all) {
+    const [x, y] = pointOf(body, at);
+    for (const b of world.bodies) b.group = null;
+    for (const group of all.groups) for (const b of group.bodies) b.group = group;
+    all.factorise();
+    const one = prepareRow({ bodies: [body], J: [1, 0, body.y - y] }, all), two = prepareRow({ bodies: [body], J: [0, 1, x - body.x] }, all);
+    const k = 3 * one.moved.indexOf(body), xx = one.reply[k] + (body.y - y) * one.reply[k + 2], xy = one.reply[k + 1] + (x - body.x) * one.reply[k + 2], yy = two.reply[k + 1] + (x - body.x) * two.reply[k + 2];
+    const mean = (xx + yy) / 2, part = hypot((xx - yy) / 2, xy), turn = Math.atan2(2 * xy, xx - yy) / 2, c = Math.cos(turn), s = Math.sin(turn);
+    return { one, two, ways: [[c, s, mean + part], [-s, c, max(0, mean - part)]] };
+  }
+  /**
+   * While the time stands still: bring the point `at` of a body as near to [x, y] as its joints and ropes let it, and turn and move what is joined
+   * to it as little as that takes, weighed by mass. Something that nothing holds is only shifted. Says how far from [x, y] it stays.
+   */
+  world.pull = (body, at, [x, y], tries = 12) => {
+    const own = world.joints.filter(j => !j.pulls), turns = body.ii;
+    for (const b of world.bodies) place(b);
+    measure();
+    if (!own.some(j => j.rows.some(r => r.bodies.includes(body)))) body.ii = 0;
+    const all = jointSystem(own), off = () => { const [px, py] = pointOf(body, at); return [x - px, y - py]; };
+    let [ex, ey] = off(), far = hypot(ex, ey), share = 1;
+    for (let i = 0; i < tries && far > 1e-9; i++) {
+      const { one, two, ways } = answer(body, at, all), was = world.bodies.map(b => [b.x, b.y, b.a]), most = ways[0][2];
+      // Along a way that the joints hardly allow, the damping keeps the step short.
+      let fx = 0, fy = 0;
+      for (const [ux, uy, size] of ways) if (size > 1e-9 * most) { const f = (ux * ex + uy * ey) * size / (size * size + 1e-4 * most * most); fx += f * ux; fy += f * uy; }
+      let turn = 0;
+      one.moved.forEach((_, k) => { turn = max(turn, abs(fx * one.reply[3 * k + 2] + fy * two.reply[3 * k + 2])); });
+      if (turn > 0.5) { fx *= 0.5 / turn; fy *= 0.5 / turn; }
+      let better = false;
+      for (share = min(1, 2 * share); share > 0.01; share /= 2) {
+        one.moved.forEach((b, k) => { b.x += share * (fx * one.reply[3 * k] + fy * two.reply[3 * k]); b.y += share * (fx * one.reply[3 * k + 1] + fy * two.reply[3 * k + 1]); b.a += share * (fx * one.reply[3 * k + 2] + fy * two.reply[3 * k + 2]); });
+        for (const b of world.bodies) place(b);
+        measure();
+        const apart = settle(), next = hypot(...off());
+        better = apart < 1e-7 && next < far * (1 - 1e-6);
+        if (better) { far = next; break; }
+        world.bodies.forEach((b, k) => { [b.x, b.y, b.a] = was[k]; place(b); });
+        measure();
+      }
+      if (!better) break;
+      [ex, ey] = off();
+    }
+    body.ii = turns;
+    ready = false;
+    return far;
+  };
+  /** The mass that a hand feels at the point `at` of a body, the way that it moves most easily, with everything that is joined to it. */
+  world.heft = (body, at) => {
+    if (body.still) return Infinity;
+    measure();
+    const size = answer(body, at, jointSystem(world.joints.filter(j => !j.pulls))).ways[0][2];
+    if (ready) build(); // the system that was in use
+    return size > 1e-9 * body.im ? 1 / size : Infinity;
+  };
   function release(joint) {
     joint.taut = false;
     joint.rows[0].start = 0;
@@ -738,8 +801,8 @@ export function planarWorld(description = {}) {
   };
   /** Call after moving something by hand. */
   world.changed = () => { ready = false; };
-  /** Pull the joints together again after something was moved by hand. */
-  world.settle = () => { world.bodies.forEach(place); measure(); settle(); };
+  /** Pull the joints together again after something was moved by hand. Says how far apart the worst of them stays. */
+  world.settle = () => { world.bodies.forEach(place); measure(); return settle(); };
 
   /** Energies in joules: of the motion, in gravity, springs, water and gas. Their sum stays the same without friction, drag, motors and hands. */
   world.energy = () => {
