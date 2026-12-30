@@ -7,6 +7,7 @@ import { obstacleLink, correctReflection } from './lattice-walls.js';
 const cx = [0,1,0,-1,0,1,-1,-1,1], cy = [0,0,1,0,-1,1,1,-1,-1];
 const weight = [4/9,1/9,1/9,1/9,1/9,1/36,1/36,1/36,1/36];
 const opposite = [0,3,4,1,2,7,8,5,6];
+export { cx, cy, opposite, weight };
 
 function vector(x) {
   if (x?.length !== 2 || !(Math.hypot(finite(x[0]),finite(x[1])) < 0.3)) {
@@ -15,10 +16,11 @@ function vector(x) {
   return [x[0],x[1]];
 }
 
-/** Low-Mach 2D flow in lattice units. See docs/lattice-boltzmann.md. */
-export function createLatticeBoltzmann2D({ nx, ny, periodic = [true,false], density = 1,
+// The GPU stores f/(initial density) - weight in direction-major order.
+// In this representation small changes near equilibrium retain precision.
+export function prepareLattice2D({ nx, ny, periodic = [true,false], density = 1,
   velocity, solid = () => false, relaxationTime = 0.8, collision = 'trt',
-  acceleration = [0,0], inletSpeed, obstacleBoundary = 'halfway' }) {
+  acceleration = [0,0], inletSpeed, obstacleBoundary = 'halfway' }, shifted = false) {
   const { n, cell, px, py } = grid2D({ nx, ny, periodic });
   const [ax,ay] = vector(acceleration);
   const open = inletSpeed !== undefined;
@@ -37,7 +39,9 @@ export function createLatticeBoltzmann2D({ nx, ny, periodic = [true,false], dens
   const odd = collision === 'trt' ? 1/(0.5 + 3/(16*(relaxationTime-0.5))) : even;
   const blocked = new Uint8Array(n), cells = new Int32Array(n);
   const to = new Int32Array(9*n);
-  let f = new Float64Array(9*n), next = f.slice(), count = 0, time = 0, fx = 0, fy = 0;
+  const f = shifted ? new Float32Array(9*n) : new Float64Array(9*n);
+  const base = shifted ? 0 : 1, scale = shifted ? 1 : density;
+  let count = 0;
   for (let k = 0; k < n; k++) {
     const i = k%nx, j = (k-i)/nx;
     const mask = solid(i+0.5, j+0.5);
@@ -51,7 +55,7 @@ export function createLatticeBoltzmann2D({ nx, ny, periodic = [true,false], dens
     for (let a = 0; a < 9; a++) {
       const s = cx[a]*u + cy[a]*v;
       // Half-force shift so the macroscopic initial velocity is (u,v).
-      f[9*k+a] = finite(weight[a]*density*(1 + 3*s + 4.5*s*s - 1.5*(u*u+v*v) -
+      f[shifted ? k+a*n : 9*k+a] = finite(weight[a]*scale*(base + 3*s + 4.5*s*s - 1.5*(u*u+v*v) -
         1.5*(cx[a]*ax + cy[a]*ay)));
     }
   }
@@ -74,6 +78,15 @@ export function createLatticeBoltzmann2D({ nx, ny, periodic = [true,false], dens
       if (cut) cuts.push({ ...cut, x, y });
     }
   }
+
+  return { nx, ny, n, ax, ay, density, open, inletSpeed, nu, even, odd, count, cells, blocked, f, to, cuts };
+}
+
+/** Low-Mach 2D flow in lattice units. See docs/lattice-boltzmann.md. */
+export function createLatticeBoltzmann2D(options) {
+  const { nx, ny, n, ax, ay, open, inletSpeed, nu, even, odd, count, cells,
+    blocked, f: initial, to, cuts } = prepareLattice2D(options);
+  let f = initial, next = new Float64Array(9*n), time = 0, fx = 0, fy = 0;
 
   function ends() {
     for (let j = 0; j < ny; j++) {

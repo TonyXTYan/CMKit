@@ -17,6 +17,27 @@ test('each D3Q19 streaming destination has exactly one writer at walls and seams
   }
 });
 
+test('one routing word per GPU site preserves reflections and curved-wall indices', () => {
+  for (let mask = 0; mask < 8; mask++) {
+    const options = { ...dims, periodic: [1,2,4].map(bit => Boolean(mask & bit)),
+      solid: (x,y,z) => Math.hypot(Math.min(x,7-x),y-2.4,z-3) < 1.72, obstacleBoundary: 'interpolated' };
+    const { links, blocked, cuts, n } = prepareLattice3D(options);
+    const gpu = prepareLattice3D(options,Float32Array);
+    assert.equal(gpu.links.byteLength,4*n);
+    assert.equal(gpu.f.byteLength,76*n);
+    assert.deepEqual(gpu.cuts,cuts);
+    assert.ok(cuts.length > 0);
+    for (let k = 0; k < n; k++) {
+      let reflected = 0;
+      for (let a = 1; a < 19; a++) {
+        const opposite = a%2 ? a+1 : a-1;
+        if (links[k+a*n] === k+opposite*n) reflected |= 1 << a;
+      }
+      assert.equal(gpu.links[k],blocked[k] ? 0xffffffff : reflected);
+    }
+  }
+});
+
 test('curved D3Q19 corrections group by site and never read another corrected population', () => {
   const { nx,ny,nz } = dims;
   const solid = (x,y,z) => {

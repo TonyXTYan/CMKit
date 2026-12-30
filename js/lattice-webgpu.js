@@ -1,19 +1,32 @@
 // WebGPU version of the D3Q19 update. The caller supplies the device and
 // owns its lifetime. Importing this module does not request a GPU.
 import { directions, weights, prepareLattice3D, latticeSnapshot } from './lattice3d.js';
-import { integer, finite } from './fluid-values.js';
+import { createGPUContext } from './gpu-runtime.js';
+import { gpuSimulation } from './gpu-simulation.js';
+import { finite } from './fluid-values.js';
 
 const literal = value => finite(Math.fround(value)).toExponential(9) + 'f';
 
-function shader({ n, ax, ay, az, background, tau, cs }) {
+// The mask distinguishes wall reflections from ordinary streaming.
+// Wrapping an axis is harmless when a wall selects the reflected index.
+function destination(i) {
+  const offset = directions[i].map((d,a) =>
+    d === 0 ? '' : '+' + (d > 0 ? 'forward.' : 'backward.') + 'xyz'[a]).join('');
+  const opposite = i%2 ? i+1 : i-1;
+  return `select(u32(i32(k)${offset})+${i}u*count,k+${opposite}u*count,(mask & ${1<<i}u)!=0u)`;
+}
+
+function shader({ nx, ny, nz, n, ax, ay, az, background, tau, cs }, snapshot = false) {
   // Keep each direction a compile-time constant. Dynamic indexing of a
   // private array of 19 populations is expensive on some WebGPU drivers.
-  const each = fn => directions.map((v,i) => fn(i, 'vec3f('+v.join(',')+')')).join('\n');
+  const pairs = fn => [7,9,11,13,15,17,1,3,5].map(i =>
+    fn(i, 'vec3f('+directions[i].join(',')+')')).join('\n');
   return `
 const count = ${n}u;
 const background = ${literal(background)};
 const tau = ${literal(tau)};
 const cs = ${literal(cs)};
+const stressModel = ${Boolean(cs)};
 const force = vec3f(${[ax,ay,az].map(literal).join(',')});
 @group(0) @binding(0) var<storage,read> src: array<f32>;
 @group(0) @binding(1) var<storage,read_write> dst: array<f32>;
@@ -21,44 +34,84 @@ const force = vec3f(${[ax,ay,az].map(literal).join(',')});
 @group(0) @binding(3) var<storage,read_write> fault: atomic<u32>;
 
 @compute @workgroup_size(64)
-fn collide(@builtin(global_invocation_id) id: vec3u) {
+fn main(@builtin(global_invocation_id) id: vec3u) {
   let k = id.x;
-  if (k >= count || links[k] == 0xffffffffu) { return; }
-  var deviation = 0.0f;
+  if (k >= count) { return; }
+  let mask = links[k];
+  if (mask == 0xffffffffu) { return; }
+  var deviation = 0.0;
   var momentum = vec3f(0.0);
   var diagonal = vec3f(0.0);
   var shear = vec3f(0.0);
-  ${each((i,e) => `let p${i} = src[k+${i}u*count];
-  deviation += p${i};
-  momentum += p${i}*${e};
-  if (cs > 0.0) {
-    diagonal += p${i}*${e}*${e};
-    shear += p${i}*${e}*${e}.yzx;
+  ${pairs((i,e) => `let p${i} = src[k+${i}u*count];
+  let p${i+1} = src[k+${i+1}u*count];
+  {
+    let sum = p${i}+p${i+1};
+    deviation += sum;
+    momentum += (p${i}-p${i+1})*${e};
+    if (stressModel) {
+      diagonal += sum*${e}*${e};
+      shear += sum*${e}*${e}.yzx;
+    }
   }`)}
+  deviation += src[k];
   let rho = background+deviation;
   let v = momentum/rho + 0.5*force;
   let speed2 = dot(v,v);
+  var stress = 0.0;
+  if (stressModel) {
+    diagonal += rho*v*(force-v);
+    diagonal -= vec3f(dot(diagonal,vec3f(1.0/3.0)));
+    shear += rho*(0.5*(v*force.yzx+v.yzx*force)-v*v.yzx);
+    stress = sqrt(2.0*(dot(diagonal,diagonal)+2.0*dot(shear,shear)));
+  }
+  ${snapshot ? `
+  dst[k] = deviation;
+  dst[k+count] = momentum.x;
+  dst[k+2u*count] = momentum.y;
+  dst[k+3u*count] = momentum.z;
+  if (stressModel) { dst[k+4u*count] = stress/rho; }
+  ` : `
   if (!(rho > 0.0 && speed2 < 0.09)) {
     atomicStore(&fault,1u);
     return;
   }
+  let shape = vec3i(${nx},${ny},${nz});
+  let stride = vec3i(1,${nx},${nx*ny});
+  let coord = (vec3i(i32(k))/stride)%shape;
+  let span = stride*shape;
+  let forward = stride-select(vec3i(0),span,coord==shape-1);
+  let backward = select(vec3i(0),span,coord==vec3i(0))-stride;
   var localTau = tau;
-  if (cs > 0.0) {
-    diagonal += rho*v*(force-v);
-    diagonal -= vec3f(dot(diagonal,vec3f(1.0/3.0)));
-    shear += rho*(0.5*(v*force.yzx+v.yzx*force)-v*v.yzx);
-    let stress = sqrt(2.0*(dot(diagonal,diagonal)+2.0*dot(shear,shear)));
+  if (stressModel) {
     localTau = 0.5*(tau+sqrt(tau*tau+18.0*cs*cs*stress/rho));
   }
   let omega = 1.0/localTau;
   let base = -1.5*speed2;
   let work = 3.0*dot(v,force);
-  ${each((i,e) => `{
+  let drive = (1.0-0.5*omega)*rho;
+  let even = omega*(deviation+rho*base)-drive*work;
+  // Conserve the zeroth moment with the rest population. The three
+  // forced momentum components fix the axial differences once the six
+  // diagonal pairs are known. This curbs long-term f32 drift.
+  var outgoing = 0.0;
+  var diagonals = vec3f(0.0);
+  let desired = momentum+rho*force;
+  ${pairs((i,e) => `{
     let s = dot(${e},v);
-    let eq = deviation+rho*(base+3.0*s+4.5*s*s);
-    let source = (1.0-0.5*omega)*((3.0+9.0*s)*dot(${e},force)-work);
-    dst[links[k+${i}u*count]] = (1.0-omega)*p${i}+${literal(weights[i])}*(omega*eq+rho*source);
+    let a = dot(${e},force);
+    let symmetric = 0.5*(1.0-omega)*(p${i}+p${i+1}) +
+      ${literal(weights[i])}*(even+4.5*omega*rho*s*s+9.0*drive*s*a);
+    ${i < 7 ? `let odd = 0.5*dot(desired-diagonals,${e});` : `let odd = 0.5*(1.0-omega)*(p${i}-p${i+1}) +
+      ${literal(3*weights[i])}*(omega*rho*s+drive*a);`}
+    let plus = symmetric+odd;
+    let minus = symmetric-odd;
+    outgoing += plus+minus;
+    ${i < 7 ? '' : `diagonals += (plus-minus)*${e};`}
+    dst[${destination(i)}] = plus;
+    dst[${destination(i+1)}] = minus;
   }`)}
+  dst[k] = deviation-outgoing;`}
 }`;
 }
 
@@ -104,123 +157,61 @@ function packCuts(cuts) {
 /** Asynchronous D3Q19 backend. Await each step and snapshot. Call destroy
  * to release the simulation buffers. The device remains with the caller. */
 export async function createWebGPULattice3D(device, options) {
-  if (!device?.createComputePipelineAsync || !globalThis.GPUBufferUsage || !globalThis.GPUMapMode) {
-    throw new TypeError('Expected a WebGPU device and WebGPU globals');
-  }
-  const { links, f, cuts, ...grid } = prepareLattice3D(options, Float32Array);
-  const size = f.byteLength;
-  const groups = Math.ceil(grid.n/64), cutGroups = Math.ceil(cuts.length/64);
-  const largest = Math.max(size,16*cuts.length);
-  if (largest > device.limits.maxStorageBufferBindingSize || largest > device.limits.maxBufferSize ||
-      Math.max(groups,cutGroups) > device.limits.maxComputeWorkgroupsPerDimension || Math.fround(grid.tau) <= 0.5) {
-    throw new RangeError('Lattice exceeds device limits or float32 relaxation range');
-  }
-  const module = device.createShaderModule({ label: 'D3Q19 collision and streaming', code: shader(grid) });
-  const pipeline = await device.createComputePipelineAsync({
-    layout: 'auto', compute: { module, entryPoint: 'collide' },
-  });
-  const reflection = cutGroups && await device.createComputePipelineAsync({
-    layout: 'auto', compute: { module: device.createShaderModule({ code: reflectionShader }),
-      entryPoint: 'reflectAtWall' },
-  });
-  const buffers = [];
-  let time = 0, busy = false, closed = false;
-  function allocate(bytes, usage) {
-    const buffer = device.createBuffer({ size: bytes, usage });
-    buffers.push(buffer);
-    return buffer;
-  }
-  function destroy() {
-    if (busy) throw new Error('Await the current lattice operation before destroying it');
-    for (const buffer of buffers) buffer.destroy();
-    buffers.length = 0;
-    closed = true;
-  }
-  function begin() {
-    if (closed || busy) throw new Error(closed ? 'Lattice has been destroyed' : 'Await the previous operation');
-    busy = true;
-  }
+  const ctx = createGPUContext(device);
   try {
-    const { STORAGE, COPY_SRC, COPY_DST, MAP_READ } = GPUBufferUsage;
-    const a = allocate(size, STORAGE|COPY_SRC|COPY_DST);
-    const b = allocate(size, STORAGE|COPY_SRC);
-    const table = allocate(size, STORAGE|COPY_DST);
-    const fault = allocate(4, STORAGE|COPY_SRC);
-    const status = allocate(4, MAP_READ|COPY_DST);
-    const readback = allocate(size, MAP_READ|COPY_DST);
-    device.queue.writeBuffer(a,0,f);
-    device.queue.writeBuffer(table,0,links);
-    const bind = (src,dst) => device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
-      entries: [src,dst,table,fault].map((buffer,binding) => ({ binding, resource: { buffer } })) });
-    const bindings = [bind(a,b),bind(b,a)];
-    let wallBindings;
-    if (reflection) {
-      const data = packCuts(cuts);
-      const walls = allocate(data.byteLength, STORAGE|COPY_DST);
-      device.queue.writeBuffer(walls,0,data);
-      wallBindings = [b,a].map(dst => device.createBindGroup({ layout: reflection.getBindGroupLayout(0),
-        entries: [dst,walls].map((buffer,binding) => ({ binding, resource: { buffer } })) }));
+    const { maxStorageBufferBindingSize, maxBufferSize, maxComputeWorkgroupsPerDimension } = device.limits;
+    const limit = Math.min(maxStorageBufferBindingSize, maxBufferSize);
+    if (76*options.nx*options.ny*options.nz > limit) {
+      throw new RangeError('Lattice exceeds device limits');
     }
+    const { links, f, cuts, ...grid } = prepareLattice3D(options, Float32Array);
+    const groups = Math.ceil(grid.n/64), cutGroups = Math.ceil(cuts.length/64);
+    // Squaring the stress and the relaxation time needs f32 headroom.
+    if (Math.max(groups,cutGroups) > maxComputeWorkgroupsPerDimension || 16*cuts.length > limit ||
+        Math.fround(grid.tau) <= 0.5 ||
+        !Number.isFinite(Math.fround(Math.fround(grid.tau)**2)) || grid.background < 2**-126 ||
+        [grid.ax,grid.ay,grid.az,grid.cs].some(x => x && Math.abs(x) < 2**-126) ||
+        (grid.cs && (grid.background < 1e-15 || grid.background > 1e15))) {
+      throw new RangeError('Lattice exceeds device limits or float32 range');
+    }
+    const populations = [ctx.buffer(f),ctx.buffer(f.byteLength)];
+    const table = ctx.buffer(links), fault = ctx.buffer(4);
+    const walls = cutGroups && ctx.buffer(packCuts(cuts));
+    const collide = await ctx.kernel(shader(grid), 'D3Q19 collision and streaming');
+    const extract = await ctx.kernel(shader(grid,true), 'D3Q19 moments');
+    const reflect = cutGroups && await ctx.kernel(reflectionShader, 'D3Q19 walls', 'reflectAtWall');
 
-    async function step(ticks = 1) {
-      integer(ticks,0);
-      begin();
-      try {
-        while (ticks) {
-          // Keep populations on the device. Only the four-byte fault flag
-          // crosses back to the host after each batch of dispatches.
-          const batch = Math.min(ticks,256);
-          const commands = device.createCommandEncoder();
-          const pass = commands.beginComputePass();
-          for (let i = 0; i < batch; i++) {
-            const index = (time+i)%2;
-            if (!i || reflection) pass.setPipeline(pipeline);
-            pass.setBindGroup(0,bindings[index]);
-            pass.dispatchWorkgroups(groups);
-            if (reflection) {
-              pass.setPipeline(reflection);
-              pass.setBindGroup(0,wallBindings[index]);
-              pass.dispatchWorkgroups(cutGroups);
-            }
-          }
-          pass.end();
-          commands.copyBufferToBuffer(fault,0,status,0,4);
-          device.queue.submit([commands.finish()]);
-          await status.mapAsync(GPUMapMode.READ);
-          const failed = new Uint32Array(status.getMappedRange())[0];
-          status.unmap();
-          if (failed) throw new RangeError('3D lattice outside its low-speed regime');
-          time += batch;
-          ticks -= batch;
+    async function advance(ticks, time) {
+      while (ticks) {
+        const batch = Math.min(ticks,256);
+        const commands = ctx.encoder();
+        for (let i = 0; i < batch; i++) {
+          const index = (time+i)%2, dst = populations[1-index];
+          collide(commands,[populations[index],dst,table,fault],groups);
+          if (reflect) reflect(commands,[dst,walls],cutGroups);
         }
-      } catch (error) {
-        // A partially completed batch cannot be resumed safely.
-        closed = true;
-        throw error;
-      } finally {
-        busy = false;
+        ctx.submit(commands);
+        if ((await ctx.read(fault,Uint32Array))[0]) {
+          throw new RangeError('3D lattice outside its low-speed regime');
+        }
+        time += batch;
+        ticks -= batch;
       }
     }
 
-    async function snapshot() {
-      begin();
-      try {
-        const commands = device.createCommandEncoder();
-        commands.copyBufferToBuffer(time%2 ? b : a,0,readback,0,size);
-        device.queue.submit([commands.finish()]);
-        await readback.mapAsync(GPUMapMode.READ);
-        try {
-          return latticeSnapshot(grid,new Float32Array(readback.getMappedRange()),time);
-        } finally {
-          readback.unmap();
-        }
-      } finally {
-        busy = false;
-      }
+    async function snapshot(time) {
+      // Streaming overwrites every active destination on the next tick,
+      // so the inactive buffer can double as workspace for diagnostics.
+      const index = time%2, scratch = populations[1-index];
+      const commands = ctx.encoder();
+      extract(commands,[populations[index],scratch,table],groups);
+      ctx.submit(commands);
+      const fields = await ctx.read(scratch,Float32Array,(grid.cs ? 5 : 4)*grid.n);
+      return latticeSnapshot(grid,fields,time,true);
     }
-    return { step, snapshot, destroy };
+    return gpuSimulation(ctx,advance,snapshot);
   } catch (error) {
-    destroy();
+    ctx.destroy();
     throw error;
   }
 }

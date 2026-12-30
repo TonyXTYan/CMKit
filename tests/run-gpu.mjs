@@ -19,13 +19,19 @@ import { validateFlow2D } from './validate-gpu-flow2d.mjs';
 import { validateHybrid } from './validate-gpu-hybrid.mjs';
 import { validateMultigrid } from './validate-gpu-multigrid.mjs';
 import { validateProjection } from './validate-gpu-projection.mjs';
+import { validateLattice2D } from './validate-gpu-lattice2d.mjs';
+import { validateWebGPU, benchmarkLattices } from './validate-webgpu.mjs';
+import { validateShallowWater } from './validate-gpu-shallow.mjs';
+import { validateEuler } from './validate-gpu-euler.mjs';
 
 const checks = {
   I: [validateRuntime, validateScan, validateSort],
   II: [validateBoris, validateNBody, validateNeighbours],
   III: [validateCavity, validateParticleKernel, validateParticleFluid, validateBottle],
   IV: [validateMultigrid, validateProjection, validateFlow2D, validateHybrid],
+  V: [validateLattice2D, validateWebGPU, validateShallowWater, validateEuler],
   flight: [validateFlights],
+  lattice: [benchmarkLattices],
   benchmark: [benchmarkGPU, benchmarkNBody, benchmarkNeighbours],
 };
 

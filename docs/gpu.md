@@ -148,3 +148,15 @@ Run the device suite with `III` for short numerical comparisons and
 Both time integrators use the same staggered face layout. Check the
 reported divergence and repeat at a smaller tick size or with a larger
 projection budget when assessing a result.
+
+## V. Lattices and conservation laws
+
+- [D2Q9 with one or two relaxation times, inlet, outlet and obstacle force](gpu-lattice2d.md)
+- [D3Q19 with optional Smagorinsky viscosity](lattice3d.md)
+- [Shallow water with a bed, friction and wetting or drying](gpu-shallow.md)
+- [Compressible ideal gas in one to three dimensions](gpu-euler.md)
+
+The lattice solvers take ticks in lattice units. Give the two finite-volume
+solvers a fixed `dt` in seconds. Reduce it if the Courant check fails.
+All four keep their state on the device between calls. Run `V` to check
+the four backends, or `lattice` to time D3Q19 against the CPU.

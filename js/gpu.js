@@ -10,3 +10,7 @@ export { createWebGPUParticleFluid } from './gpu-particle-fluid.js';
 export { createWebGPUProjection2D } from './gpu-projection.js';
 export { createWebGPUFlow2D } from './gpu-flow2d.js';
 export { createWebGPUHybridFluid2D } from './gpu-hybrid.js';
+export { createWebGPULattice2D } from './gpu-lattice2d.js';
+export { createWebGPULattice3D } from './lattice-webgpu.js';
+export { createWebGPUShallowWater } from './gpu-shallow.js';
+export { createWebGPUEulerFlow } from './gpu-euler.js';
