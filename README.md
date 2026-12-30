@@ -33,7 +33,8 @@ The [3D bottle flip backend](docs/bottle3d.md) adds a shaped 500 mL bottle,
 free rotation and two fluid solvers benchmarked in Node and Chromium.
 
 Explore [double pendulum sensitivity](docs/double-pendulum.md) and [two-body orbits](docs/orbit.md).
-Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation.
+Try [coupled masses and pendulum waves](docs/oscillations.md) for two experiments in synchronisation,
+or test [when two damped oscillators settle](docs/coupled-stability.md).
 Race a [cycloid against a straight ramp](docs/brachistochrone.md), find the
 [normal modes of a vibrating chain](docs/chain.md) or compare
 [billiard trajectories with and without an obstacle](docs/billiards.md).
