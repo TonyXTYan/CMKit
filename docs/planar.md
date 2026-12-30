@@ -87,8 +87,8 @@ force at one instant would break anything.
   as a heap does, but no one box is a prediction.
 - A blow that hits several places at once, like a block landing flat, is taken as a row of single blows. Real bodies bend, and what they do depends on that.
 - Bounce and friction are single numbers for a pair of bodies, the geometric mean of the two.
-- The water has no waves and drags nothing along with it. Its drag is a rough guess, there so that things come to rest. It is
-  as deep as the picture, one metre.
+- The water has no waves and drags nothing along with it. Its drag is a rough guess, there so that things come to rest. No drag takes more than
+  half of the speed of a body in one step. The water is as deep as the picture, one metre.
 - The liquid in a press has no weight. It pulls as well as it pushes, as a real one does until its pressure comes near to nothing. A rope has no mass, and a gas has the same pressure all through.
 - Discs and convex polygons are exact. A hollow shape is cut into convex pieces, which is slower.
 - A step costs about 0.2 ms for forty bodies with joints and about a millisecond for a hundred that all touch, in Node on one core of a

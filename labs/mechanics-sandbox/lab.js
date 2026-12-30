@@ -1,5 +1,6 @@
 import { planarWorld, pointOf, localPoint } from '../../js/planar.js';
 import { draw, fitView, keepUp, themes } from './draw.js';
+import { apart, twins } from './everything.js';
 import { show as number } from './practice.js';
 import { groups, sceneOf, scenes, shuffled, starting } from './scenes.js';
 
@@ -10,7 +11,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let scene, p = {}, world, view, home, size = [800, 500], keep = {}, before = 0, owed = 0;
 let running = false, picked = null, tool = 'grab', made = 'wood', gauge = null, found, edited = false, own = '', past = [], told = false;
-let record = [], pointer = [0, 0], draft = null, streak = 0, scored = false;
+let record = [], pointer = [0, 0], draft = null, streak = 0, scored = false, echo = null;
 const showing = { velocity: false, forces: false };
 
 // --- the scene ----------------------------------------------------------------------------------------------------------
@@ -36,6 +37,8 @@ function begin(from = null) {
   record = [];
   found = undefined;
   told = scored = false;
+  echo = null;
+  byId('felt').hidden = true;
   owed = 0;
   gauge = !from && scene.measure && !scene.tries ? scene.measure(p) : null;
   if (!from) past = [];
@@ -57,6 +60,7 @@ function words() {
   byId('guess').placeholder = scene.tries ? number(scene.first(p), 2) : '';
   byId('shuffle').hidden = !Object.keys(scene.sliders ?? {}).length;
   byId('working').hidden = !scene.why;
+  byId('nudge').hidden = !scene.nudge;
   canvas.setAttribute('aria-label', `${scene.name}. ${scene.ask ?? scene.words ?? ''}`);
   why();
 }
@@ -91,7 +95,7 @@ function loop(now) {
   const passed = min(0.05, (now - before) / 1000);
   before = now;
   if (running) {
-    owed += passed * (scene.pace ?? 1) * (byId('slow').getAttribute('aria-pressed') === 'true' ? 0.2 : 1);
+    owed += passed * (scene.pace ?? 1) * (byId('slow').getAttribute('aria-pressed') === 'true' || echo && !echo.done ? 0.2 : 1); // slowly while a nudge spreads
     const begun = performance.now();
     while (owed >= world.dt) {
       tick();
@@ -101,6 +105,7 @@ function loop(now) {
     keepUp(keep, world, passed);
     follow();
     measureUp();
+    listen();
     if (over()) { running = false; buttons(); }
   }
   paint();
@@ -108,6 +113,7 @@ function loop(now) {
 function tick() {
   world.step(world.dt);
   scene.each?.(world, p);
+  if (echo) { echo.twin.step(world.dt); scene.each?.(echo.twin, p); }
   if (world.bodies.some(b => !Number.isFinite(b.x))) { undo(); return; }
   if (gauge && found === undefined) {
     found = gauge(world);
@@ -124,6 +130,35 @@ function over() {
   keep.over = scene.rests ? world.time - keep.since > scene.rests : free.length > 0 && free.every(out);
   return keep.over;
 }
+/**
+ * Who feels a nudge? The world is built twice as it is now. One of the two gets the nudge and goes on in the picture, the other goes on
+ * unseen, and whatever is a millimetre away from its twin has been reached.
+ */
+function nudge() {
+  const free = world.bodies.filter(b => !b.still && !b.given.unseen), body = picked && !picked.still ? picked : free[Math.floor(Math.random() * free.length)];
+  if (!body) { byId('felt').hidden = false; byId('felt').textContent = 'Nothing here can move. Add something, or start over.'; return; }
+  const index = world.bodies.indexOf(body), held = picked === body, was = world.bodies, [next, twin] = twins(world, planarWorld, index);
+  next.onBreak = world.onBreak;
+  world = next;
+  for (const key of ['trails', 'waves']) if (keep[key]) keep[key] = new Map([...keep[key]].map(([it, value]) => [key === 'trails' ? world.bodies[was.indexOf(it)] : world.pools[0], value]).filter(([it]) => it));
+  if (picked) pick(held ? world.bodies[index] : null);
+  echo = { twin, index, from: world.time, reached: new Map([[index, world.time]]), all: free.length };
+  if (!running) play();
+  listen();
+}
+const called = body => body.given.part ? `the ${body.given.part.replace(/ \d+$/, '')}` : 'one part';
+function listen() {
+  if (!echo) return;
+  const { twin, reached, all, from, index } = echo;
+  if (twin.bodies.length !== world.bodies.length) { echo = null; byId('felt').hidden = true; return; }
+  world.bodies.forEach((b, i) => { if (!b.still && !reached.has(i) && apart(b, twin.bodies[i]) > 1e-3) { reached.set(i, world.time); echo.last = [i, world.time - from]; } });
+  const some = reached.size - 1, [last, after] = echo.last ?? [], done = echo.done = reached.size >= all;
+  byId('felt').hidden = false;
+  byId('felt').textContent = `A nudge to ${called(world.bodies[index])}. ${all < 2 ? 'There is nothing else that can move' : done ? `All ${all - 1} others have felt it` : `${some} of ${all - 1} others have felt it`}${last === undefined ? '.' : `, ${called(world.bodies[last])} last, after ${number(after, 2)} s.`}`;
+  if (done && world.time - from - after > 1.5 || world.time - from > 8) echo = null;
+}
+/** The rims of what was reached: bright at first, then fainter. */
+const lit = () => echo && new Map([...echo.reached].map(([i, at]) => [world.bodies[i], max(0, 1 - (world.time - at) / 0.6)]));
 function follow() {
   const body = world.bodies[scene.follow];
   if (!body || edited) return;
@@ -186,7 +221,7 @@ function marks() {
 }
 function paint() {
   const [w, h] = size, c = ready(canvas, w, h);
-  draw(c, world, { view, width: w, height: h, theme: theme(), show: showing, picked, keep, marks: marks(), look: pointer });
+  draw(c, world, { view, width: w, height: h, theme: theme(), show: showing, picked, keep, marks: marks(), look: pointer, lit: lit() });
   if (draft) sketch(c);
   if (!graph.hidden) plot();
   if (picked) reading();
@@ -299,6 +334,7 @@ function undo() {
 function touched(keeps = true) {
   edited = true;
   gauge = null;
+  echo = null;
   byId('verdict').hidden = true;
   if (keeps) byId('undo').disabled = !past.length;
   pack();
@@ -571,6 +607,7 @@ byId('again').onclick = () => { edited = false; own = ''; begin(); running = sce
 byId('single').onclick = () => { running = false; for (let i = 0; i < 10; i++) tick(); keepUp(keep, world, 0.01); measureUp(); buttons(); };
 byId('slow').onclick = event => event.target.setAttribute('aria-pressed', event.target.getAttribute('aria-pressed') !== 'true');
 byId('undo').onclick = undo;
+byId('nudge').onclick = nudge;
 byId('shuffle').onclick = () => { p = shuffled(scene); byId('guess').value = ''; edited = false; own = ''; sliders(); running = false; begin(); words(); buttons(); };
 byId('guess').oninput = () => { if (scene.tries && !edited) { running = false; begin(); buttons(); } };
 byId('guess').onkeydown = event => { if (event.key === 'Enter' && !running) play(); };

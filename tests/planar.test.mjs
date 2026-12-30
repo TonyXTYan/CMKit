@@ -164,6 +164,27 @@ test('what falls into an attracting ball comes out no faster', () => {
   assert.ok(far < 1.001);
 });
 
+test('drag follows the step that is asked for', () => {
+  const world = planarWorld({ gravity: 0, bodies: [{ shape: { disc: 0.1 }, at: [0, 0], v: [1, 0], mass: 1, syrup: 1000 }] });
+  for (let i = 0; i < 100; i++) world.step(1e-5);
+  near(world.bodies[0].vx, Math.exp(-1), 2e-3);
+});
+
+test('a rocket that has burnt out can be described and built again', () => {
+  const world = planarWorld({ gravity: 0, bodies: [ball([0, 0], { mass: 2, burns: { rate: 1, speed: 10, fuel: 0.1 } })] });
+  world.run(0.2);
+  assert.equal(world.bodies[0].burns.fuel, 0);
+  const again = planarWorld(world.describe()), { vy } = again.bodies[0];
+  again.run(0.1);
+  assert.equal(again.bodies[0].vy, vy);
+});
+
+test('water slows something light and fast, and never throws it back', () => {
+  const world = planarWorld({ dt: 0.002, bodies: [{ shape: { box: [0.12, 1] }, at: [0, 0], v: [40, 0], mass: 0.5 }], pools: [{ x: [-50, 50], bottom: -5, level: 3 }] }), [b] = world.bodies;
+  let was = 40;
+  while (world.time < 0.5) { world.step(); assert.ok(Math.abs(b.vx) <= was + 1e-9 && b.vx > -0.5, `${b.vx} m/s`); was = Math.abs(b.vx); }
+});
+
 test('a circular track that is turned is felt where it stands', () => {
   const polar = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
   for (const [from, sweep] of [[0, Math.PI / 2], [Math.PI / 2, -Math.PI / 2], [3, 1], [1, -2.5]]) for (const angle of [0, Math.PI / 2, -2, 7]) {

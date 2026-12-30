@@ -1,6 +1,6 @@
 // Draws a planar world on a 2D canvas. It only reads the world, so any page, slide or still can use it.
 import { pointOf, span } from '../../js/planar.js';
-import { traceRay } from '../../js/light-rays.js';
+import { lampAt, lightOf, WHITE } from './shine.js';
 
 const { abs, atan2, cos, hypot, max, min, PI, sin, sqrt } = Math;
 
@@ -32,35 +32,13 @@ export function hue(nm) {
   const hump = (c, w) => Math.exp(-(((nm - c) / w) ** 2));
   return [min(1, 1.05 * hump(615, 48) + 0.35 * hump(420, 22)), min(1, 1.02 * hump(540, 42)), min(1, 1.1 * hump(455, 32))];
 }
-const WHITE = Array.from({ length: 28 }, (_, i) => 405 + i * (680 - 405) / 27);
 const SUM = WHITE.reduce((sum, nm) => sum.map((v, i) => v + hue(nm)[i]), [0, 0, 0]);
-
-/** What a body is for light. */
-export const matter = body => body.given.glass ? { n: body.given.glass, abbe: body.given.abbe } : body.given.mirror ? { mirror: true } : null;
-/** The water of a tank as something that light can enter. */
-const wetShape = pool => {
-  const p = [pool.x0, pool.bottom - 1, pool.x1, pool.bottom - 1, pool.x1, pool.level, pool.x0, pool.level];
-  return { given: { glass: 1.333, abbe: 56 }, x: 0, y: 0, parts: [{ kind: 'poly', wp: p, wn: [0, -1, 1, 0, 0, 1, -1, 0] }] };
-};
-/** Where a lamp stands and points. One that sits on a body goes with it. */
-export function lampAt(lamp, world) {
-  if (lamp.body === undefined || lamp.body === null) return { x: lamp.at[0], y: lamp.at[1], angle: lamp.angle };
-  const body = world.find(lamp.body), [x, y] = pointOf(body, lamp.at);
-  return { x, y, angle: lamp.angle + body.a };
-}
-export function lightOf(world) {
-  const shapes = [...world.pools.map(wetShape), ...world.bodies.filter(b => !b.given.dark)];
-  return world.lamps.filter(lamp => !lamp.waits || world.time > 0).flatMap(lamp => {
-    const from = lampAt(lamp, world), rays = lamp.nanometres ? [lamp.nanometres] : WHITE;
-    return rays.map(nanometres => ({ nanometres, white: !lamp.nanometres, pieces: traceRay({ ...from, nanometres }, shapes, matter, { range: 60, faintest: lamp.nanometres ? 0.004 : 0.03, most: lamp.nanometres ? 300 : 60 }) }));
-  });
-}
 
 /**
  * Draw the world. `view` is { x, y, scale } with the middle of the picture in metres and pixels per metre. `keep` holds what only the
- * picture needs from one frame to the next: trails and ripples. Everything else is optional.
+ * picture needs from one frame to the next: trails and ripples. `lit` gives bodies a bright rim, from 0 to 1. Everything else is optional.
  */
-export function draw(c, world, { view, width, height, theme = themes.dark, show = {}, picked = null, keep = {}, marks = [], look = [0, 0] }) {
+export function draw(c, world, { view, width, height, theme = themes.dark, show = {}, picked = null, keep = {}, marks = [], look = [0, 0], lit = null }) {
   const { scale } = view, X = x => width / 2 + (x - view.x) * scale, Y = y => height / 2 - (y - view.y) * scale;
   const thin = max(1, min(3, scale * 0.012));
   const colour = (given, id) => typeof given.colour === 'string' ? given.colour : theme.colours[(given.colour ?? id) % theme.colours.length];
@@ -201,6 +179,7 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
     c.stroke();
     c.setLineDash([]);
   }
+  for (const [body, fresh] of lit ?? []) rim(body, fresh);
   if (picked) outline(picked);
   if (show.velocity || show.forces) arrows();
   for (const mark of marks) sign(mark);
@@ -436,6 +415,14 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
     c.lineTo(x0 + dx - ux * end, y0 + dy - uy * end);
     c.lineTo(x0 + dx, y0 + dy);
     c.stroke();
+  }
+  // What a nudge has reached, bright at first and then fainter.
+  function rim(body, fresh) {
+    c.strokeStyle = theme.total;
+    c.globalAlpha = 0.45 + 0.55 * fresh;
+    c.lineWidth = 2 + 4 * fresh;
+    for (const part of body.parts) if (part.kind === 'disc' || part.kind === 'poly') { trace(part); c.stroke(); }
+    c.globalAlpha = 1;
   }
   function outline(body) {
     c.strokeStyle = theme.ink;

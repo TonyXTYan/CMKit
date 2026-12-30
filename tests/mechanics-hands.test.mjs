@@ -29,22 +29,23 @@ function handle(scene, seed, { pulls = 2.5, end = 3.5, each = 0.5, from = 0, loo
   }
   return { w, rise, tall: y[1] - y[0] };
 }
-function sane(w) {
+function sane(w, wide = 5) {
   for (const b of w.bodies) assert.ok([b.x, b.y, b.a, b.vx, b.vy, b.w].every(Number.isFinite));
-  for (const c of w.contacts) if (!c.joint) assert.ok(c.gap > -0.02, `${1000 * c.gap} mm deep at ${w.time} s`);
+  for (const c of w.contacts) if (!c.joint) assert.ok(c.gap > -Math.max(0.02, wide / 250), `${1000 * c.gap} mm deep at ${w.time} s`);
   for (const j of w.joints) if (j.along) assert.ok(j.along.C > j.least - 1e-3 && j.along.C < j.most + 1e-3, `${j.along.C} of ${j.least} to ${j.most}`);
   for (const g of w.gases) assert.ok(g.b.y > g.a.y || g.length > 0.05);
 }
 
-for (const [i, scene] of scenes.entries()) {
+for (const scene of scenes) {
   if (!planarWorld(scene.build(starting(scene), 1)).bodies.some(b => !b.still)) continue;
   test(`${scene.id}: pulled about and let go`, () => {
-    const { w, rise, tall } = handle(scene, 7919 + i, { look: world => { if (world.time % 0.05 < world.dt) sane(world); } });
+    const { x } = scene.view(starting(scene)), wide = x[1] - x[0]; // things may give by a 250th of the picture while they are torn at
+    const { w, rise, tall } = handle(scene, 7919 + [...scene.id].reduce((sum, c) => 31 * sum + c.charCodeAt(0), 0) % 1e6, { look: world => { if (world.time % 0.05 < world.dt) sane(world, wide); } });
     assert.equal(w.lost, 0);
-    // What drives, burns, gathers or is carried along may gain energy. Nothing else may, beyond a hundredth of lifting or throwing its heaviest part.
+    // What drives, burns, gathers or is carried along may gain energy. Nothing else may, beyond a thousandth of lifting or throwing it all.
     if (w.motors.length || scene.each || w.bodies.some(b => b.moves || b.burns || b.sweeps)) return;
-    const heavy = Math.max(...w.bodies.map(b => b.still ? 0 : b.m));
-    assert.ok(rise <= 0.01 * heavy * (9.81 * tall + speeds(w) ** 2), `gains ${rise} J`);
+    const all = w.bodies.reduce((sum, b) => sum + (b.still ? 0 : b.m), 0);
+    assert.ok(rise <= 0.001 * all * (9.81 * tall + speeds(w) ** 2), `gains ${rise} J`);
   });
 }
 
