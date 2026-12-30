@@ -132,7 +132,7 @@ export const practice = [
     },
     view: p => ({ x: [-0.02 * p.first - 0.15, 0.02 * (p.first + p.second + p.third + 2 * p.last) + 0.15], y: [-0.02 * p.second - 0.15, 0.02 * p.last * 1.6 + 0.35] }),
     answer: p => p.speed * p.first / p.second * p.third / p.last,
-    measure: () => w => w.time > 3 ? abs(w.bodies[3].w) * 30 / PI : undefined,
+    measure: () => { let was = 0; return w => { const now = abs(w.bodies[3].w), still = abs(now - was) < 3e-7 * now; was = now; return w.time > 3 && still || w.time > 12 ? now * 30 / PI : undefined; }; }, // once it no longer gets faster
     why: p => [`Where two wheels mesh their teeth pass at the same rate, so the speeds go like one over the teeth: the big second wheel turns at ${p.speed} × ${p.first}/${p.second} = ${show(p.speed * p.first / p.second)} rpm.`,
       `The small one sits on the same axle, so it turns as fast, and the last wheel at ${show(p.speed * p.first / p.second * p.third / p.last)} rpm. What the box loses in speed it gains in turning force.`],
     off: 1e-3, gap: 'The motor takes a moment to come up to its speed.',

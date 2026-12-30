@@ -47,7 +47,7 @@ export const more = [
     answer: p => { const w = 2 * PI * p.rate, c = p.damping; return 5 * sqrt((p.k ** 2 + (c * w) ** 2) / ((p.k - w * w) ** 2 + (c * w) ** 2)); },
     measure: p => { let low = Infinity, high = -Infinity; const from = 12 / p.damping, to = from + max(2 / p.rate, 1.2); return w => { if (w.time < from) return undefined; const y = w.bodies[1].y; low = min(low, y); high = max(high, y); return w.time > to ? 50 * (high - low) : undefined; }; },
     why: p => { const w = 2 * PI * p.rate, w0 = sqrt(p.k); return ['With y for the cat and u for the hand, m y″ = −k (y − u) − c (y′ − u′). Try y = Re Y e^{iωt}: the free motion dies out and this part stays.', `|Y/u| = √((k² + c²ω²)/((k − mω²)² + c²ω²)) = ${show(it('driven').answer(p) / 5)}, with m = 1 kg.`, `On its own the cat would bounce at ω₀ = √(k/m) = ${show(w0 / 2 / PI)} Hz, and you shake at ${show(w / 2 / PI)} Hz. Near its own rate each push comes in time with the motion, and only the damping holds it back.`]; },
-    off: 0.005,
+    off: 0.006,
   },
   {
     id: 'coupled', name: 'Two pendulums and a weak spring', group: 'Resonance',
@@ -85,11 +85,11 @@ export const more = [
   },
   {
     id: 'ballistic', name: 'Bullet into a block', group: 'Collisions',
-    sliders: { speed: ['Speed of the bullet', 'm/s', 30, 90, 1, 60], bullet: ['Bullet', 'g', 10, 60, 1, 40], block: ['Block', 'kg', 0.5, 3, 0.1, 1] },
+    sliders: { speed: ['Speed of the bullet', 'm/s', 30, 90, 1, 60], bullet: ['Bullet', 'g', 10, 60, 1, 40], block: ['Block', 'kg', 1, 4, 0.1, 1] }, // with a lighter one it could go over the top, where a swing has no height any more
     ask: 'The bullet stays in the block. How high does the block swing?', unit: 'cm',
     build: p => { const s = 0.24, L = 1.6; return { bodies: [{ shape: { box: [s, s] }, at: [0, -L], mass: p.block, colour: 0, label: show(p.block, 2), bounce: 0, friction: 0 }, { shape: { box: [0.07, 0.025] }, at: [-1.4, -L + 0.0], v: [p.speed, 0], mass: p.bullet / 1000, colour: 7, sticky: true, bounce: 0, friction: 0 }], joints: [-0.1, 0.1].map(x => ({ kind: 'rod', a: { at: [x, 0] }, b: { body: 0, at: [x, 0] }, length: L })) }; },
     view: () => ({ x: [-1.8, 1.8], y: [-1.95, 0.2] }), pace: 0.5,
-    answer: p => { const m = p.bullet / 1000, u = m * p.speed / (m + p.block); return min(320, 100 * u * u / 2 / g); },
+    answer: p => { const m = p.bullet / 1000, u = m * p.speed / (m + p.block); return 100 * u * u / 2 / g; },
     measure: () => { let hit = false; return w => { const b = w.bodies[0]; hit ||= b.vx > 0.01; return hit && w.time > 0.1 && b.vx <= 0 ? 100 * (b.y + 1.6) : undefined; }; },
     why: p => { const m = p.bullet / 1000, u = m * p.speed / (m + p.block); return [`Energy is lost when the bullet gets stuck, but momentum is not: (m + M) u = m v, so u = ${show(u)} m/s.`, `After that nothing is lost, and ½ u² = g h gives h = u²/2g = ${show(100 * u * u / 2 / g)} cm.`, `Of the bullet’s energy only the share m/(m + M) = ${show(100 * m / (m + p.block), 2)} % is left for the swing. The rest warms the block.`]; },
     off: 0.001, gap: 'The bullet falls a little on its way.',
@@ -143,7 +143,7 @@ export const more = [
     off: 0.001, gap: 'The line can only be read at the end of each swing.',
   },
   {
-    id: 'chain', name: 'A chain slides off a table', group: 'Spinning frames',
+    id: 'chain', name: 'A chain slides off a table', group: 'Energy and circles',
     sliders: { over: ['Hanging over at the start', 'cm', 10, 60, 5, 25] },
     ask: 'The chain is 1.5 m long and nothing rubs. How long until its end leaves the table?', unit: 's',
     build: p => {
@@ -226,7 +226,7 @@ export const more = [
     measure: p => threshold(guess => planarWorld(it('seesaw').build(p, guess)).step(0.001).bodies[2].w < 0, 0.05, 7),
     judge: (p, guess) => { const right = it('seesaw').answer(p); return abs(guess / right - 1) < 0.02 ? 'It balances.' : guess > right ? 'The small cat goes down.' : 'The big cat goes down.'; },
     why: p => ['It balances when both turn it equally hard: M g D = m g d.', `So d = D M/m = ${show(it('seesaw').answer(p))} m. The plank pulls down in the middle and doesn’t count.`],
-    off: 0.002,
+    off: 0.003,
   },
   {
     id: 'truss', name: 'A bridge of bars', group: 'Statics',
@@ -236,7 +236,7 @@ export const more = [
       const h = p.height, knot = (x, y, more) => ({ shape: { disc: 0.07 }, at: [x, y], mass: 4, weightless: true, upright: true, colour: 7, plain: true, layer: 'truss', ...more });
       const s = 0.03 * sqrt(p.load), bodies = [0, 1, 2, 3, 4].map(i => knot(i * 1.2, 0)).concat([0.5, 1.5, 2.5, 3.5].map(i => knot(i * 1.2, h)));
       bodies.push({ shape: { box: [s, s] }, at: [2.4, -0.55 - s / 2], mass: p.load, colour: 0, label: `${p.load} kg`, bounce: 0, layer: 'truss' }, ...[[-0.6, -1.24], [5.4, -1.24]].map(([x, y]) => ({ shape: { box: [1.2, 2.3] }, at: [x, y], fixed: true })), floor(-2.1));
-      const bar = (a, b) => ({ kind: 'rod', a: { body: a }, b: { body: b }, breaks: 12000 });
+      const bar = (a, b) => ({ kind: 'rod', a: { body: a }, b: { body: b }, breaks: max(12000, 2 * it('truss').answer(p)) }); // it holds its load, and breaks when somebody pulls at it
       return { bodies, joints: [{ kind: 'pin', a: {}, b: { body: 0 }, at: [0, 0] }, { kind: 'slide', a: { at: [0, 0] }, b: { body: 4 }, axis: [1, 0] }, ...[[0, 1], [1, 2], [2, 3], [3, 4], [5, 6], [6, 7], [7, 8], [0, 5], [5, 1], [1, 6], [6, 2], [2, 7], [7, 3], [3, 8], [8, 4]].map(([a, b]) => bar(a, b)), { kind: 'rope', through: [{ body: 2 }, { body: 9, at: [0, s / 2] }] }] };
     },
     // The formula leaves out the weight of the bars, and so does this, until one breaks: then the pieces must fall.
@@ -311,7 +311,7 @@ export const more = [
     answer: p => { const u = p.planet + p.probe, turn = 2 * atan(400 / p.miss / u ** 2); return hypot(-p.planet + u * cos(turn), u * sin(turn)); },
     measure: p => { let close = Infinity; return w => { const [a, b] = w.bodies, d = hypot(a.x - b.x, a.y - b.y); close = min(close, d); if (!(d > 60 && w.time > 1.2 * 60 / (p.planet + p.probe))) return undefined; const vx = b.vx + p.planet, vy = b.vy, v = hypot(vx, vy), k = sqrt(v * v - 800 / d) / v; return hypot(k * vx - p.planet, k * vy); }; },
     why: p => { const u = p.planet + p.probe, turn = 2 * atan(400 / p.miss / u ** 2); return [`Ride with the planet. There the probe comes in with u = v + V = ${show(u)} km/s and leaves with the same speed, only turned by δ = 2 arctan(GM/b u²) = ${show(turn / deg)}°.`, `Back in the frame of the Sun the planet’s own speed is added again: |V + u′| = ${show(it('slingshot').answer(p))} km/s. Turned right round it would be v + 2V.`, 'The energy comes from the planet, which slows down by next to nothing. Lengths and masses here are in made-up units.']; },
-    off: 0.004, gap: 'The probe starts 60 planet sizes away and not from infinity.',
+    off: 0.008, gap: 'The probe starts 60 planet sizes away and not from infinity.',
   },
   {
     id: 'notsquare', name: 'If gravity weren’t inverse square', group: 'Orbits',

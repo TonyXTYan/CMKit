@@ -60,7 +60,7 @@ through the cell alone. The rocket burns for about a minute and a half, and the 
 
 **Nudge something** builds the world twice as it is at that moment, gives one part of one of them a push of about a third of a metre per second, and
 lets both go on. A part gets a red rim as soon as it is a millimetre away from its twin. The [tests](../tests/mechanics-everything.test.mjs) do
-this without the attraction between bodies, which would link every pair directly: from one moment three seconds into the run, a nudge to any part
+this without the attraction between bodies (made up, and falling as one over the distance), which would link every pair directly: from one moment three seconds into the run, a nudge to any part
 (for the jelly, four of its twelve lumps) moves all the others by more than a millimetre within three and a half seconds. From other moments the last of them can take five seconds or more. Two runs without
 a nudge stay the same to the last digit. Without motor, rocket and snow the energy only goes down.
 

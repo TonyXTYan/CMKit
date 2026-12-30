@@ -307,6 +307,11 @@ export function planarWorld(description = {}) {
         const gone = min(b.burns.fuel, b.burns.rate * h);
         b.burns.fuel = b.burns.fuel - gone < 1e-9 * gone ? 0 : b.burns.fuel - gone;
         setMass(b, b.m - gone);
+        if (!b.burns.fuel) { // the second half of this step has no thrust any more, so the last gas gives its push here
+          const push = (gone - b.burns.rate * h / 2) * b.burns.speed * b.im, [x, y] = b.burns.way;
+          b.vx += push * (b.cos * x - b.sin * y);
+          b.vy += push * (b.sin * x + b.cos * y);
+        }
         changed = true;
       }
       if (b.sweeps) {
