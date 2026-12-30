@@ -1,12 +1,17 @@
 import { planarWorld, pointOf, localPoint } from '../../js/planar.js';
-import { draw, fitView, keepUp, themes } from './draw.js';
+import { draw, fitView, keepUp } from './draw.js';
 import { apart, twins } from './everything.js';
+import { looks, mix } from './looks.js';
 import { show as number } from './practice.js';
 import { groups, sceneOf, scenes, shuffled, starting } from './scenes.js';
 
 const byId = id => document.getElementById(id), { abs, hypot, max, min, PI } = Math;
 const canvas = byId('world'), graph = byId('graph'), query = new URLSearchParams(location.search);
-const theme = () => themes[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
+const KEEP = 'cmkit-sandbox-style', FIRST = Object.keys(looks)[0], kept = (() => { try { return localStorage.getItem(KEEP); } catch { return null; } })();
+let style = [query.get('style'), kept].find(name => Object.hasOwn(looks, name)) ?? FIRST;
+const theme = () => looks[style][document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
+/** The theme of the picture. Rays of light are shown in a dark room, whatever the page. */
+const lighting = it => it.group === 'Light' || it.dim ? looks[style].dark : theme();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let scene, p = {}, world, view, home, size = [800, 500], keep = {}, before = 0, owed = 0;
@@ -221,7 +226,7 @@ function marks() {
 }
 function paint() {
   const [w, h] = size, c = ready(canvas, w, h);
-  draw(c, world, { view, width: w, height: h, theme: theme(), show: showing, picked, keep, marks: marks(), look: pointer, lit: lit() });
+  draw(c, world, { view, width: w, height: h, theme: lighting(scene), show: showing, picked, keep, marks: marks(), look: pointer, lit: lit() });
   if (draft) sketch(c);
   if (!graph.hidden) plot();
   if (picked) reading();
@@ -250,8 +255,9 @@ function measureUp() {
 }
 function plot() {
   const kind = byId('which').value, w = max(220, graph.parentElement.clientWidth), h = 190, c = ready(graph, w, h), t = theme(), pad = [46, 12, 24, 22];
+  const ink = n => mix(t.colours[n], t.ink, t.glow === 'lighter' ? 0 : 0.3);
   c.clearRect(0, 0, w, h);
-  c.font = '12px system-ui, sans-serif';
+  c.font = `12px ${t.font}`;
   const inner = [pad[0], pad[1], w - 10, h - pad[2]];
   if (record.length < 2) { c.fillStyle = t.soft; c.textAlign = 'center'; c.fillText('Press Play', w / 2, h / 2); return; }
   let lines, x0, x1, xs;
@@ -260,15 +266,15 @@ function plot() {
     lines = [['motion', 0], ['gravity', 1], ['springs', 3], ['water', 6], ['gas', 4], ['total', null]].filter(([key]) => key === 'total' || has(key)).map(([key, colour]) => {
       const base = key === 'total' || key === 'motion' ? 0 : record[0][1][key]; // only changes of the others mean anything
       const first = key === 'total' ? record[0][1].total - record[0][1].motion : base;
-      return { name: key, colour: colour === null ? t.ink : t.colours[colour], ys: record.map(([, e]) => e[key] - first) };
+      return { name: key, colour: colour === null ? t.ink : ink(colour), ys: record.map(([, e]) => e[key] - first) };
     });
     xs = record.map(r => r[0]);
   } else if (kind === 'phase') {
     const { name, rate } = record.at(-1)[1];
-    lines = [{ name: rate, colour: t.colours[1], ys: record.map(r => r[1].v) }];
+    lines = [{ name: rate, colour: ink(1), ys: record.map(r => r[1].v) }];
     xs = record.map(r => r[1].q);
     lines[0].across = name;
-  } else { lines = [{ name: kind === 'speed' ? 'speed (m/s)' : 'height (m)', colour: t.colours[1], ys: record.map(r => r[1]) }]; xs = record.map(r => r[0]); }
+  } else { lines = [{ name: kind === 'speed' ? 'speed (m/s)' : 'height (m)', colour: ink(1), ys: record.map(r => r[1]) }]; xs = record.map(r => r[0]); }
   x0 = min(...xs);
   x1 = max(...xs);
   let y0 = min(...lines.flatMap(l => l.ys)), y1 = max(...lines.flatMap(l => l.ys));
@@ -445,7 +451,7 @@ function use(name) {
 }
 const material = () => Object.fromEntries(Object.entries(stuff[made]).filter(([key]) => key !== 'name'));
 function sketch(c) {
-  const t = theme(), { from, to, points } = draft;
+  const t = lighting(scene), { from, to, points } = draft;
   c.strokeStyle = t.ink;
   c.lineWidth = 2;
   c.setLineDash([6, 5]);
@@ -643,7 +649,7 @@ const later = [];
 function drawLater() { const next = later.shift(); if (!next) return; next(); setTimeout(drawLater, 0); }
 function still(picture, it) {
   const q = starting(it), tried = it.first?.(q) ?? 0, small = planarWorld(it.build(q, tried)), c = picture.getContext('2d'), its = it.view(q, tried);
-  draw(c, small, { view: fitView(its, 400, 250), width: 400, height: 250, theme: theme(), show: { grid: false } });
+  draw(c, small, { view: fitView(its, 400, 250), width: 400, height: 250, theme: lighting(it), show: { grid: false } });
 }
 byId('scenes').onclick = open;
 byId('groups').onclick = event => { if (event.target.closest('.shut')) gallery.close(); else if (event.target.closest('button')) { shown = event.target.textContent; later.length = 0; open(); } };
@@ -668,8 +674,22 @@ async function unpack(text) {
   const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
 }
-const link = () => new URLSearchParams({ scene: scene.id, ...Object.fromEntries(Object.entries(p).map(([key, value]) => [`n-${key}`, value])), ...(edited && own ? { own } : {}) }).toString();
+const link = () => new URLSearchParams({ scene: scene.id, ...Object.fromEntries(Object.entries(p).map(([key, value]) => [`n-${key}`, value])), ...(style === FIRST ? {} : { style }), ...(edited && own ? { own } : {}) }).toString();
 const tooMuch = () => edited && (own === null ? 'One moment, and try again' : own.length > 7000 ? 'This one is too big for a link' : '');
+
+// --- the look -----------------------------------------------------------------------------------------------------------
+byId('style').innerHTML = Object.entries(looks).map(([key, { name }]) => `<option value="${key}">${name}</option>`).join('');
+function dress() {
+  byId('style').value = style;
+  for (const part of [document.querySelector('.demo'), byId('gallery')]) part.dataset.style = style;
+}
+byId('style').onchange = event => {
+  style = event.target.value;
+  try { localStorage.setItem(KEEP, style); } catch { /* it lasts for this page */ }
+  dress();
+  paint();
+};
+dress();
 
 // --- start --------------------------------------------------------------------------------------------------------------
 measureStage();

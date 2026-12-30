@@ -110,6 +110,20 @@ equations of motion or balance. That covers all of the formulas but the plain on
 the floating block, Snell's law, the turntable and Foucault's pendulum. An optional [Wolfram Language script](../tests/planar.wl)
 solves five of them by numbers and gets the same.
 
+## The looks
+
+The menu at the top right of the picture changes how things are drawn, and nothing else. [`looks.js`](../labs/mechanics-sandbox/looks.js)
+holds them, each with a dark and a light theme:
+
+- **Chalk and paper**: a blackboard in the dark, squared paper in the light. What cannot move is hatched, as in a textbook.
+- **Toys**: painted wood and plastic with a shadow behind it.
+- **Brass and mahogany**: like the instruments that mechanics used to be shown with. Turned metal shines in wedges that stay put while the wheel turns.
+- **Plain**: flat colours.
+
+The light always comes from the upper left. Scenes about light are shown in a dark room, on a light page too, because rays add up and paper is white already.
+In each look the words have a contrast of at least 4.4 to 1 on their paper, and the arrows for force, velocity and the sum differ for people who lack one of the
+three kinds of cone (by the matrices of [Machado and others, 2009](https://doi.org/10.1109/TVCG.2009.113)). `tests/mechanics-looks.test.mjs` checks both.
+
 ## Using a scene elsewhere
 
 A scene in [`practice.js`](../labs/mechanics-sandbox/practice.js), [`practice-more.js`](../labs/mechanics-sandbox/practice-more.js)
@@ -119,7 +133,8 @@ draws a world on any canvas and holds no state of its own, so the same scene wor
 ```js
 import { planarWorld } from './js/planar.js';
 import { sceneOf, starting } from './labs/mechanics-sandbox/scenes.js';
-import { draw, fitView, themes } from './labs/mechanics-sandbox/draw.js';
+import { draw, fitView } from './labs/mechanics-sandbox/draw.js';
+import { looks } from './labs/mechanics-sandbox/looks.js';
 
 const scene = sceneOf('atwood'), numbers = starting(scene);
 const world = planarWorld(scene.build(numbers));
@@ -130,7 +145,7 @@ time;                  // what the sandbox measures, in seconds
 scene.answer(numbers); // what the formula gives
 
 const view = fitView(scene.view(numbers), canvas.width, canvas.height);
-draw(canvas.getContext('2d'), world, { view, width: canvas.width, height: canvas.height, theme: themes.dark, show: {}, keep: {}, marks: [] });
+draw(canvas.getContext('2d'), world, { view, width: canvas.width, height: canvas.height, theme: looks.chalk.dark, show: {}, keep: {}, marks: [] });
 ```
 
 ## Run the checks

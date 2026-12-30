@@ -15,8 +15,9 @@
 .demo .tools { gap: 6px; }
 .demo .tools button { display: grid; justify-items: center; gap: 2px; min-width: 56px; padding: 6px 6px 4px; font-size: 13px; line-height: 1.2; }
 .demo .choose { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; pointer-events: none; }
-.demo .choose button { pointer-events: auto; background: var(--paper); }
-.demo .choose #scenes { max-width: calc(100% - 100px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.demo .choose :is(button, select) { pointer-events: auto; background: var(--paper); }
+.demo .choose select { margin-left: auto; min-height: 44px; max-width: 200px; text-overflow: ellipsis; }
+.demo .choose #scenes { max-width: calc(100% - 206px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .demo .choose .step { width: 44px; padding: 0; display: grid; place-items: center; }
 .demo .panel { display: grid; gap: 18px; }
 .demo .panel h2 { font-size: 1.35rem; line-height: 1.25; text-wrap: balance; }
@@ -36,6 +37,21 @@
 .demo .ticks button { min-height: 38px; padding: 4px 11px; font-size: 14px; }
 .demo #graph { width: 100%; background: var(--well); border-radius: var(--corner); }
 .demo select { min-height: 40px; padding: 0 8px; }
+/* The looks. The panel is a sheet of what the picture is on, and its names are those of the page, so that all else follows. */
+[data-style="chalk"] { --paper: #1b3027; --sheet: #21392f; --well: #1a2e25; --ink: #f6f4ea; --text: #e4e6da; --soft: #c3cec4; --line: #456054; --edge: #7f968a; --accent: #fff08f; --corner: 3px; --script: "Chalkboard SE", "Segoe Print", "Comic Neue", cursive; }
+[data-theme="light"] [data-style="chalk"] { --paper: #ffffff; --sheet: #fcfdff; --well: #eef4fa; --ink: #16181f; --text: #2c303a; --soft: #4a4f5c; --line: #c3d3e4; --edge: #6f7f93; --accent: #1c5fbd; --script: "STIX Two Text", "Times New Roman", serif; }
+[data-style="toys"] { --paper: #232a66; --sheet: #1b2150; --well: #141940; --ink: #ffffff; --text: #dfe3fb; --soft: #c3c8ee; --line: #3d4586; --edge: #7b83cf; --accent: #ffd93b; --corner: 14px; --script: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, system-ui, sans-serif; }
+[data-theme="light"] [data-style="toys"] { --paper: #ffffff; --sheet: #e2f2f9; --well: #f6fbfd; --ink: #15213d; --text: #26334f; --soft: #40506f; --line: #a9cfe0; --edge: #5f86a0; --accent: #b3203f; }
+[data-style="brass"] { --paper: #15262d; --sheet: #0f1d23; --well: #0a151a; --ink: #f7ead2; --text: #e3d5ba; --soft: #cdb896; --line: #3c4a4c; --edge: #9a7a3a; --accent: #e3b554; --corner: 2px; --script: "Hoefler Text", Baskerville, "Palatino Linotype", Palatino, serif; }
+[data-theme="light"] [data-style="brass"] { --paper: #eef3f1; --sheet: #dde5e2; --well: #f3f7f5; --ink: #20160f; --text: #33271d; --soft: #54483c; --line: #b0bcb6; --edge: #8a6a2c; --accent: #7d3b1c; }
+.demo:not([data-style="plain"]) .panel { align-content: start; padding: 18px; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-radius: var(--corner); }
+.demo:not([data-style="plain"]) .panel p { color: var(--text); }
+.demo:not([data-style="plain"]) :is(.panel h2, .panel h3, .verdict b, button, select, summary, label), #gallery:not([data-style="plain"]) :is(button, span) { font-family: var(--script); }
+.demo[data-style="chalk"] #world { box-shadow: 0 0 0 1px var(--edge); }
+.demo[data-style="toys"] :is(button, select) { border: 0; box-shadow: 0 0 0 1.5px var(--edge), 0 4px 0 var(--edge); }
+.demo[data-style="toys"] button:active { transform: translateY(3px); box-shadow: 0 0 0 1.5px var(--edge), 0 1px 0 var(--edge); }
+.demo[data-style="toys"] .row { gap: 12px 9px; margin-top: 14px; }
+.demo[data-style="brass"] #world { box-shadow: 0 0 0 1px var(--edge), 0 0 0 4px var(--paper), 0 0 0 5px var(--edge); }
 .demo [hidden] { display: none !important; }
 #gallery { width: min(1080px, 100vw - 24px); max-height: min(860px, 100dvh - 24px); padding: 0; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 10px; }
 #gallery::backdrop { background: rgb(0 0 0 / 0.6); }
@@ -50,12 +66,12 @@
 #gallery .all span { display: block; margin-top: 6px; line-height: 1.25; }
 #gallery .all small { color: var(--soft); }
 @media (min-width: 761px) { .demo:not(.bare) { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); } }
-@media (max-width: 760px) { .demo .tools button { min-width: 50px; } .demo .panel { gap: 16px; } }
+@media (max-width: 760px) { .demo .choose select { max-width: 98px; } .demo .choose #scenes { max-width: calc(100% - 200px); } .demo .tools button { min-width: 50px; } .demo .panel { gap: 16px; } }
 </style>
 <section class="demo">
   <div class="stage">
     <canvas id="world" tabindex="0" role="img" aria-label="The sandbox"></canvas>
-    <div class="choose"><button id="scenes" aria-haspopup="dialog">Scenes</button><button class="step" id="previous" aria-label="Previous scene"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="step" id="next" aria-label="Next scene"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="choose"><button id="scenes" aria-haspopup="dialog">Scenes</button><button class="step" id="previous" aria-label="Previous scene"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="step" id="next" aria-label="Next scene"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><select id="style" aria-label="Look of the picture" title="Look of the picture"></select></div>
     <div class="row"><button id="play" class="main">Play</button><button id="again">Start over</button><button id="slow" aria-pressed="false">Slow motion</button><button id="single">One step</button><button id="undo" disabled>Undo</button></div>
     <div class="row tools" id="tools" role="toolbar" aria-label="Tools"></div>
     <p id="hint" aria-live="polite"></p>
