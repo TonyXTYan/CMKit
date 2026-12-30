@@ -1,15 +1,40 @@
 # Catching an inverted oscillator
 
-A spring that pushes away from the origin needs active control. Its potential
-energy −½mλ²x² is a hill, and the mass starts somewhere on its side. In the
-[lab](../labs/inverted-oscillator/), drag the mass along the hill and let go.
-In the plot below, drag the ring to choose its velocity as well.
+Balance a cat on a pole. The pole stands on a cart, and you slide the cart. In the
+[lab](../labs/inverted-oscillator/) gusts push the cat, a little harder each time. Sooner or
+later it falls, and the lab then tells you something odd: you had lost it before it fell.
 
-Try **Overshoot**. The mass starts at 0.30 m and moves outwards. It slides past
-0.6 m before a full push turns it round and brings it back. How far it strays and
-whether it can be caught are different questions.
+## Why a pole is an inverted oscillator
 
-## The recovery boundary
+Let x be the position of the cat, h that of the cart and L the length of a light pole.
+Gravity tips the pole further the more it leans. For a small lean
+
+    x″ = (g/L)(x − h) = λ² x − F,      λ = √(g/L),   F = λ² h.
+
+So this is a spring that pushes outwards, with the place of the cart as the force on it. If
+the rail lets the cart go no further than R either way, then |F| ≤ λ² R.
+
+The point x + v/λ says where the cat is heading. Call it the **tipping point**. It obeys
+
+    (x + v/λ)′ = λ (x + v/λ − h),
+
+so it runs away from the cart. Keep the cart past it, on the far side from the middle, and the
+tipping point comes back, with the cat after it. Once it is past the end of the rail
+the cart can't get beyond it, and no move saves the cat. That moment comes before the fall.
+**Watch it done well** follows one rule: put the cart twice as far out as the tipping point,
+and never more than 0.88 L in front of the cat.
+
+The plot beside the game shows the velocity, in units of λL, against the position. The strip is where
+|x + v/λ| < R, and the trail turns red when it leaves the strip. The game uses the small-lean equation at every
+angle, lets the pole go at a lean of 0.9 L and draws a pendulum's fall after that. It measures lengths in poles, so every pole looks the same
+size and has R = 1.2 L.
+
+A long pole is easier because it falls more slowly, on the time scale √(L/g). That is 0.39 s for
+1.5 m and 0.14 s for 0.2 m. A simulated player who follows the tipping point 0.2 s late
+keeps the long one up for about half a minute and the short one for under a second. People need about that
+long to react, which is why a pencil is so much harder to balance than a broom.
+
+## The moment of no return
 
 Use an inertial frame, positive position to the right, unit mass (1 kg)
 and an outward acceleration λ²x, with λ > 0 in s⁻¹. Write the applied force
@@ -37,16 +62,7 @@ This time diverges on approach to either edge. A start on the centre line
 takes zero time. The controller releases at T and lets the remaining D decay.
 Usually the mass only reaches the origin in the limit of infinite time.
 
-Choose **From rest**, then **Moving outwards**. Both start at 0.6 m, and
-v = λx gives twice the initial G of a release from rest. With a push of 1 N, B is
-0.5 m, so G = 0.3 m can be caught and G = 0.6 m can't. **No push needed** starts on the
-centre line, where the mass coasts from the first moment.
-
-The lab fixes λ at 1 s⁻¹. The ring marks the launch and the dot marks the mass now.
-Its path covers five seconds, in one colour under the push and in the other while it
-coasts. The two arrows compare the push with the spring's force λ²x, which points
-outwards. The hill shows energy against position. It isn't a track that the mass rolls on.
-The axes of the lower plot use different units, and both pictures end at ±2.
+For the game B = R/2 and G is half the tipping point.
 
 ## JavaScript
 
@@ -59,17 +75,19 @@ m.captureTime;                             // log(2) / 2 seconds
 m.at(m.captureTime);                       // x = 0.375 m, v = −0.75 m/s
 ```
 
+`forcedOscillator(x, v, λ, F, time)` gives the exact motion under a constant force. The game moves the
+cart 240 times a second and joins these pieces.
+
 The [implementation](../js/inverted-oscillator.js) returns the signed
 control parameter F as `force` and `Infinity` for the capture time of a
 `boundary` or `escaping` launch. Time must be finite and non-negative.
 The classification uses the supplied floating-point values directly, so
-rounding matters close to a boundary. The lab counts position, velocity
-and force in twentieths of their SI units to make edge comparisons exact
-for its sliders. The equations are linear under that common rescaling.
+rounding matters close to a boundary.
 
 The [tests](../tests/inverted-oscillator.test.mjs) compare against the
 shifted hyperbolic solution for constant force, check release and subsequent
-coasting, and exercise both signs, equality and nearby launches. Absolute
+coasting, and exercise both signs, equality and nearby launches. They also join
+short pieces of constant force and hold the tipping point still over the cart. Absolute
 tolerance for the example positions, velocities and times is 10⁻¹² in SI units.
 
 ## Lean proof

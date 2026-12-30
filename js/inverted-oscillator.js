@@ -44,3 +44,12 @@ export function invertedOscillator(x, v, lambda, maxForce) {
   }
   return { growing, bound, captureTime, status, at };
 }
+
+/** Motion of x″ = lambda² x − force after `time` under a constant force. A force of lambda² h stands for a support moved to h. */
+export function forcedOscillator(x, v, lambda, force, time) {
+  [x, v, force].forEach(finite);
+  positive(lambda);
+  if (finite(time) < 0) throw new RangeError('Time must be non-negative');
+  const centre = force / lambda / lambda, c = Math.cosh(lambda * time), s = Math.sinh(lambda * time);
+  return { x: finite(centre + (x - centre) * c + v / lambda * s), v: finite(lambda * (x - centre) * s + v * c) };
+}

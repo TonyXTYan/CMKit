@@ -1,58 +1,43 @@
 <style>
 .lab h1 { white-space: normal; }
-.demo { --wave: #63c8ea; --mark: #ffba76; }
-[data-theme="light"] .demo { --wave: #086788; --mark: #9c4600; }
+.demo { --wave: #63c8ea; --mark: #ffba76; --lost: #ff7d7d; }
+[data-theme="light"] .demo { --wave: #086788; --mark: #b3560a; --lost: #b3261e; }
 .demo .panel { display: grid; gap: 14px; }
 .demo .control { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; }
-.demo input { width: 100%; margin: 0; grid-column: 1 / -1; accent-color: var(--accent); min-height: 28px; }
+.demo input[type="range"] { width: 100%; margin: 0; grid-column: 1 / -1; accent-color: var(--accent); min-height: 28px; }
 .demo output { font-variant-numeric: tabular-nums; color: var(--accent); }
-.demo .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-.demo button { padding: 7px 12px; min-height: 44px; }
-.demo button:hover { border-color: var(--accent); }
-.demo .run { display: grid; grid-template-columns: 8.5em 1fr; gap: 16px; align-items: center; margin-top: 12px; }
-.demo #play { border-color: var(--accent); }
+.demo .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo button { padding: 7px 14px; min-height: 44px; }
+.demo button:hover, .demo button[aria-pressed="true"] { border-color: var(--accent); }
+.demo button[aria-pressed="true"] { color: var(--accent); }
+.demo #go { border-color: var(--accent); min-width: 7.5em; }
+.demo label.tick { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.demo label.tick input { width: 20px; height: 20px; min-height: 0; accent-color: var(--accent); }
 .demo .stage { text-align: left; }
-.demo .stage svg { background: var(--well); border-radius: var(--corner); user-select: none; -webkit-user-select: none; }
-.demo text { font: 14px var(--sans); fill: var(--text); }
-.demo .plane, .demo .hill { fill: transparent; cursor: crosshair; }
-.demo .hill { cursor: ew-resize; }
-.demo .grip { fill: transparent; cursor: grab; touch-action: none; }
-.demo .readings { display: flex; gap: 10px 32px; flex-wrap: wrap; border-block: 1px solid var(--line); padding: 12px 0; margin-top: 14px; }
-.demo .readings span { color: var(--soft); font-size: 14px; }
-.demo .readings b { display: block; font: 18px var(--mono); color: var(--ink); }
+.demo canvas { background: var(--well); border-radius: var(--corner); user-select: none; -webkit-user-select: none; }
+.demo #yard { touch-action: pan-y; outline-offset: 2px; }
+.demo #plane { display: block; width: 100%; }
+.demo .row { margin-top: 12px; }
+.demo .panel .row { margin-top: 0; }
 .demo h2 { font-size: 1.45rem; margin-top: 14px; }
 .demo p { margin-top: 6px; }
 </style>
 <section class="demo">
   <div class="stage">
-    <svg>
-      <g id="scene" role="img" aria-label="Above, a mass on a hill of potential energy, with an arrow for the push. Below, its velocity against its position, with a shaded strip of launches that can be caught."></g>
-      <rect class="hill"/><rect class="plane"/>
-      <circle class="grip" id="mass" r="24"/><circle class="grip" id="launch" r="24"/>
-    </svg>
-    <div class="run">
-      <button id="play">Launch</button>
-      <div class="control"><label for="time">Time</label><output for="time"></output><input type="range" id="time" min="0" max="5" step="0.01" value="0"></div>
+    <canvas id="yard" tabindex="0" role="img" aria-label="A cat sits on top of a pole that stands on a cart. The cart slides left and right along a rail."></canvas>
+    <div class="row">
+      <button id="go">Start</button><button id="auto" aria-pressed="false">Watch it done well</button><button id="gust">Send a gust</button>
     </div>
-    <p id="current"></p>
-    <h2 id="state" aria-live="polite"></h2>
-    <p id="why"></p>
-    <div class="readings">
-      <span>Growing part G (m)<b id="growth"></b></span>
-      <span>Largest G that can be caught (m)<b id="bound"></b></span>
-      <span>Time to catch it<b id="capture"></b></span>
-    </div>
+    <h2 id="state" aria-live="polite">Keep the cat up</h2>
+    <p id="why">Slide the cart with your mouse, your finger or the arrow keys. Gusts push the cat, and they get stronger.</p>
   </div>
   <div class="panel">
-    <div class="control"><label for="position">Launch position</label><output for="position"></output><input type="range" id="position" min="-1.5" max="1.5" step="0.05" value="0.3"></div>
-    <div class="control"><label for="speed">Launch velocity</label><output for="speed"></output><input type="range" id="speed" min="-1.5" max="1.5" step="0.05" value="0.6"></div>
-    <div class="control"><label for="force">Strongest push</label><output for="force"></output><input type="range" id="force" min="0.25" max="2" step="0.05" value="1"></div>
-    <div class="presets" role="group" aria-label="Launches to try">
-      <button data-launch="0.3 0.6 1">Overshoot</button><button data-launch="0.6 0 1">From rest</button>
-      <button data-launch="0.6 0.6 1">Moving outwards</button><button data-launch="0.5 0.5 1">On the edge</button>
-      <button data-launch="1 -1 1">No push needed</button>
-    </div>
-    <p>Drag the mass along the hill, or drag the ring in the lower plot to set position and velocity together. Let go to launch.</p>
-    <p>The mass is 1 kg and the hill’s growth rate is 1 s⁻¹. There is no friction, and the push reacts at once.</p>
+    <canvas id="plane" role="img" aria-label="The velocity of the cat against its position, with a shaded strip in which it can still be saved."></canvas>
+    <p>Position goes across and velocity goes up. Inside the strip the cart can still get past the tipping point. Outside it, the rail is too short to save the cat.</p>
+    <div class="control"><label for="length">Length of the pole</label><output for="length"></output><input type="range" id="length" min="0.2" max="3" step="0.1" value="1.5"></div>
+    <label class="tick"><input type="checkbox" id="help" checked>Show the tipping point</label>
+    <label class="tick"><input type="checkbox" id="slow">Slow motion</label>
+    <p>The tipping point is where the cat is heading: its position plus its velocity times √(length / g). Get the cart past it and the cat comes back.</p>
+    <p>Then try a short pole. Which is harder, and why?</p>
   </div>
 </section>

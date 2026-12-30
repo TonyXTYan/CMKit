@@ -1,220 +1,396 @@
-import { invertedOscillator } from '../../js/inverted-oscillator.js';
+import { forcedOscillator, invertedOscillator } from '../../js/inverted-oscillator.js';
 
 const byId = id => document.getElementById(id);
-const svg = document.querySelector('.stage svg');
-const [plane, hill] = ['.plane', '.hill'].map(name => svg.querySelector(name));
-const inputs = ['position', 'speed', 'force', 'time'].map(byId);
-const [position, speed, force, time] = inputs;
+const [yard, plane, length, help, slow] = ['yard', 'plane', 'length', 'help', 'slow'].map(byId);
+const demo = document.querySelector('.demo');
 const query = new URLSearchParams(location.search);
-const link = () => new URLSearchParams(inputs.map(input => [input.id, input.value])).toString();
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-const reach = 2; // both plots run from −2 to 2
-const end = Number(time.max);
+const link = () => new URLSearchParams({ length: length.value, help: Number(help.checked), slow: Number(slow.checked) }).toString();
 
-// Count the launch in twentieths, so that decimal inputs on the edge add exactly.
-const units = 20;
-const ticks = input => Math.round(input.valueAsNumber * units);
+// Everything on the stage is measured in lengths of the pole, so a short pole looks the same and only runs faster.
+// For a small tilt the top of a light pole obeys x″ = λ²(x − h), with λ² = g / length and the cart at h.
+const g = 9.81;
+const reach = 1.2; // how far the cart goes either way
+const tooFar = 0.9; // the lean, as (x − h), at which the pole is let go
+const ahead = 0.88; // as far as the cart may get in front of the cat, so that it never tips the pole itself
+const topSpeed = 7; // lengths a second
+const step = 1 / 240;
 
-let model, track, size, frame = 0;
+let pace, game, frame = 0, before = 0, auto = false, target = 0, keys = 0, best = {};
+try { best = JSON.parse(localStorage.getItem('cmkit-cat') ?? '{}') ?? {}; } catch { /* a page without storage keeps no records */ }
 
-function launch() {
-  const run = invertedOscillator(ticks(position), ticks(speed), 1, ticks(force));
-  const at = t => {
-    const s = run.at(t);
-    return { x: s.x / units, v: s.v / units, push: -s.force / units };
-  };
-  model = { ...run, growing: run.growing / units, bound: run.bound / units, at };
-  const caught = Math.min(run.captureTime, end);
-  const points = (from, to) => Array.from({ length: 201 }, (_, i) => at(from + (to - from) * i / 200));
-  // The last point under push is the one where the path meets the centre line.
-  track = { pushed: caught > 0 ? points(0, caught) : [], coasting: caught < end ? points(caught, end) : [] };
+function fresh() {
+  pace = Math.sqrt(g / length.valueAsNumber);
+  target = 0;
+  game = { on: false, time: 0, x: 0, v: 0, cart: 0, trail: [], lostAt: null, next: 1.5, gusts: 0, wind: 0, blown: -9, over: null };
+}
+const tipping = () => game.x + game.v / pace;
+
+function blow(way = Math.random() < 0.5 ? -1 : 1) {
+  const strength = Math.min(0.16 + 0.025 * game.gusts, 0.6);
+  game.v += way * strength * pace;
+  game.wind = way * strength;
+  game.blown = game.time;
+  game.gusts++;
 }
 
-function measure() {
-  const width = Math.max(280, svg.clientWidth);
-  const small = width < 520;
-  const left = 44, right = width - 20;
-  const hillTop = 34, hillBottom = small ? 140 : 165;
-  const top = hillBottom + 38, bottom = top + Math.min(290, width * 0.72);
-  size = {
-    width, height: bottom + 44, left, right, hillTop, hillBottom, top, bottom,
-    X: x => left + (x + reach) * (right - left) / (2 * reach),
-    Y: v => bottom - (v + reach) * (bottom - top) / (2 * reach),
-    // Height on the hill is the potential energy −x²/2, in joules, down to −2 J.
-    H: x => hillTop + 22 + x * x / 2 * (hillBottom - hillTop - 30) / 2,
-    x: px => (px - left) * 2 * reach / (right - left) - reach,
-    v: py => (bottom - py) * 2 * reach / (bottom - top) - reach,
-  };
-  svg.setAttribute('viewBox', `0 0 ${width} ${size.height}`);
-  const cover = (rect, y, y2) => Object.entries({ x: left, y, width: right - left, height: y2 - y }).forEach(it => rect.setAttribute(...it));
-  cover(hill, hillTop, hillBottom);
-  cover(plane, top, bottom);
+function advance(dt) {
+  if (game.over) {
+    // The pole swings down to the floor. A cat lands on its feet.
+    const fall = game.over;
+    if (fall.angle < Math.PI / 2) {
+      fall.spin += pace * pace * Math.sin(fall.angle) * dt;
+      fall.angle = Math.min(Math.PI / 2, fall.angle + fall.spin * dt);
+    } else fall.rest += dt;
+    return;
+  }
+  game.time += dt;
+  if (game.time > game.next) {
+    blow();
+    game.next = game.time + Math.max(1, 2.6 - 0.1 * game.gusts) * (0.8 + 0.4 * Math.random());
+  }
+  if (auto) target = 2 * tipping(); // twice as far out as the tipping point brings it back at the rate that it would run away
+  else if (keys) target = game.cart + keys * topSpeed * dt * 0.23;
+  target = Math.max(-reach, Math.min(reach, target));
+  target = Math.max(game.x - ahead, Math.min(game.x + ahead, target));
+  game.cart += Math.max(-topSpeed * dt, Math.min(topSpeed * dt, target - game.cart));
+  const next = forcedOscillator(game.x, game.v, pace, pace * pace * game.cart, dt);
+  game.x = next.x;
+  game.v = next.v;
+  const { status } = invertedOscillator(game.x, game.v, pace, pace * pace * reach);
+  if (status === 'recoverable') game.lostAt = null;
+  else game.lostAt ??= game.time;
+  if (Math.abs(game.x - game.cart) > tooFar) end();
 }
 
-const out = s => Math.abs(s.x) > reach || Math.abs(s.v) > reach;
-const side = value => value > 0 ? 'right' : 'left';
-
-function arrow(x, y, length, colour) {
-  const tip = x + length, head = Math.sign(length) * Math.min(9, Math.abs(length));
-  return `<path d="M${x} ${y} H${tip}" stroke="${colour}" stroke-width="3"/>
-    <path d="M${tip} ${y} l${-head} -5 v10 Z" fill="${colour}"/>`;
+function end() {
+  const lean = game.x - game.cart;
+  game.over = { side: Math.sign(lean), angle: Math.asin(tooFar), spin: Math.max(0.3, Math.sign(lean) * game.v), rest: 0 };
+  const lasted = game.time.toFixed(1), key = length.value;
+  const record = !auto && game.time > (best[key] ?? 0);
+  if (record) {
+    best[key] = Number(lasted);
+    try { localStorage.setItem('cmkit-cat', JSON.stringify(best)); } catch { /* no storage */ }
+  }
+  const early = game.lostAt === null ? 0 : game.time - game.lostAt;
+  say(`${lasted} seconds${record ? ', your best' : ''}`, game.lostAt === null && Math.abs(game.v / pace) >= ahead ?
+    'The cat was moving too fast to be stopped by any lean of the pole.' : game.lostAt === null ?
+    'You could still have saved it. The cart was within reach of the right spot, but it got there late.' :
+    `The cat was lost ${early.toFixed(2)} s before it fell. The tipping point had passed the end of the rail, and from then on no move could save it.`);
 }
 
-function scene(now) {
-  const { left, right, top, bottom, hillTop, hillBottom, width, height, X, Y, H } = size;
-  const start = { x: position.valueAsNumber, v: speed.valueAsNumber };
-  const slope = Array.from({ length: 81 }, (_, i) => (i - 40) / 20).map(x => X(x) + ',' + H(x)).join(' ');
-  const path = points => points.map(s => X(s.x) + ',' + Y(s.v)).join(' ');
-  const limit = 2 * model.bound;
-  const line = v => `M${X(-2)} ${Y(v + 2)} L${X(2)} ${Y(v - 2)}`;
-  const tilt = Math.atan2(Y(-2) - Y(2), X(2) - X(-2)) * 180 / Math.PI;
-  const centre = { x: X(now.x), y: H(now.x) - 11 };
-  const newton = Math.max(28, (right - left) / 12);
-  // The spring's push outwards is x newtons for 1 kg and 1 s⁻¹.
-  const forces = Math.abs(now.x) > reach ? '' :
-    (Math.abs(now.x) < 0.02 ? '' : arrow(centre.x, centre.y, now.x * newton, 'var(--soft)')) +
-    (now.push ? arrow(centre.x, centre.y - 19, now.push * newton, 'var(--mark)') : '');
-  byId('scene').innerHTML = `
-    <defs>
-      <clipPath id="ground"><rect x="${left}" y="0" width="${right - left}" height="${hillBottom}"/></clipPath>
-      <clipPath id="phase"><rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}"/></clipPath>
-    </defs>
-    <text x="${left}" y="22" style="fill:var(--mark)">Push ${Math.abs(now.push).toFixed(2)} N</text>
-    <text x="${right}" y="22" text-anchor="end">Spring ${Math.abs(now.x).toFixed(2)} N outwards</text>
-    <g clip-path="url(#ground)">
-      <polygon points="${X(-2)},${hillBottom} ${slope} ${X(2)},${hillBottom}" fill="var(--line)" opacity=".55"/>
-      <polyline points="${slope}" fill="none" stroke="var(--edge)" stroke-width="2"/>
-      <circle cx="${X(start.x)}" cy="${H(start.x) - 11}" r="11" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/>
-      ${forces}
-      <circle cx="${centre.x}" cy="${centre.y}" r="10" fill="var(--mark)" stroke="var(--well)" stroke-width="1.5"/>
-    </g>
-    <text x="${left}" y="${top - 10}">Velocity (m/s)</text>
-    <text x="${(left + right) / 2}" y="${height - 5}" text-anchor="middle">Position (m)</text>
-    ${[-2, -1, 0, 1, 2].map(a => `
-      <path d="M${X(a)} ${top} V${bottom} M${left} ${Y(a)} H${right}" stroke="var(--${a === 0 ? 'edge' : 'line'})"/>
-      <text x="${X(a)}" y="${bottom + 18}" text-anchor="middle">${String(a).replace('-', '−')}</text>
-      <text x="${left - 10}" y="${Y(a) + 5}" text-anchor="end">${String(a).replace('-', '−')}</text>`).join('')}
-    <g clip-path="url(#phase)">
-      <path d="${line(limit)} L${X(2)} ${Y(-2 - limit)} L${X(-2)} ${Y(2 - limit)} Z" fill="var(--wave)" opacity=".13"/>
-      <path d="${line(limit)} ${line(-limit)}" fill="none" stroke="var(--wave)" stroke-width="2" stroke-dasharray="7 5"/>
-      <path d="${line(0)}" stroke="var(--wave)" stroke-width="1.6"/>
-      <text transform="translate(${X(-1.55)} ${Y(1.55)}) rotate(${tilt})" x="6" y="-7">Coasts to the top</text>
-      <text x="${X(1.95)}" y="${top + 20}" text-anchor="end">Runs away</text>
-      <text x="${X(-1.95)}" y="${bottom - 10}">Runs away</text>
-      <polyline points="${path(track.coasting)}" fill="none" stroke="var(--wave)" stroke-width="4"/>
-      <polyline points="${path(track.pushed)}" fill="none" stroke="var(--mark)" stroke-width="3"/>
-      <circle cx="${X(start.x)}" cy="${Y(start.v)}" r="9" fill="none" stroke="var(--ink)" stroke-width="2"/>
-      <circle cx="${X(now.x)}" cy="${Y(now.v)}" r="5.5" fill="var(--mark)" stroke="var(--well)" stroke-width="1.5"/>
-    </g>`;
-  // The handles lie over the drawing and stay in place while it is redrawn, so a finger keeps hold of them.
-  byId('mass').setAttribute('cx', Math.min(right, Math.max(left, centre.x)));
-  byId('mass').setAttribute('cy', Math.min(hillBottom, centre.y));
-  byId('launch').setAttribute('cx', X(start.x));
-  byId('launch').setAttribute('cy', Y(start.v));
-}
-
-const words = {
-  boundary: ['On the edge', 'The strongest push holds the growing part where it is. It can’t bring the mass back.'],
-  escaping: ['It can’t be caught', 'Even the strongest push can’t stop the growing part, so the mass runs away.'],
-  recoverable: ['It can be caught', 'A full push brings the mass to the centre line of the strip. There the push stops, and the mass coasts towards the top of the hill.'],
-};
-const verdict = () => model.status !== 'recoverable' || model.growing !== 0 ? words[model.status] :
-  position.valueAsNumber === 0 ? ['Balanced at the top', 'It starts at rest on the top of the hill, so nothing moves it.'] :
-  ['No push needed', 'It moves uphill at just the speed that the climb takes away, and coasts towards the top.'];
-
-const signed = value => (value.toFixed(2) === '-0.00' ? '0.00' : value.toFixed(2)).replace('-', '−');
-
-function draw() {
-  const t = time.valueAsNumber, now = model.at(t);
-  scene(now);
-  inputs.forEach((input, i) => {
-    input.parentElement.querySelector('output').value = signed(input.valueAsNumber) + [' m', ' m/s', ' N', ' s'][i];
-  });
-  byId('growth').textContent = signed(model.growing);
-  byId('bound').textContent = model.bound.toFixed(3);
-  byId('capture').textContent = Number.isFinite(model.captureTime) ? model.captureTime.toFixed(3) + ' s' : 'Never';
-  const [heading, why] = verdict();
-  if (byId('state').textContent !== heading) byId('state').textContent = heading;
+function say(heading, why) {
+  byId('state').textContent = heading;
   byId('why').textContent = why;
-  byId('current').textContent = `Now at ${signed(now.x)} m, moving at ${signed(now.v)} m/s. ` +
-    (now.push ? `Pushing ${side(now.push)}.` : 'No push.') + (out(now) ? ' It has left the plot.' : '');
-  byId('play').textContent = frame ? 'Pause' : t === 0 ? 'Launch' : t >= end || out(now) ? 'Launch again' : 'Carry on';
+}
+function buttons() {
+  byId('go').textContent = game.over ? 'Try again' : frame ? 'Pause' : game.time ? 'Carry on' : 'Start';
+  byId('auto').setAttribute('aria-pressed', auto);
+  byId('gust').disabled = !frame || Boolean(game.over);
 }
 
-function pause() {
+function loop(now) {
+  // A tab that was away for a while carries on from where it was.
+  let left = Math.min(0.05, (now - before) / 1000) * (slow.checked ? 0.35 : 1);
+  before = now;
+  for (; left > 0; left -= step) advance(Math.min(step, left));
+  if (!game.over) {
+    game.trail.push([game.x, game.v / pace]);
+    if (game.trail.length > 150) game.trail.shift();
+  }
+  frame = game.over?.rest > 0.4 ? 0 : requestAnimationFrame(loop);
+  draw();
+  if (!frame) halt(); else if (game.over) buttons();
+}
+function run() {
+  if (game.over) fresh();
+  if (!game.time) {
+    game.v = (Math.random() < 0.5 ? -1 : 1) * 0.06 * pace;
+    say(auto ? 'It keeps the cart past the tipping point' : 'Keep the cat up', auto ? 'Its rule is short: go twice as far out as the tipping point. Press Your turn to take over.' :
+      'If the cat leans right, go further right than the cat. Get the cart past the tipping point.');
+  }
+  cancelAnimationFrame(frame);
+  before = performance.now();
+  frame = requestAnimationFrame(loop);
+  yard.style.touchAction = 'none'; // a finger moves the cart while the game runs, and scrolls the page when it doesn't
+  buttons();
+}
+function halt() {
   cancelAnimationFrame(frame);
   frame = 0;
-}
-function play() {
-  pause();
-  if (time.valueAsNumber >= end || out(model.at(time.valueAsNumber))) time.value = 0;
-  const from = time.valueAsNumber;
-  let began;
-  const tick = now => {
-    began ??= now;
-    const t = Math.min(end, from + (now - began) / 1000);
-    time.value = t;
-    // One frame is drawn after the mass leaves the plot, and then the run is over.
-    frame = t >= end || out(model.at(time.valueAsNumber)) ? 0 : requestAnimationFrame(tick);
-    draw();
-  };
-  frame = requestAnimationFrame(tick);
-  draw();
+  from = null;
+  yard.style.touchAction = '';
+  buttons();
 }
 
-function set() {
-  pause();
-  time.value = 0;
-  launch();
-  draw();
+function fit(canvas, width, height) {
+  const ratio = Math.min(3, devicePixelRatio || 1);
+  if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    canvas.style.height = height + 'px';
+  }
+  const c = canvas.getContext('2d');
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.clearRect(0, 0, width, height);
+  c.lineCap = c.lineJoin = 'round';
+  return c;
 }
-
-for (const input of inputs) {
-  if (query.has(input.id)) input.value = query.get(input.id);
-  input.oninput = input === time ? () => { pause(); draw(); } : set;
-}
-for (const button of document.querySelectorAll('[data-launch]')) {
-  button.onclick = () => {
-    [position.value, speed.value, force.value] = button.dataset.launch.split(' ');
-    set();
-    if (!still.matches) play();
-  };
-}
-byId('play').onclick = () => {
-  if (frame) { pause(); draw(); } else play();
+let colour = {};
+const paints = () => {
+  const style = getComputedStyle(demo);
+  colour = Object.fromEntries(['wave', 'mark', 'lost', 'ink', 'text', 'soft', 'line', 'edge', 'well', 'sans'].map(name => [name, style.getPropertyValue('--' + name).trim()]));
 };
 
-// A press or a drag in the upper picture sets the position alone, and in the lower plot the velocity too.
-let held = null;
-function place(event) {
-  const box = svg.getBoundingClientRect(), scale = size.width / box.width;
-  position.value = size.x((event.clientX - box.left) * scale - held.dx);
-  if (held.both) speed.value = size.v((event.clientY - box.top) * scale - held.dy);
-  set();
+let room;
+function measure() {
+  const width = Math.max(280, yard.parentElement.clientWidth);
+  const unit = Math.min((width / 2 - 26) / (reach + 0.06), 300);
+  room = { width, unit, middle: width / 2, floor: unit * 1.14 + 84, height: unit * 1.14 + 138 };
 }
-svg.addEventListener('pointerdown', event => {
-  const grip = event.target.closest('.grip'), both = event.target === plane || grip?.id === 'launch';
-  if (event.button || held || !(grip || both || event.target === hill)) return;
-  held = { id: event.pointerId, both, dx: 0, dy: 0 };
-  if (grip) {
-    // Take hold of the mass where it is. The launch then starts from there.
-    const box = svg.getBoundingClientRect(), scale = size.width / box.width;
-    held.dx = (event.clientX - box.left) * scale - Number(grip.getAttribute('cx'));
-    held.dy = (event.clientY - box.top) * scale - Number(grip.getAttribute('cy'));
-  }
-  svg.setPointerCapture(event.pointerId);
-  place(event);
-});
-svg.addEventListener('pointermove', event => { if (held?.id === event.pointerId) place(event); });
-svg.addEventListener('pointerup', event => {
-  if (held?.id !== event.pointerId) return;
-  held = null;
-  if (!still.matches) play();
-});
-svg.addEventListener('pointercancel', event => { if (held?.id === event.pointerId) held = null; });
 
-launch();
-new ResizeObserver(() => { measure(); draw(); }).observe(svg.parentElement);
+/** The cat, sitting with its paws at the origin and one unit tall. It faces the way it looks. */
+function cat(c, size, { look = 0, worry = 0, tail = 0, standing = false }) {
+  c.save();
+  c.scale(size, size);
+  c.fillStyle = c.strokeStyle = colour.mark;
+  c.lineWidth = 0.11;
+  c.beginPath(); // the tail
+  c.moveTo(-0.22, -0.12);
+  c.quadraticCurveTo(-0.72, -0.05 - 0.1 * tail, -0.62 - 0.12 * tail, -0.55 - 0.12 * worry);
+  c.stroke();
+  c.beginPath(); // the body
+  if (standing) c.ellipse(-0.05, -0.36, 0.4, 0.2, 0, 0, 7); else c.ellipse(0, -0.28, 0.27, 0.3, 0, 0, 7);
+  c.fill();
+  if (standing) for (const at of [-0.34, -0.18, 0.12, 0.28]) { c.beginPath(); c.moveTo(at, -0.3); c.lineTo(at, -0.05); c.stroke(); }
+  else for (const at of [-0.12, 0.12]) { c.beginPath(); c.ellipse(at, -0.05, 0.1, 0.06, 0, 0, 7); c.fill(); }
+  c.translate(standing ? 0.36 : 0.04 * look, standing ? -0.62 : -0.7);
+  c.beginPath(); // the head and its ears
+  c.ellipse(0, 0, 0.29, 0.25, 0, 0, 7);
+  c.fill();
+  for (const way of [-1, 1]) {
+    c.beginPath();
+    c.moveTo(way * 0.27, -0.05);
+    c.lineTo(way * (0.27 + 0.1 * worry), -0.42 + 0.2 * worry);
+    c.lineTo(way * 0.06, -0.22);
+    c.fill();
+  }
+  c.fillStyle = c.strokeStyle = colour.well;
+  for (const way of [-1, 1]) {
+    c.beginPath();
+    c.ellipse(way * 0.115 + 0.05 * look, -0.02, 0.04 + 0.03 * worry, 0.05 + 0.04 * worry, 0, 0, 7);
+    c.fill();
+  }
+  c.lineWidth = 0.03;
+  c.beginPath(); // the mouth opens as it gets worried
+  if (worry > 0.6) c.ellipse(0.05 * look, 0.13, 0.04, 0.05, 0, 0, 7); else { c.moveTo(-0.06 + 0.05 * look, 0.1); c.quadraticCurveTo(-0.03 + 0.05 * look, 0.15, 0.05 * look, 0.1); c.quadraticCurveTo(0.03 + 0.05 * look, 0.15, 0.06 + 0.05 * look, 0.1); }
+  c.stroke();
+  c.restore();
+}
+
+function drawYard() {
+  const { width, height, unit, middle, floor } = room;
+  const c = fit(yard, width, height), X = x => middle + x * unit;
+  const tip = tipping(), lost = game.lostAt !== null, fall = game.over;
+  const small = width < 520;
+  c.font = `${small ? 13 : 14}px ${colour.sans}`;
+
+  // Streaks of wind, for the first half second of a gust.
+  const since = game.time - game.blown;
+  if (since < 0.55 && !fall) {
+    const way = Math.sign(game.wind);
+    c.strokeStyle = colour.wave;
+    for (let i = 0; i < 9; i++) {
+      const y = 46 + (i * 61 % (unit * 0.8)), start = middle - way * width / 2 + way * ((since / 0.55 * 1.5 + i * 0.13) % 1.5 - 0.25) * width;
+      c.globalAlpha = 0.75 * (1 - since / 0.55);
+      c.lineWidth = 1.5 + 5 * Math.abs(game.wind);
+      c.beginPath();
+      c.moveTo(start, y);
+      c.lineTo(start - way * width * (0.1 + 0.2 * Math.abs(game.wind)), y);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // The rail, with a stop at each end of the reach.
+  c.strokeStyle = colour.edge;
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(X(-reach), floor + 16);
+  c.lineTo(X(reach), floor + 16);
+  for (const way of [-1, 1]) { c.moveTo(X(way * reach), floor + 6); c.lineTo(X(way * reach), floor + 26); }
+  c.stroke();
+
+  const lean = Math.max(-1, Math.min(1, game.x - game.cart));
+  const angle = fall ? fall.side * fall.angle : Math.asin(lean);
+  const cart = { x: X(game.cart), y: floor };
+  const top = { x: cart.x + unit * Math.sin(angle), y: cart.y - unit * Math.cos(angle) };
+
+  // The tipping point on the rail. Past the stop there is nothing left to do.
+  if (help.checked && !fall) {
+    const shown = Math.max(-reach - 0.05, Math.min(reach + 0.05, tip));
+    c.strokeStyle = c.fillStyle = lost ? colour.lost : colour.wave;
+    c.lineWidth = 1.5;
+    c.setLineDash([4, 5]);
+    c.beginPath();
+    c.moveTo(X(shown), floor + 12);
+    c.quadraticCurveTo(X(shown), floor - unit * 0.55, top.x, top.y);
+    c.stroke();
+    c.setLineDash([]);
+    c.beginPath();
+    c.moveTo(X(shown), floor + 19);
+    c.lineTo(X(shown) - 9, floor + 34);
+    c.lineTo(X(shown) + 9, floor + 34);
+    c.fill();
+    c.textAlign = 'center';
+    const words = lost ? 'Out of reach' : 'Tipping point', half = c.measureText(words).width / 2 + 6;
+    c.fillText(words, Math.max(half, Math.min(width - half, X(shown))), floor + 50);
+  }
+
+  c.strokeStyle = colour.text;
+  c.lineWidth = Math.max(4, unit / 42);
+  c.beginPath();
+  c.moveTo(cart.x, cart.y);
+  c.lineTo(top.x, top.y);
+  c.stroke();
+
+  // The cart, on two wheels.
+  c.fillStyle = colour.ink;
+  c.beginPath();
+  c.rect(cart.x - 27, cart.y - 2, 54, 9);
+  for (const at of [-17, 17]) { c.moveTo(cart.x + at + 5, cart.y + 10); c.arc(cart.x + at, cart.y + 10, 5, 0, 7); }
+  c.fill();
+
+  const size = Math.max(40, unit * 0.27), worry = fall ? 1 : Math.min(1, Math.abs(tip) / reach) ** 1.5;
+  c.save();
+  if (fall && fall.angle >= Math.PI / 2) {
+    c.translate(Math.max(size * 0.7, Math.min(width - size * 0.7, top.x)), floor + 14);
+    if (fall.side < 0) c.scale(-1, 1);
+    cat(c, size, { standing: true, tail: 1 });
+  } else {
+    c.translate(top.x, top.y);
+    c.rotate(angle * (fall ? 1 - fall.angle / Math.PI : 0.75));
+    cat(c, size, { look: Math.sign(lean) * Math.min(1, Math.abs(lean) * 4), worry, tail: Math.max(-1, Math.min(1, -game.v / pace * 3)) });
+  }
+  c.restore();
+
+  c.fillStyle = colour.ink;
+  c.textAlign = 'left';
+  c.font = `600 ${small ? 24 : 30}px ${colour.sans}`;
+  c.fillText(game.time.toFixed(1) + ' s', 16, small ? 32 : 38);
+  c.font = `${small ? 13 : 14}px ${colour.sans}`;
+  c.fillStyle = colour.soft;
+  c.textAlign = 'right';
+  const record = best[length.value];
+  c.fillText(record ? `Best at ${length.valueAsNumber.toFixed(1)} m: ${record.toFixed(1)} s` : auto ? 'Autopilot' : '', width - 16, small ? 28 : 32);
+}
+
+function drawPlane() {
+  const width = Math.max(200, plane.parentElement.clientWidth), height = Math.min(230, width * 0.66);
+  const c = fit(plane, width, height), scale = width / 2 / 1.9;
+  const X = x => width / 2 + x * scale, Y = v => height / 2 - v * scale;
+  c.strokeStyle = colour.line;
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(0, Y(0)); c.lineTo(width, Y(0)); c.moveTo(X(0), 0); c.lineTo(X(0), height);
+  c.stroke();
+  // Where |x + v/λ| is less than the reach.
+  const far = 4;
+  c.fillStyle = c.strokeStyle = colour.wave;
+  c.globalAlpha = 0.14;
+  c.beginPath();
+  c.moveTo(X(-far), Y(far + reach)); c.lineTo(X(far), Y(reach - far)); c.lineTo(X(far), Y(-far - reach)); c.lineTo(X(-far), Y(far - reach));
+  c.fill();
+  c.globalAlpha = 1;
+  c.lineWidth = 1.5;
+  c.setLineDash([7, 5]);
+  c.beginPath();
+  for (const edge of [-reach, reach]) { c.moveTo(X(-far), Y(far + edge)); c.lineTo(X(far), Y(edge - far)); }
+  c.stroke();
+  c.setLineDash([]);
+  const lost = game.lostAt !== null;
+  c.strokeStyle = c.fillStyle = lost ? colour.lost : colour.mark;
+  c.lineWidth = 2.5;
+  game.trail.forEach(([x, v], i) => {
+    if (!i) return;
+    c.globalAlpha = i / game.trail.length;
+    c.beginPath();
+    c.moveTo(X(game.trail[i - 1][0]), Y(game.trail[i - 1][1]));
+    c.lineTo(X(x), Y(v));
+    c.stroke();
+  });
+  c.globalAlpha = 1;
+  c.beginPath();
+  c.arc(X(game.x), Y(game.v / pace), 6, 0, 7);
+  c.fill();
+  c.fillStyle = colour.text;
+  c.font = `14px ${colour.sans}`;
+  c.textAlign = 'right';
+  c.fillText('Lost', width - 10, 20);
+  c.textAlign = 'left';
+  c.fillText('Lost', 10, height - 10);
+}
+
+function draw() {
+  length.parentElement.querySelector('output').value = length.valueAsNumber.toFixed(1) + ' m';
+  drawYard();
+  if (plane.offsetParent) drawPlane();
+}
+
+function reset() {
+  halt();
+  fresh();
+  buttons();
+  say('Keep the cat up', 'Slide the cart with your mouse, your finger or the arrow keys. Gusts push the cat, and they get stronger.');
+  draw();
+}
+
+if (query.has('length')) length.value = query.get('length');
+if (query.has('help')) help.checked = query.get('help') !== '0';
+if (query.has('slow')) slow.checked = query.get('slow') === '1';
+length.oninput = reset;
+help.onchange = draw;
+byId('go').onclick = () => { if (frame && !game.over) halt(); else run(); };
+byId('auto').onclick = () => {
+  auto = !auto;
+  byId('auto').textContent = auto ? 'Your turn' : 'Watch it done well';
+  reset();
+  if (auto) run();
+};
+byId('gust').onclick = () => { if (frame && !game.over) blow(); };
+
+// The cart follows the movement of the pointer, not its place, so it never jumps, and a mouse may leave the picture.
+let from = null;
+const across = event => event.clientX / yard.getBoundingClientRect().width * room.width / room.unit;
+addEventListener('pointermove', event => {
+  if (auto || !frame || game.over || event.pointerType !== 'mouse' && from?.id !== event.pointerId) return;
+  const now = across(event);
+  if (from) target = Math.max(-reach, Math.min(reach, target + now - from.x));
+  from = { id: event.pointerId, x: now };
+});
+yard.addEventListener('pointerdown', event => {
+  if (event.button || auto) return;
+  from = { id: event.pointerId, x: across(event) };
+  if (event.pointerType !== 'mouse') yard.setPointerCapture(event.pointerId);
+  if (!frame) run();
+});
+for (const name of ['pointerup', 'pointercancel']) yard.addEventListener(name, event => { if (event.pointerType !== 'mouse') from = null; });
+const ways = { ArrowLeft: -1, ArrowRight: 1 };
+demo.addEventListener('keydown', event => {
+  if (event.target.matches('input') || !(event.key in ways) || auto) return;
+  event.preventDefault();
+  keys = ways[event.key];
+  if (!frame && !game.over) run();
+});
+addEventListener('keyup', event => { if (ways[event.key] === keys) keys = 0; });
+addEventListener('blur', () => { keys = 0; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && frame) halt(); });
+
+fresh();
+paints();
+new MutationObserver(() => { paints(); draw(); }).observe(document.documentElement, { attributes: true });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paints(); draw(); });
+new ResizeObserver(() => { measure(); draw(); }).observe(yard.parentElement);
 measure();
-draw();
+reset();
+document.fonts?.ready.then(draw);
 dispatchEvent(new CustomEvent('lab-ready', { detail: { link } }));

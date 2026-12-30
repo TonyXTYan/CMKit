@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { invertedOscillator } from '@tonyxtyan/cmkit';
+import { forcedOscillator, invertedOscillator } from '@tonyxtyan/cmkit';
 
 const near = (x, y, tolerance = 1e-12) => assert.ok(Math.abs(x - y) <= tolerance, x + ' versus ' + y);
 
@@ -54,4 +54,21 @@ test('invalid parameters and failed numerical ranges are refused', () => {
   }
   const m = invertedOscillator(2, 0, 1, 1);
   for (const t of [-1, Infinity, 1000]) assert.throws(() => m.at(t), RangeError);
+});
+
+test('a constant force agrees with the control law, and short steps join up', () => {
+  for (const [x, v, lambda, maxForce] of [[0.3, 0.6, 1, 1], [-0.2, -0.3, 3, 4]]) {
+    const m = invertedOscillator(x, v, lambda, maxForce), t = Math.min(m.captureTime, 0.4) * 0.9;
+    const whole = forcedOscillator(x, v, lambda, m.at(0).force, t);
+    near(whole.x, m.at(t).x);
+    near(whole.v, m.at(t).v);
+    let s = { x, v };
+    for (let i = 0; i < 50; i++) s = forcedOscillator(s.x, s.v, lambda, m.at(0).force, t / 50);
+    near(s.x, whole.x);
+    near(s.v, whole.v);
+  }
+  // A support under the tipping point x + v/lambda holds it there while the rest settles.
+  const held = forcedOscillator(0.2, 0.3, 2, 4 * 0.35, 1.7);
+  near(held.x + held.v / 2, 0.35);
+  for (const p of [[NaN, 0, 1, 0, 1], [0, 0, 0, 0, 1], [0, 0, 1, 0, -1], [1, 0, 1, 0, 1000]]) assert.throws(() => forcedOscillator(...p), RangeError);
 });

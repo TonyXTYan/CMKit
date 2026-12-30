@@ -1,4 +1,4 @@
 {
-  "line": "Launch a mass on an upside-down spring and see whether a limited force can bring it back.",
-  "docs": ["docs/inverted-oscillator.md", "", "Derive the recovery boundary"]
+  "line": "Balance a cat on a pole, and see that you lose it before it falls.",
+  "docs": ["docs/inverted-oscillator.md", "", "Derive the moment of no return"]
 }

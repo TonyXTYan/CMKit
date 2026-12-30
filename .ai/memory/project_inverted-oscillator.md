@@ -9,5 +9,6 @@ Codex proposed this lab as a textbook example beside the companion Lean library.
 reviewed on 30 December 2026 and asked for a fix: the first version showed only the phase plane, so nothing on the page
 looked like a mass on a spring.
 
-The lab now shows the mass on a hill of potential energy, with the push and the spring's force as arrows, above the phase plane.
-Dragging sets the launch and letting go plays it. The [derivation and checks](../../docs/inverted-oscillator.md) accompany the JavaScript calculation.
+He found the second version, a mass to launch on a hill of potential energy, boring too and asked for more fun. The lab is now a game:
+balance a cat on a pole that stands on a cart. For a small lean the pole is an inverted oscillator with the cart's place as the force,
+so the strip of the earlier versions says when the cat is lost. The [derivation and checks](../../docs/inverted-oscillator.md) accompany the JavaScript calculation.
