@@ -458,14 +458,24 @@ byId('snap').onclick = () => {
 };
 try { snapping(localStorage.getItem(SNAP) === 'on'); } catch { /* no storage here */ }
 let other = false; // Alt is down
+/** Alt goes down or up, with the pointer at rest too. What is being drawn follows at once. */
+function turnAbout(event) {
+  if (other === event.altKey) return;
+  other = event.altKey;
+  if (draft) draft.to = land(whereIs(pointer), draft.from);
+}
+for (const type of ['keydown', 'keyup']) addEventListener(type, turnAbout);
+addEventListener('blur', () => turnAbout({ altKey: false }));
 /** How far apart the places to snap to are, or 0 for no snapping. */
 const step = () => showing.snap !== other ? stepAt(view.scale) : 0;
+/** The middle of a thing, or null for open ground, which has none. */
+const middleOf = body => body.parts.some(part => part.kind === 'half') ? null : [body.x, body.y];
 /** Where what is being drawn would start or end for a pointer at [x, y]. */
 function land(at, from = null) {
   const size = step();
   if (!size || tool === 'shape' || tool === 'grab' || tool === 'rub' || tool === 'motor') return at;
-  if (tool === 'pin') { const body = lying(...at).at(-1); return body ? gripAt(at, size, 10 / view.scale, body.still ? null : [body.x, body.y], (x, y) => lying(...at).every(b => hits(b, x, y, 0))) : toGrid(at, size); }
-  if (['spring', 'rod', 'rope'].includes(tool)) { const body = movable(...at); return gripAt(at, size, 10 / view.scale, body && !body.still ? [body.x, body.y] : null, (x, y) => body ? hits(body, x, y, 0) : !movable(x, y)); }
+  if (tool === 'pin') { const body = lying(...at).at(-1); return body ? gripAt(at, size, 10 / view.scale, middleOf(body), (x, y) => lying(...at).every(b => hits(b, x, y, 0))) : toGrid(at, size); }
+  if (['spring', 'rod', 'rope'].includes(tool)) { const body = movable(...at); return gripAt(at, size, 10 / view.scale, body ? middleOf(body) : null, (x, y) => body ? hits(body, x, y, 0) : !movable(x, y)); }
   if (!from) return toGrid(at, size);
   return tool === 'box' || tool === 'water' ? cornerOf(from, at, size) : tool === 'light' ? turnedTo(from, at) : at;
 }
@@ -535,7 +545,7 @@ function finish() {
     if (!polygon.length) { byId('hint').textContent = 'That outline is too small for the grid. Zoom in, or draw a larger one.'; return; }
     adding(() => { body = world.addBody({ shape: { polygon }, at: [0, 0], ...material() }); });
   }
-  else if (tool === 'water' && d > 3 * least) adding(() => {
+  else if (tool === 'water' && (size || d > 3 * least)) adding(() => {
     const x = [min(from[0], to[0]), max(from[0], to[0])], y = [min(from[1], to[1]), max(from[1], to[1])], w = x[1] - x[0], h = y[1] - y[0], wide = max(0.05, 0.03 * w);
     for (const [at, box] of [[[x[0] - wide / 2, y[0] + 0.6 * h], [wide, 1.2 * h]], [[x[1] + wide / 2, y[0] + 0.6 * h], [wide, 1.2 * h]], [[(x[0] + x[1]) / 2, y[0] - wide / 2], [w + 2 * wide, wide]]]) world.addBody({ shape: { box }, at, fixed: true, friction: 0.4 });
     world.addPool({ x, bottom: y[0], level: y[1] });
