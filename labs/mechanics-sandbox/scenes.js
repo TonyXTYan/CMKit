@@ -1,8 +1,11 @@
 // All scenes in the order of the gallery. A scene is plain data and small functions, so another page can use it too.
 import { practice } from './practice.js';
+import { more } from './practice-more.js';
 import { wild } from './wild.js';
 
-export const scenes = [...wild, ...practice];
+// Problems of one group stand together.
+const problems = [...practice, ...more], order = [...new Set(problems.map(it => it.group))];
+export const scenes = [...wild, ...order.flatMap(group => problems.filter(it => it.group === group))];
 export const groups = [...new Set(scenes.map(it => it.group))];
 export const sceneOf = id => scenes.find(it => it.id === id);
 /** The numbers of a scene as they start, or drawn afresh. */

@@ -1,5 +1,5 @@
 import { planarWorld, pointOf, localPoint } from '../../js/planar.js';
-import { draw, fitView, keepUp, themes, lightOf } from './draw.js';
+import { draw, fitView, keepUp, themes } from './draw.js';
 import { show as number } from './practice.js';
 import { groups, sceneOf, scenes, shuffled, starting } from './scenes.js';
 
@@ -8,7 +8,7 @@ const canvas = byId('world'), graph = byId('graph'), query = new URLSearchParams
 const theme = () => themes[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let scene, p = {}, world, view, home, size = [800, 500], keep = {}, frame = 0, before = 0, owed = 0;
+let scene, p = {}, world, view, home, size = [800, 500], keep = {}, before = 0, owed = 0;
 let running = false, picked = null, tool = 'grab', made = 'wood', gauge = null, found, edited = false, own = '', past = [], told = false;
 let record = [], pointer = [0, 0], draft = null, streak = 0, scored = false;
 const showing = { velocity: false, forces: false };
@@ -87,7 +87,7 @@ function control(id, name, unit, low, high, step, value, change) {
 
 // --- time ---------------------------------------------------------------------------------------------------------------
 function loop(now) {
-  frame = requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
   const passed = min(0.05, (now - before) / 1000);
   before = now;
   if (running) {
@@ -115,9 +115,11 @@ function tick() {
   if (scene.tries && !told && world.time > (scene.after ?? 1.5)) { told = true; judge(); }
 }
 function follow() {
-  if (!scene.follow) return;
   const body = world.bodies[scene.follow];
-  if (body) { view.x += 0.12 * (body.x - view.x); view.y += 0.12 * (body.y - view.y); }
+  if (!body || edited) return;
+  // The picture goes along with it, however fast it is, and leaves what the hand has moved as it is.
+  if (keep.led) { view.x += body.x - keep.led[0]; view.y += body.y - keep.led[1]; }
+  keep.led = [body.x, body.y];
 }
 
 // --- the guess and the answer -------------------------------------------------------------------------------------------
@@ -296,10 +298,8 @@ function rewrite(body, change) {
   save();
   const all = world.describe(), at = world.bodies.indexOf(body);
   change(all.bodies[at], all);
-  const time = world.time, trails = keep.trails;
   world = planarWorld(all);
   world.time = 0;
-  void time; void trails;
   keep = { waves: undefined };
   record = [];
   touched();
@@ -390,7 +390,7 @@ function use(name) {
   byId('hint').textContent = tools[tool][2];
   canvas.style.cursor = tool === 'grab' ? 'grab' : 'crosshair';
 }
-const material = () => { const { name, ...it } = stuff[made]; void name; return it; };
+const material = () => Object.fromEntries(Object.entries(stuff[made]).filter(([key]) => key !== 'name'));
 function sketch(c) {
   const t = theme(), { from, to, points } = draft;
   c.strokeStyle = t.ink;
@@ -630,6 +630,5 @@ new ResizeObserver(() => { const was = size.slice(), moved = view.scale / fitVie
 addEventListener('resize', () => { measureStage(); fit(); });
 document.addEventListener('visibilitychange', () => { before = performance.now(); });
 before = performance.now();
-frame = requestAnimationFrame(loop);
-void frame; void lightOf;
+requestAnimationFrame(loop);
 dispatchEvent(new CustomEvent('lab-ready', { detail: { link, why: tooMuch } }));

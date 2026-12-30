@@ -10,7 +10,7 @@
 import { numericalPeriod } from '../../js/pendulum.js';
 import { planarWorld } from '../../js/planar.js';
 
-const { abs, acos, acosh, asin, atan2, cos, hypot, max, min, PI, sin, sqrt, tan } = Math;
+const { abs, acos, cos, hypot, max, PI, sin, sqrt, tan } = Math;
 export const g = 9.81;
 const deg = PI / 180;
 export const show = (x, digits = 3) => Number(x.toPrecision(digits)).toLocaleString('en-GB', { maximumSignificantDigits: digits });
@@ -18,7 +18,7 @@ export const show = (x, digits = 3) => Number(x.toPrecision(digits)).toLocaleStr
 export const floor = (y = 0, more = {}) => ({ shape: { half: [0, 1] }, at: [0, y], fixed: true, ...more });
 export const wall = (x, way, more = {}) => ({ shape: { half: [way, 0] }, at: [x, 0], fixed: true, ...more });
 /** The time between two crossings of zero from below, which is one full swing. */
-const swing = get => {
+export const swing = get => {
   let before = null, then = 0, first = null;
   return world => {
     const now = get(world), t = world.time;
@@ -33,7 +33,7 @@ const swing = get => {
   };
 };
 /** The time at which something reaches zero from above. */
-const arrival = get => {
+export const arrival = get => {
   let before = null, then = 0;
   return world => {
     const now = get(world), t = world.time, found = before > 0 && now <= 0 ? then + (t - then) * before / (before - now) : undefined;
@@ -43,7 +43,7 @@ const arrival = get => {
   };
 };
 /** The guess at which a play begins to end the other way. */
-const threshold = (ends, low, high) => () => {
+export const threshold = (ends, low, high) => () => {
   const start = ends(low);
   for (let i = 0; i < 13; i++) { const middle = (low + high) / 2; if (ends(middle) === start) low = middle; else high = middle; }
   return (low + high) / 2;

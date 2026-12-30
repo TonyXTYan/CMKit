@@ -50,7 +50,7 @@ export function lampAt(lamp, world) {
 }
 export function lightOf(world) {
   const shapes = [...world.pools.map(wetShape), ...world.bodies.filter(b => !b.given.dark)];
-  return world.lamps.flatMap(lamp => {
+  return world.lamps.filter(lamp => !lamp.waits || world.time > 0).flatMap(lamp => {
     const from = lampAt(lamp, world), rays = lamp.nanometres ? [lamp.nanometres] : WHITE;
     return rays.map(nanometres => ({ nanometres, white: !lamp.nanometres, pieces: traceRay({ ...from, nanometres }, shapes, matter, { range: 60, faintest: lamp.nanometres ? 0.004 : 0.03, most: lamp.nanometres ? 300 : 60 }) }));
   });
@@ -259,7 +259,8 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
       for (const part of solid) { trace(part); c.stroke(); }
     } else if (solid.length === 1) {
       c.strokeStyle = mix(fill, theme.shade, 0.35);
-      c.lineWidth = max(1, thin);
+      c.lineWidth = given.stroke ?? max(1, thin);
+      if (given.stroke) c.strokeStyle = fill;
       trace(solid[0]);
       c.stroke();
     }
@@ -489,7 +490,7 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
     }
   }
   // Things that a scene marks: a flag at a place, a line at a height, words.
-  function sign({ kind, x = 0, y = 0, words, tone = 'ink', to }) {
+  function sign({ kind, x = 0, y = 0, words, tone = 'ink', to, points }) {
     const ink = theme[tone] ?? tone;
     c.strokeStyle = c.fillStyle = ink;
     c.lineWidth = 2;
@@ -517,7 +518,7 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
       c.beginPath(); c.moveTo(X(x), Y(y)); c.lineTo(X(to[0]), Y(to[1])); c.stroke();
       c.setLineDash([]);
       c.globalAlpha = 1;
-    } else if (kind === 'words') { c.textAlign = 'center'; c.fillText(words, X(x), Y(y)); }
+    } else if (kind === 'path') { c.beginPath(); points.forEach(([px, py], i) => c[i ? 'lineTo' : 'moveTo'](X(px), Y(py))); c.stroke(); } else if (kind === 'dot') { c.beginPath(); c.arc(X(x), Y(y), 5, 0, 7); c.fill(); } else if (kind === 'words') { c.textAlign = 'center'; c.fillText(words, X(x), Y(y)); }
   }
 }
 
@@ -537,12 +538,11 @@ export function keepUp(keep, world, dt) {
     const wide = pool.x1 - pool.x0, n = min(240, max(40, Math.round(wide * 24)));
     if (!keep.waves.has(pool)) keep.waves.set(pool, { h: new Float64Array(n), v: new Float64Array(n) });
     const { h, v } = keep.waves.get(pool), cell = wide / (n - 1);
-    for (const { body, under } of pool.inside) if (body.y1 > pool.level) {
+    for (const { body } of pool.inside) if (body.y1 > pool.level) {
       const half = max(cell, (body.x1 - body.x0) / 2), side = hypot(body.vx, body.vy);
       if (side < 0.02) continue;
       const from = max(1, Math.floor((body.x - 1.3 * half - pool.x0) / cell)), to = min(n - 2, Math.ceil((body.x + 1.3 * half - pool.x0) / cell));
       for (let i = from; i <= to; i++) v[i] += dt * 8 * max(-0.5, min(0.5, body.vy * (abs(pool.x0 + i * cell - body.x) > half ? -0.8 : 0.5) + 0.3 * body.vx * Math.sign(pool.x0 + i * cell - body.x)));
-      void under;
     }
     const pace = min(0.45 * (cell / max(dt, 1e-3)) ** 2, 4);
     for (let k = 0; k < 2; k++) {

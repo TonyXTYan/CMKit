@@ -1,7 +1,7 @@
 // The joints' share of a step. The rows G of all joints that hold give S = G M⁻¹ Gᵀ, which is factorised once for each
 // position, S = L D Lᵀ. Bodies that hang together get neighbouring rows, so L stays close to the diagonal: a chain costs
 // a time in proportion to its length.
-const { abs, max, min } = Math;
+const { max, min } = Math;
 
 /** Puts joints in an order with their bodies close together, and splits them where nothing joins them. */
 function order(joints) {
@@ -123,10 +123,11 @@ export function rate({ bodies, J }) {
 
 /**
  * How the velocities answer to a unit impulse along a row, with the joints of its bodies holding all the while. So a blow to one link of
- * a chain moves the whole chain at once, as it must. Leaves `reply` (bodies and their changes) and `mass`, the inverse of J reply.
+ * a chain moves the whole chain at once, as it must. Leaves `reply` (bodies and their changes), `mass`, the inverse of J reply, and `holds`,
+ * what the joints themselves then have to give.
  */
 export function prepareRow(row, system) {
-  const { bodies, J } = row, groups = [];
+  const { bodies, J } = row, groups = [], holds = row.holds = [];
   for (const b of bodies) if (b.group && (b.im || b.ii) && !groups.includes(b.group)) groups.push(b.group);
   if (!groups.length) {
     const reply = row.reply = new Float64Array(3 * bodies.length);
@@ -146,6 +147,7 @@ export function prepareRow(row, system) {
       for (let i = from; i < to; i++) system.x[i] = -rate(system.rows[i]);
       system.solve(system.x, from, to);
       system.push(system.x, from, to);
+      holds.push({ from, x: system.x.slice(from, to) });
     }
     row.reply = new Float64Array(moved.flatMap(b => [b.vx, b.vy, b.w]));
     moved.forEach((b, i) => { [b.vx, b.vy, b.w] = before[i]; });
@@ -173,4 +175,8 @@ export function strike({ moved, reply }, p) {
     b.vy += p * reply[3 * k + 1];
     b.w += p * reply[3 * k + 2];
   }
+}
+/** Adds to `sums`, one for each row of the joints, what the joints give when `p` acts along a row. */
+export function shareOut({ holds }, p, sums) {
+  if (p) for (const { from, x } of holds) for (let i = 0; i < x.length; i++) sums[from + i] += p * x[i];
 }

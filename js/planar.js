@@ -6,7 +6,7 @@
 //   world.bodies[0].y
 import { finite, holds, place, positive, shapeParts, shiftPart, submergedPart, touch } from './planar-shapes.js';
 import { belt, gear, localPoint, pin, pointOf, press, rod, rope, slide, weld } from './planar-joints.js';
-import { jointSystem, prepareRow, rate, strike } from './planar-solver.js';
+import { jointSystem, prepareRow, rate, shareOut, strike } from './planar-solver.js';
 
 const { abs, hypot, log, max, min, sqrt } = Math;
 const SKIN = 1e-5; // metres. Closer than this counts as touching.
@@ -427,15 +427,19 @@ export function planarWorld(description = {}) {
     joint.rows[0].start = 0;
     joint.measure();
   }
+  // Lets go of the ropes that would have to push. Says whether there were any.
+  function pushing(rows, pushes) {
+    const wrong = rows.filter((r, i) => r.joint.pulls && pushes[i] * r.joint.pulls < -1e-12 * (r.bodies[0].m || r.bodies[1]?.m || 1));
+    for (const r of wrong) release(r.joint);
+    return wrong.length > 0;
+  }
   function project() {
     // Take out what the joints forbid. A rope that would have to push lets go instead.
     for (let again = 0; again < 8; again++) {
       const { rows, x } = system;
       for (let i = 0; i < rows.length; i++) x[i] = -rate(rows[i]);
       system.solve(x);
-      const wrong = rows.filter((r, i) => r.joint.pulls && x[i] * r.joint.pulls < -1e-12 * (r.bodies[0].m || r.bodies[1]?.m || 1));
-      if (!wrong.length) break;
-      for (const r of wrong) release(r.joint);
+      if (!pushing(rows, x)) break;
       build();
     }
     system.push(system.x);
@@ -481,15 +485,15 @@ export function planarWorld(description = {}) {
       return false;
     };
     if (rows.length) { if (!close()) world.lost++; } else drift();
-    for (const [i, r] of rows.entries()) if (r.joint.pulls && pushes[i] * r.joint.pulls < -1e-12 * (r.bodies[0].m || 1)) {
-      back(); // it has gone slack within this step
+    const again = () => {
+      back();
       bodies.forEach(place);
-      release(r.joint);
       measure();
       build();
       world.contacts = detect(h);
       return advance(h, whole);
-    }
+    };
+    if (pushing(rows, pushes)) return again(); // a rope has gone slack within this step
     // Which contacts close in this step? One that is still open where the step ends was only passed by.
     let active = world.contacts, first = h;
     if (active.length) {
@@ -539,6 +543,9 @@ export function planarWorld(description = {}) {
           if (worst < 1e-9) break;
         }
         drift();
+        // What the contacts ask of the joints. A rope that would have to push for it lets go, and the step begins again.
+        if (rows.length) for (const c of pressed) { shareOut(c.normal, c.p, pushes); if (c.slip) shareOut(c.slip, c.t, pushes); }
+        if (pushing(rows, pushes)) return again();
       }
     }
     system.rows.forEach((r, i) => { r.p = pushes[i]; });
@@ -567,16 +574,22 @@ export function planarWorld(description = {}) {
       kick(h / 2);
     }
     project();
-    const contacts = world.contacts = detect(h), touching = contacts.filter(c => c.gap <= SKIN && !c.joint);
-    impacts(touching);
+    let touching;
+    const look = () => { world.contacts = detect(h); touching = world.contacts.filter(c => c.gap <= SKIN && !c.joint); };
+    look();
+    while (impacts(touching)) { build(); look(); } // a blow has made a rope go slack
     for (const c of touching) { const old = kept.get(c.key); c.p = old?.p ?? 0; c.t = old?.t ?? 0; }
     if (touching.length) sweep(touching, () => 0);
     kept = new Map(touching.map(c => [c.key, c]));
     for (const c of touching) c.force = 2 * c.p / h;
+    const after = system.rows.map(r => r.after ?? 0);
+    for (const c of touching) if (c.normal.holds) { shareOut(c.normal, c.p, after); if (c.slip) shareOut(c.slip, c.t, after); }
+    system.rows.forEach((r, i) => { r.after = after[i]; });
     for (const joint of world.joints) {
       const r = joint.rows[0];
       joint.force = holding(joint) && r.p !== undefined ? ((r.p ?? 0) + (r.after ?? 0)) / h : 0;
       joint.rows.forEach(one => { one.force = holding(joint) ? ((one.p ?? 0) + (one.after ?? 0)) / h : 0; one.p = 0; });
+      joint.strain = joint.strain === undefined ? joint.force : joint.strain + min(1, h / 0.05) * (joint.force - joint.strain);
     }
     unstick(touching);
     stick(touching);
@@ -585,10 +598,12 @@ export function planarWorld(description = {}) {
   }
 
   // Impacts one after another, the hardest first, until nothing closes any more. That is how a blow runs through a row of balls.
+  // Says whether a rope had to let go first: then nothing after that has happened yet.
   function impacts(contacts) {
     const bouncy = contacts.filter(c => c.bounce).map(c => ({ c, speed: -rate(c.normal) }));
     if (!bouncy.some(it => it.speed > SLOW)) return;
     bouncy.sort((a, b) => b.speed - a.speed);
+    const ropes = system.rows.some(r => r.joint.pulls);
     for (let i = 0; i < 60; i++) {
       let any = false;
       for (const { c } of bouncy) {
@@ -598,6 +613,11 @@ export function planarWorld(description = {}) {
         if (!c.normal.mass) continue;
         any = true;
         const p = c.normal.mass * (1 + c.bounce) * speed;
+        if (ropes) {
+          const given = new Float64Array(system.rows.length);
+          shareOut(c.normal, p, given);
+          if (pushing(system.rows, given)) return true;
+        }
         strike(c.normal, p);
         if (c.slip) {
           const limit = c.mu * p;
@@ -618,11 +638,12 @@ export function planarWorld(description = {}) {
       world.addJoint({ kind: 'weld', a: { body: a }, b: { body: b }, at: [x, y] });
     }
   }
-  // What pulls or pushes harder than it can bear breaks.
+  // What pulls or pushes harder than it can bear breaks. A joint is judged by its force over the last twentieth of a second or so,
+  // because between rigid bodies a blow lasts no time and would break anything.
   function snap() {
     for (const it of [...world.joints, ...world.springs]) {
-      if (!it.given.breaks || !(abs(it.force) > it.given.breaks)) continue;
-      const force = it.force;
+      const force = it.strain ?? it.force;
+      if (!it.given.breaks || !(abs(force) > it.given.breaks)) continue;
       world.remove(it);
       world.onBreak?.(it, force);
     }
