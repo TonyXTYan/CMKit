@@ -1,6 +1,6 @@
 // A sealed rectangular shell and a free surface in the vertical plane.
 // World coordinates in SI units, y up, positive rotation anticlockwise.
-import { createFluid, sound } from './bottle-fluid.js';
+import { createFluid, sound } from './particle-kernel.js';
 import { solveFloor } from './bottle-floor.js';
 
 function checkRange(x, lo, hi, name) {

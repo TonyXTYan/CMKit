@@ -234,3 +234,28 @@ At nine columns p95 already reached 28.0 ms despite the mean exceeding
 and the shell angular speed at one third of a second ranged from 5.13 to 5.66 rad/s.
 These short samples establish feasibility on this host. A rendered lab
 will need its own timing on the intended devices.
+
+### Retest with the shared particle kernel
+
+After sharing the JavaScript kernels with [general particle fluids](particle-fluid.md),
+the planar, 3D SPH and 3D PBF defaults reproduced all 90 saved frames
+per throw. Both 120-frame WebAssembly comparisons again matched exactly.
+The table repeats the 35% fill tests on the same host with two measured
+throws per method. Idle Chromium callback rates were 47.1 Hz at seven
+columns and 57.4 Hz at six. Host load varied even within a run.
+
+| Columns | Solver | Node compute fps | Node p95 ms | Chromium mean ms | Chromium p95 ms | Over 16.67 ms in Chromium | Chromium Hz |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | JS SPH | 68.6 | 27.12 | 19.00 | 40.25 | 99/240 | 44.0 |
+| 7 | JS PBF | 149.9 | 14.69 | 8.51 | 20.65 | 20/240 | 54.8 |
+| 7 | C/Wasm SPH | 201.9 | 8.57 | 9.32 | 18.86 | 21/240 | 58.8 |
+| 7 | C/Wasm PBF | 246.0 | 8.30 | 3.66 | 9.40 | 4/240 | 58.4 |
+| 6 | JS SPH | 104.7 | 20.02 | 11.15 | 24.50 | 40/240 | 55.4 |
+| 6 | JS PBF | 244.6 | 8.14 | 3.90 | 10.90 | 5/240 | 58.2 |
+| 6 | C/Wasm SPH | 277.9 | 10.01 | 4.23 | 12.69 | 3/240 | 59.1 |
+| 6 | C/Wasm PBF | 814.2 | 3.41 | 2.86 | 9.46 | 5/240 | 57.7 |
+
+The compiled PBF solver at seven columns (152 particles) used less than
+16.67 ms for 236 of 240 frames in Chromium. The mean compute rate was
+273.5 steps per second. The callback rate measured separately was 58.4 Hz.
+A consistent 60 Hz display rate remains unverified.
