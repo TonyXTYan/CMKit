@@ -13,19 +13,19 @@ function links(n, length, { at = [0, 0], angle = 0, thick = 0.07, mass = length,
     x += dx;
     y += dy;
   }
-  return { bodies, joints, end: [x, y] };
+  return { bodies, joints, first, end: [x, y] };
 }
 const bob = (chain, r, more = {}) => {
   // A round head on the last stick, held where the stick ends.
-  const last = chain.bodies.length - 1;
+  const last = chain.first + chain.bodies.length - 1;
   return { ...chain, bodies: [...chain.bodies, { shape: { disc: r }, at: chain.end, mass: 1, face: 'cat', trail: true, trailLength: 420, layer: 'chain', ...more }], joints: [...chain.joints, { kind: 'weld', a: { body: last }, b: { body: last + 1 }, at: chain.end, hidden: true }] };
 };
 const duck = (x, y, size = 1, more = {}) => ({ shape: [{ polygon: [[-0.42, 0.1], [-0.3, -0.12], [-0.1, -0.2], [0.18, -0.2], [0.34, -0.08], [0.4, 0.12], [0.1, 0.16]].map(q => q.map(v => v * size)) }, { disc: 0.17 * size, at: [0.3 * size, 0.28 * size] }], at: [x, y], density: 260, face: 'duck', colour: '#ffd23f', friction: 0.3, bounce: 0.2, ...more });
 /** A soft body: a grid of little weights with springs along, up and across. */
 function jelly(nx, ny, cell, { at, k = 900, damping = 1.2, mass = 0.06, first = 0, colour = 2, face = false }) {
   const bodies = [], springs = [], id = (i, j) => first + j * nx + i;
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) bodies.push({ shape: { disc: cell * 0.5 }, at: [at[0] + i * cell, at[1] + j * cell], mass, colour, friction: 0.5, bounce: 0.1, upright: true, plain: true, layer: 'jelly' + first, ...(face && i === nx >> 1 && j === ny - 1 ? { face: 'cat' } : {}) });
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) if (i + a >= 0 && i + a < nx && j + b < ny) springs.push({ a: { body: id(i, j) }, b: { body: id(i + a, j + b) }, k, damping, thin: true });
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) bodies.push({ shape: { disc: cell * 0.5 }, at: [at[0] + i * cell, at[1] + j * cell], mass, colour, friction: 0.5, bounce: 0.1, upright: true, plain: true, soft: 1.55, layer: 'jelly' + first, ...(face && i === nx >> 1 && j === ny - 1 ? { face: 'cat' } : {}) });
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) if (i + a >= 0 && i + a < nx && j + b < ny) springs.push({ a: { body: id(i, j) }, b: { body: id(i + a, j + b) }, k, damping, thin: true, hidden: true });
   return { bodies, springs };
 }
 
@@ -73,7 +73,7 @@ export const wild = [
       const tip = [pivot[0] - long * cos(a), pivot[1] - long * sin(a)], butt = [pivot[0] + short * cos(a), pivot[1] + short * sin(a)];
       bodies.push({ shape: { polygon: [[-0.9, 0], [-0.7, 0], [0.08, 2.4], [-0.08, 2.4]] }, at: [-4, 0], fixed: true, ghost: true, colour: 7 }, { shape: { polygon: [[0.9, 0], [0.7, 0], [-0.08, 2.4], [0.08, 2.4]] }, at: [-4, 0], fixed: true, ghost: true, colour: 7 });
       const arm = bodies.length, mid = [(tip[0] + butt[0]) / 2, (tip[1] + butt[1]) / 2];
-      bodies.push({ shape: { box: [long + short, 0.12] }, at: mid, angle: a, mass: 8, colour: 0, layer: 'treb' }, { shape: { box: [0.9, 0.9] }, at: [butt[0], butt[1] - 0.75], mass: 700, colour: 4, label: '700 kg', layer: 'treb', ghost: true }, { shape: { disc: 0.2 }, at: [tip[0] + 2.3, 0.21], mass: 6, face: 'cat', trail: true, trailLength: 900, friction: 0.4, bounce: 0.3, layer: 'treb', colour: 3 });
+      bodies.push({ shape: { box: [long + short, 0.12] }, at: mid, angle: a, mass: 8, colour: 0, layer: 'treb' }, { shape: { box: [0.9, 0.9] }, at: [butt[0], butt[1] - 0.75], mass: 700, colour: 4, layer: 'treb', ghost: true }, { shape: { disc: 0.2 }, at: [tip[0] + 2.3, 0.21], mass: 6, face: 'cat', trail: true, trailLength: 900, friction: 0.4, bounce: 0.3, layer: 'treb', colour: 3 });
       joints.push({ kind: 'pin', a: {}, b: { body: arm }, at: pivot }, { kind: 'pin', a: { body: arm }, b: { body: arm + 1 }, at: [butt[0], butt[1] - 0.05] }, { kind: 'rope', through: [{ body: arm, at: [-(long + short) / 2, 0] }, { body: arm + 2 }] });
       for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) bodies.push({ shape: { box: [0.55, 0.55] }, at: [17 + j * 0.56, 0.275 + 0.55 * i], density: 150, colour: 2 + j, friction: 0.6, bounce: 0.1 });
       return { bodies, joints };

@@ -128,7 +128,7 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
     if (joint.kind === 'rope') cord(joint);
     if (joint.kind === 'rod' && !joint.given.hidden) bar(joint);
   }
-  for (const s of world.springs) coil(s);
+  for (const s of world.springs) if (!s.given.hidden) coil(s);
   for (const joint of world.joints) if ((joint.kind === 'pin' || joint.kind === 'weld') && !joint.given.hidden) {
     const [x, y] = pointOf(joint.b, joint.lb);
     c.fillStyle = joint.kind === 'pin' ? theme.ink : theme.soft;
@@ -237,6 +237,14 @@ export function draw(c, world, { view, width, height, theme = themes.dark, show 
         else { c.moveTo(X(part.wp[0]), Y(part.wp[1])); c.lineTo(X(part.wp[2]), Y(part.wp[3])); }
         c.stroke();
       }
+    }
+    if (given.soft && !given.face) { // one of the many weights in something soft, drawn so large that they run together
+      const [{ wx, wy, r }] = body.parts;
+      c.fillStyle = main;
+      c.beginPath();
+      c.arc(X(wx), Y(wy), given.soft * r * scale, 0, 7);
+      c.fill();
+      return;
     }
     const solid = body.parts.filter(p => p.kind === 'disc' || p.kind === 'poly' && p.wp.length > 4);
     if (!solid.length) return;
