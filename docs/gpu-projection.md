@@ -42,10 +42,30 @@ Solve −Δφ = −div **u** with the cell-centred five-point stencil and
 subtract the face gradient of φ. The result has `u` and `v` in float32,
 the potential `phi` in m²/s, grid dimensions and spacings, the selected
 `solver`, its `iterations` and the largest absolute divergence in fluid cells
-in s⁻¹. Potential is zero in air and solid cells. For sealed regions a
-single mean is removed over all fluid cells, so only differences within
-each connected region have meaning. For a single pressure correction of
-duration Δt in a fluid of density ρ, the physical pressure is ρφ/Δt.
+in s⁻¹. Potential is zero in air and solid cells. For a single pressure
+correction of duration Δt in a fluid of density ρ, the physical pressure
+is ρφ/Δt. Each scaled value must be finite after centring.
+
+### Pressure reference
+
+With air present, the air pressure fixes the reference. A sealed solve
+instead removes the arithmetic mean over all fluid cells. When obstacles
+split the domain, each sealed component first needs its own reference.
+Only differences within the same connected component have physical meaning.
+
+At setup the host finds connected fluid cells through open faces, including
+periodic seams. For a split domain it stores the cell order, component ends
+and diagonal weights. On readback it subtracts each component's weighted
+mean before the global mean. A cell with h open horizontal neighbours and
+v open vertical neighbours has weight h/Δx² + v/Δy². An isolated cell
+starts at zero potential before the global shift.
+
+This matches the CPU conjugate-gradient solver. Face fluxes cancel within
+each component, so the residual sums to zero there. The diagonal
+preconditioner divides each residual by its cell weight. Starting from
+zero, each search direction and hence the potential retain zero weighted
+sum in exact arithmetic. Shifting the reported potential by a constant
+within a component leaves every open-face gradient unchanged.
 
 ## Choice and stopping rules
 
@@ -80,8 +100,11 @@ increase the budget and check sensitivity before using the result.
 double-precision CPU projection on periodic, sealed, masked and free-surface
 grids, including isolated cells, disconnected regions and odd seams.
 They check maximum component discrepancies below 5 × 10⁻⁵ m/s and
-2 × 10⁻⁵ m²/s for potential on connected domains. Peak divergence must be
+2 × 10⁻⁵ m²/s for potential, including split domains. Peak divergence must be
 below 10⁻³ s⁻¹. A second zero input must return exactly zero, testing reuse.
+[Host tests](../tests/gpu-projection.test.mjs) also check finite pressure
+scaling and compare a stretched grid with two periodic seams and an
+isolated cell to the CPU solve within 10⁻¹¹ Pa at a scale of 3 kg/(m³ s).
 
 The example above also runs on a 128² grid. The periodic x wave has zero
 mean and is the gradient of a discrete periodic potential. The projected

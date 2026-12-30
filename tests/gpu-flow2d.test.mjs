@@ -1,8 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWebGPUFlow2D } from '@tonyxtyan/cmkit/gpu';
+import { createWebGPUFlow2D, compareSimulationStates } from '@tonyxtyan/cmkit/gpu';
+import { createFlow2D } from '../js/flow2d.js';
+import { grid2D } from '../js/fluid-grid.js';
+import { createPressureReader } from '../js/gpu-projection.js';
+import { chambers } from './validate-gpu-flow2d.mjs';
 
 const grid = { nx:8, ny:6, dt:0.001 };
+
+test('two sealed chambers give the same flow parity despite independent pressure offsets', () => {
+  const sim = createFlow2D(chambers);
+  sim.step(chambers.dt);
+  const state = sim.snapshot();
+  const read = createPressureReader(grid2D(chambers),state.fluid);
+  const scale = 1.5/chambers.dt;
+  const phi = new Float32Array(15);
+  // A 1 Pa pressure rise balances 1 m/s² over 1 m at density 1 kg/m³.
+  phi.set([3/scale,4/scale,0,-4/scale,-3/scale],5);
+  const pressure = read(phi,scale);
+  assert.ok(compareSimulationStates('flow2d',state,{...state,pressure}).ok);
+  phi[9] += 0.5/scale;
+  assert.equal(compareSimulationStates('flow2d',state,{...state,pressure:read(phi,scale)}).ok,false);
+});
 
 test('WebGPU flow rejects invalid domains, callbacks and settings before device use', async () => {
   for (const bad of [

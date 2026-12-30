@@ -1,5 +1,13 @@
 import { createWebGPUFlow2D } from '../js/gpu-flow2d.js';
 import { createFlow2D, taylorGreen2D } from '../js/fluids.js';
+import { compareSimulationStates } from '../js/gpu-parity.js';
+
+// Each chamber contains two horizontal cells. Opposite relaxation colours
+// reach the same gradient with different pressure constants.
+export const chambers = {
+  nx:5,ny:3,width:5,height:3,dt:0.01,acceleration:[1,0],
+  solid:(x,y) => y<1 || y>2 || Math.abs(x-2.5)<0.4,
+};
 
 function check(ok,message) {
   if (!ok) throw new Error(message);
@@ -12,7 +20,7 @@ function difference(a,b) {
   return error;
 }
 
-async function compare(device,options,ticks) {
+async function compare(device,options,ticks,checkParity=false) {
   const cpu = createFlow2D(options);
   const gpu = await createWebGPUFlow2D(device,options);
   try {
@@ -23,6 +31,10 @@ async function compare(device,options,ticks) {
     for (let i=0; i<ticks; i++) cpu.step(options.dt);
     await gpu.step(ticks);
     const a = cpu.snapshot(), b = await gpu.snapshot();
+    if (checkParity) {
+      const result = compareSimulationStates('flow2d',a,b);
+      check(result.ok,'Sealed chamber mismatch in '+result.field);
+    }
     check(b.time === ticks*options.dt && b.substeps === ticks,'Unexpected time or tick count');
     check(difference(a.fluid,b.fluid) === 0 && b.maxDivergence < 5e-5,'Mask or divergence error');
     const speed = Math.max(difference(a.u,b.u),difference(a.v,b.v));
@@ -45,6 +57,10 @@ async function boundaryCases(device) {
     pressureError = Math.max(pressureError,Math.abs(tank.pressure[i]-9810*(1.5-y)));
   }
   check(pressureError < 0.05 && tank.kineticEnergy < 1e-10,'Hydrostatic balance');
+
+  const pair = await compare(device,chambers,1,true);
+  const chamberError = difference(pair.pressure.slice(5,10),[-0.5,0.5,0,-0.5,0.5]);
+  check(chamberError<1e-5,'Inconsistent pressure reference between sealed chambers');
 
   const line = y => -0.1+0.5*y/0.3;
   const shear = await compare(device,{
@@ -71,7 +87,7 @@ async function boundaryCases(device) {
     dye:(x,y) => x < 0.5 && y < 0.5 ? 1 : 0, dt:0.002,
   },4);
   check(cavity.kineticEnergy > 0,'Lid failed to entrain fluid');
-  return { pressureError, splitDivergence:split.maxDivergence };
+  return { pressureError, chamberError, splitDivergence:split.maxDivergence };
 }
 
 async function periodicTransport(device) {

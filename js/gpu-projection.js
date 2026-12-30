@@ -177,15 +177,73 @@ export async function createGPUProjection2D(ctx, grid, { freeSurface = false, ob
   return { project, phi, solver, iterations:budget };
 }
 
-export function pressureField(phi,fluid,scale,freeSurface=false) {
+// Each sealed component has a separate constant null mode. With zero
+// initial potential, the CPU Jacobi-preconditioned CG directions have
+// zero diagonal-weighted sum in each component, since their residuals
+// sum to zero. Reproduce that convention before the shared mean shift.
+function componentGauge({ n,nx,cell,dx,dy },fluid) {
+  const xx = (1/dx)**2, yy = (1/dy)**2;
+  const order = new Uint32Array(n), diagonal = new Float64Array(n), ends = [];
+  let head = 0, tail = 0;
+  function visit(k) {
+    if (k<0 || !fluid[k]) return 0;
+    if (!diagonal[k]) {
+      diagonal[k] = 1; // Mark on discovery. Compute the weight when dequeued.
+      order[tail++] = k;
+    }
+    return 1;
+  }
+  for (let seed=0; seed<n; seed++) {
+    if (!fluid[seed] || diagonal[seed]) continue;
+    visit(seed);
+    while (head<tail) {
+      const k = order[head++], i = k%nx, j = Math.floor(k/nx);
+      const horizontal = visit(cell(i-1,j))+visit(cell(i+1,j));
+      const vertical = visit(cell(i,j-1))+visit(cell(i,j+1));
+      // An isolated cell has zero potential before global centring.
+      diagonal[k] = xx*horizontal+yy*vertical || 1;
+    }
+    ends.push(tail);
+  }
+  if (ends.length<2) return null;
+  return p => {
+    let start = 0;
+    for (const end of ends) {
+      let sum = 0, weight = 0;
+      for (let i=start; i<end; i++) {
+        const k = order[i];
+        sum += diagonal[k]*p[k];
+        weight += diagonal[k];
+      }
+      const shift = sum/weight;
+      for (let i=start; i<end; i++) p[order[i]] -= shift;
+      start = end;
+    }
+  };
+}
+
+// Only static masks need a connectivity pass. Air fixes the pressure
+// reference directly. The hybrid solver supplies a fresh mask each tick.
+export function createPressureReader(grid,fluid,freeSurface=false) {
+  const gauges = !freeSurface && fluid.includes(0) && componentGauge(grid,fluid);
+  return (phi,scale=1) => pressureField(phi,fluid,scale,freeSurface,gauges);
+}
+
+export function pressureField(phi,fluid,scale,freeSurface=false,gauges=null) {
+  const p = Float64Array.from(phi);
+  if (gauges) gauges(p);
   let sum = 0, count = 0;
-  for (let k=0; k<phi.length; k++) if (fluid[k]) {
-    sum += phi[k];
+  for (let k=0; k<p.length; k++) if (fluid[k]) {
+    sum += p[k];
     count++;
   }
-  if (!count || !Number.isFinite(sum*scale)) throw new RangeError('Invalid pressure field');
-  const shift = freeSurface && count < phi.length ? 0 : sum/count;
-  return Float64Array.from(phi,(p,k) => fluid[k] ? scale*(p-shift) : 0);
+  if (!count || !Number.isFinite(sum) || !Number.isFinite(scale)) throw new RangeError('Invalid pressure field');
+  const shift = freeSurface && count < p.length ? 0 : sum/count;
+  for (let k=0; k<p.length; k++) {
+    p[k] = fluid[k] ? scale*(p[k]-shift) : 0;
+    if (!Number.isFinite(p[k])) throw new RangeError('Invalid pressure field');
+  }
+  return p;
 }
 
 function field(values, length) {
@@ -218,6 +276,7 @@ export async function createWebGPUProjection2D(device, options) {
     const op = await createGPUProjection2D(ctx,grid,{
       freeSurface, obstacles:!freeSurface && fluid.includes(0), solver, iterations, cycles,
     });
+    const readPressure = createPressureReader(grid,fluid,freeSurface);
     const u = ctx.buffer(4*nu), v = ctx.buffer(4*nv), cells = ctx.buffer(fluid);
     let busy = false, closed = false;
     async function project(input) {
@@ -231,7 +290,7 @@ export async function createWebGPUProjection2D(device, options) {
         op.project(commands,u,v,cells);
         ctx.submit(commands);
         const x = await ctx.read(u), y = await ctx.read(v);
-        const phi = pressureField(await ctx.read(op.phi),fluid,1,freeSurface);
+        const phi = readPressure(await ctx.read(op.phi));
         let maxDivergence = 0;
         for (let k=0; k<n; k++) if (fluid[k]) {
           const i = k+Math.floor(k/nx);

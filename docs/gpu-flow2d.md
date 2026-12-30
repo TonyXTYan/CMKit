@@ -83,9 +83,11 @@ into a Uint8Array. The host reports the same energy per unit depth,
 integrated dye, time, grid dimensions and maximum divergence as the
 CPU backend. Pressure is initially zero. After stepping it is the
 mean-centred final potential times 3ρ/(2Δt), in Pa, stored in a
-Float64Array. Only pressure differences within the same connected
-region are meaningful. The stage check uses single precision, while
-the snapshot recomputes divergence in double precision from the same
+Float64Array. Disconnected chambers use the CPU solver's
+[pressure reference](gpu-projection.md#pressure-reference) on readback.
+Only pressure differences within the same connected region are meaningful.
+The solver rejects a non-finite scaled pressure. The stage check uses
+single precision, while the snapshot recomputes divergence in double precision from the same
 face values. `solver` identifies the selected algorithm. `substeps` is
 the last positive tick count. `iterations` totals the sweeps or cycles
 in that call, or in the initial projection before stepping.
@@ -99,6 +101,10 @@ change by at most 2 × 10⁻⁶ and the maximum divergence must remain below
 compartments, transport across both periodic seams, a forced shear
 with acceleration linear in time and steady Couette flow. Hydrostatic
 pressure in a 3 m tank must agree with ρg(1.5 − y) within 0.05 Pa.
+In two separate two-cell chambers, acceleration of 1 m/s² at density
+1 kg/m³ requires a 1 Pa pressure rise across 1 m. The checks require
+−0.5 and +0.5 Pa in each chamber within 10⁻⁵ Pa and compare both
+complete snapshots using the [backend tolerances](gpu-parity.md).
 
 For a periodic unit square with a 1 m/s Taylor–Green vortex, wave
 number 2π m⁻¹ and ν = 0.02 m²/s, advance 20 steps of 1 ms.

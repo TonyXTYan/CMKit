@@ -2,7 +2,7 @@ import { grid2D } from './fluid-grid.js';
 import { finite, nonnegative, positive } from './fluid-values.js';
 import { createGPUContext } from './gpu-runtime.js';
 import { gpuSimulation } from './gpu-simulation.js';
-import { createGPUProjection2D, pressureField, defaultSweeps } from './gpu-projection.js';
+import { createGPUProjection2D, createPressureReader, defaultSweeps } from './gpu-projection.js';
 
 function scalar(x) {
   if (Math.abs(finite(x)) > 1e8 || (x && Math.abs(x) < 2**-126)) {
@@ -245,6 +245,7 @@ export async function createWebGPUFlow2D(device,options) {
       throw new RangeError('Flow grid exceeds device limits');
     }
     const pressure = await createGPUProjection2D(ctx,grid,config.projection);
+    const readPressure = createPressureReader(grid,fluid);
     const horizontal = await ctx.kernel(momentum(config,true),'Horizontal momentum');
     const vertical = await ctx.kernel(momentum(config,false),'Vertical momentum');
     const dye = await ctx.kernel(dyeShader(config),'Limited dye advection');
@@ -311,7 +312,7 @@ export async function createWebGPUFlow2D(device,options) {
 
     async function snapshot(ticks) {
       const u = await ctx.read(state.u), v = await ctx.read(state.v), dye = await ctx.read(state.dye);
-      const p = ticks ? pressureField(await ctx.read(pressure.phi),fluid,1.5*density/dt) : new Float64Array(n);
+      const p = ticks ? readPressure(await ctx.read(pressure.phi),1.5*density/dt) : new Float64Array(n);
       let dyeMass = 0, kineticEnergy = 0, maxDivergence = 0;
       for (let k=0; k<n; k++) if (fluid[k]) {
         const f = k+Math.floor(k/nx);

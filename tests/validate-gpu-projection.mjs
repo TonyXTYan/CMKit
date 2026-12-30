@@ -48,8 +48,7 @@ async function compare(device, nx, ny, periodic, mode, solver, iterations = 128)
     }
     assert.ok(Math.abs(actual.maxDivergence-max)<1e-12);
     const error = Math.max(difference(actual.u,ref.u),difference(actual.v,ref.v));
-    // Compare only on connected regions, where gauge freedom is one constant.
-    const potential = mode === 'split' ? 0 : difference(actual.phi,cpu.phi);
+    const potential = difference(actual.phi,cpu.phi);
     const report = {nx,ny,periodic,mode,solver:actual.solver,error,potential,max};
     assert.ok(error<5e-5 && potential<2e-5 && max<1e-3,JSON.stringify(report));
     const cleared = await gpu.project({ u:new Float32Array(nu), v:new Float32Array(nv) });
@@ -67,6 +66,7 @@ export async function validateProjection(device) {
     [12,10,[false,true],'solid','auto'],
     [13,9,[true,false],'air','auto'],
     [12,10,[false,false],'split','auto'],
+    [12,10,[true,true],'split','auto',256],
     [9,9,[false,false],'island','auto'],
     [64,65,[true,true],'full','relaxation',256],
     [16,16,[false,false],'full','multigrid'],
