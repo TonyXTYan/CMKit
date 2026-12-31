@@ -99,3 +99,14 @@ test('no style sheet of the pages styles a class of the panel or of a lab', () =
   }
   assert.deepEqual(found, []);
 });
+
+test('low rows are for the Academic style and a mouse alone, and none is too low to press', () => {
+  const sheets = ['js/lab-panel/panel.css', 'labs/mechanics-sandbox/lab.html'].map(file => readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), 'utf8'));
+  for (const sheet of sheets) {
+    const fine = /@media \(pointer: fine\) \{\n((?: {2}.*\n)+)\}/.exec(sheet)[1];
+    for (const line of fine.trimEnd().split('\n')) assert.match(line, /^ {2}\[data-look="academic"\] /);
+    for (const [, high] of fine.matchAll(/min-height: (\d+)px/g)) assert.ok(Number(high) >= 20, high);
+    assert.ok(!sheet.replace(fine, '').includes('academic"]'), 'nothing of it outside');
+  }
+  assert.ok(!/academic.*\.bar\b/.test(sheets[0]), 'the bar for the time stays as it is');
+});
