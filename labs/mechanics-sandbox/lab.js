@@ -432,6 +432,7 @@ function undo() {
 }
 /** Put another state in the place of this one, of another scene too: from a file, or when that is undone. What can be undone stays. */
 function take(it) {
+  if (act) { letGo(); act = draft = null; } // what a finger holds or draws belongs to what was here
   const rest = past, start = !it.edited && !it.world.time; // a problem at its start is still one to be solved
   scene = it.scene;
   p = { ...it.numbers };

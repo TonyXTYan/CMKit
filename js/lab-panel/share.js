@@ -27,7 +27,8 @@ async function give(name, blob) {
 export function sharing(part, stage, canvas, say, { link, why = () => '', save, open, name, words, picture = () => {}, most = 1e8 }) {
   const button = (says, title, does) => {
     const it = make('button', { type: 'button', textContent: says, title });
-    it.onclick = async () => { it.disabled = true; try { await does(); } finally { it.disabled = false; } };
+    let busy = false; // not `disabled`, which would take the focus away, and the keys of the lab with it
+    it.onclick = async () => { if (busy) return; busy = true; try { await does(); } finally { busy = false; } };
     return it;
   };
   const keep = async (ending, what) => {
@@ -37,9 +38,11 @@ export function sharing(part, stage, canvas, say, { link, why = () => '', save, 
     if (why()) return say(why());
     const query = link(), url = `${location.origin}${location.pathname}${query ? `?${query}` : ''}`;
     try { await navigator.clipboard.writeText(url); say('Link copied'); } catch {
-      history.replaceState(history.state, '', url);
-      dispatchEvent(new Event('lab-linked')); // so that the page takes it away again once a setting changes
-      say('The link is in the address bar');
+      try {
+        history.replaceState(history.state, '', url);
+        dispatchEvent(new Event('lab-linked')); // so that the page takes it away again once a setting changes
+        say('The link is in the address bar');
+      } catch { say('This page can’t give a link here.'); } // a page inside another one may have neither
     }
   };
   const bring = async file => {
