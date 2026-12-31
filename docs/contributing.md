@@ -23,8 +23,10 @@ architecture and no dependency pins beyond this skeleton.
 ## Adding a lab
 
 1. Make `labs/<name>/` with `lab.json`, `lab.html` and `lab.js`. The top of
-   [`tools/pages/site.mjs`](../tools/pages/site.mjs) says what goes in each. Its picture, 640 by 400, goes on the branch
-   `assets-only` as `media/labs/<name>.webp`, and the new commit's number in `assets-only.lock`.
+   [`tools/pages/site.mjs`](../tools/pages/site.mjs) says what goes in each. Its picture goes on the branch
+   `assets-only`, as a still of 640 by 400, `media/labs/<name>.webp`, and a silent clip that starts with it and
+   loops, `media/labs/<name>.mp4`. `media/labs/record.mjs` there draws both with the lab's own code. The number of
+   the new commit goes in `assets-only.lock`.
 2. Add its title, area, level, tags and related labs under `labs` in [`kit.json`](../kit.json). Its `area` is one of `areas` there.
    With the first lab, take `soon` out and let `can` and `use` say what the kit can do now.
 3. A large lab takes its panel, looks and canvas from [`js/lab-panel/`](../js/lab-panel/README.md), so that the labs of all kits work alike.

@@ -15,3 +15,7 @@ Tony asked for both.
   chalk, the grid and the shade of a body visible, and every colour has more contrast on it than on the green.
 - **The ripples of the water run in steps of one length**, whatever the frames do. In steps as long as each frame, uneven frames
   fed the shortest waves, and the surface turned to teeth. Only the drawing had this: the water in the sums is flat.
+- **The labs' cards move, as in the other kits**, because Tony asked. A clip starts with the still that lies under it, plays only
+  while it is on the screen, and stops at a button. `media/labs/record.mjs` on `assets-only` draws both with the lab's own code. The
+  shared page of a kit without a builder of its own has no place for clips yet, so `tools/site.mjs` puts them in. When it has one,
+  that part and `tools/cards.js` can go.
