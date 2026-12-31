@@ -57,7 +57,28 @@ const world = thing({
   pools: some(thing({ x: place, bottom: any, level: any, volume: more, density: size, drag: more }, 'x', 'bottom', 'level', 'volume'), 0, 50),
 }, 'bodies');
 // What `freeze` gives. The last ones are what some scenes write down for themselves.
-const frozen = thing({ all: world, time: from(0, 1e9), forces: some(some(from(-1e9, 1e9), 3, 3), 0, 3000), seen: any, memo: any, next: any, way: some(place, 0, 1e5), pushed: yes, held: yes }, 'all', 'time');
+const frozen = thing({ all: world, time: from(0, 1e9), forces: some(some(from(-1e9, 1e9), 3, 3), 0, 3000), seen: any, memo: any, next: any, way: some(place, 0, 1e5), pushed: yes, held: yes, apart: more }, 'all', 'time');
+
+// What is joined is together, but for a rope, say, that a motor winds in against something that is stuck: it gives way a little more each second. Things that first
+// have to be pulled together from a metre away or more could keep the page busy for minutes. So a world that has come further apart than this says so itself.
+const APART = 0.3;
+/** How far apart the two sides of a joint are, in metres or radians, where they are worst. */
+const gap = all => {
+  const loose = planarWorld({ ...all, joints: [], springs: [], gases: [], motors: [] });
+  let worst = 0;
+  for (const given of all.joints ?? []) for (const joint of loose.addJoint(given)) {
+    joint.measure();
+    worst = Math.max(worst, ...joint.rows.map(r => joint.pulls ? r.C : Math.abs(r.C)));
+    if (joint.along) worst = Math.max(worst, (given.least ?? -Infinity) - joint.along.C, joint.along.C - (given.most ?? Infinity));
+  }
+  return worst;
+};
+/** A frozen world as it can go into a file or a link: whatever state a scene has come to, it can be opened again. A tenth more leaves room for the seven digits of a link. */
+export function honest(it) {
+  let apart = 0;
+  try { apart = gap(it.all); } catch { /* it isn't a world, which `read` says in words */ }
+  return apart > APART * 0.9 ? { ...it, apart: apart * 1.1 } : it;
+}
 
 const trial = (it, scene, numbers) => {
   need(!it.forces || it.forces.length === it.all.bodies.length);
@@ -65,13 +86,7 @@ const trial = (it, scene, numbers) => {
   need(names.size === it.all.bodies.length);
   need((it.all.lamps ?? []).every(lamp => lamp.body === undefined || lamp.body === null || names.has(lamp.body))); // nothing asks for a lamp's body before it is drawn
   try {
-    // What is joined was together when it was saved. Things that first have to be pulled together from afar could keep the page busy for minutes.
-    const loose = planarWorld({ ...it.all, joints: [], springs: [], gases: [], motors: [] });
-    for (const given of it.all.joints ?? []) for (const joint of loose.addJoint(given)) {
-      joint.measure();
-      need(joint.rows.every(r => (joint.pulls ? r.C : Math.abs(r.C)) <= 0.02));
-      if (joint.along) need(joint.along.C >= (given.least ?? -Infinity) - 0.02 && joint.along.C <= (given.most ?? Infinity) + 0.02);
-    }
+    need(gap(it.all) <= Math.max(APART, it.apart ?? 0));
     const made = thaw(it, planarWorld);
     const fine = () => need(made.bodies.every(b => [b.x, b.y, b.a, b.vx, b.vy, b.w].every(Number.isFinite)));
     fine();
@@ -89,7 +104,7 @@ export function sound(it, scene, numbers) {
 /** The text of a file. `it` = { scene, numbers, guess, edited, world }, where the world is frozen. It fails for a world that no file could bring back. */
 export function write({ scene, numbers, guess = null, edited = false, world: it }) {
   const head = JSON.stringify({ format: FORMAT, version: VERSION, scene: scene.id, numbers, guess, edited }, null, 2);
-  const text = `${head.slice(0, -2)},\n  "world": ${JSON.stringify(it)}\n}\n`; // the numbers can be read by eye, and the world takes one line
+  const text = `${head.slice(0, -2)},\n  "world": ${JSON.stringify(honest(it))}\n}\n`; // the numbers can be read by eye, and the world takes one line
   read(text);
   return text;
 }

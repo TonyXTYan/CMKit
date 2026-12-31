@@ -3,7 +3,7 @@ import { ICONS, labPanel } from '../../js/lab-panel/panel.js';
 import { planarWorld, pointOf, localPoint } from '../../js/planar.js';
 import { draw, fitView, keepUp } from './draw.js';
 import { apart, twins } from './everything.js';
-import { LARGEST, read, sound, write } from './file.js';
+import { honest, LARGEST, read, sound, write } from './file.js';
 import { looks, mix } from './looks.js';
 import { endAt as endNear, endsOf, freeze, gripOf, shifted, thaw, together, turnedAbout } from './move.js';
 import { show as number } from './practice.js';
@@ -996,7 +996,7 @@ const fresh = now => settled() && packed.changes === changes && (packed.time ===
 async function keepLink(now) {
   if (!edited || packing || !settled() || now - (packed.at ?? -Infinity) < (running ? 500 : 100) || packed.changes === changes && packed.time === world.time) return;
   packing = true;
-  const it = { changes, time: world.time, at: now }, plain = JSON.stringify({ ...freeze(world), forces: undefined, way: undefined }, (key, value) => typeof value === 'number' ? Number(value.toPrecision(7)) : value);
+  const it = { changes, time: world.time, at: now }, plain = JSON.stringify({ ...honest(freeze(world)), forces: undefined, way: undefined }, (key, value) => typeof value === 'number' ? Number(value.toPrecision(7)) : value);
   let text = '';
   try {
     const bytes = new Uint8Array(await new Response(new Blob([plain]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());

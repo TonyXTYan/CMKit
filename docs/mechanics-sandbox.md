@@ -163,7 +163,7 @@ The file is JSON. Its first lines can be read and changed by hand:
 from its numbers instead, so a problem can still be guessed. One that was saved on the way goes on from there, but its guess doesn’t count.
 
 [`file.js`](../labs/mechanics-sandbox/file.js) writes and reads these files. A file can come from anyone, so every number has to be in its range, every name has to be one that the sandbox knows, what is
-joined has to touch, and the world has to be built and take three steps. If not, nothing is opened. What a link holds goes through the same check.
+joined has to touch, or the file has to say in `apart` how far it has come apart while it ran, and the world has to be built and take three steps. If not, nothing is opened. What a link holds goes through the same check.
 
 ## The panel and the canvas
 

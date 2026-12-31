@@ -106,8 +106,8 @@ export const wild = [
       const wheel = bodies.length;
       bodies.push({ shape: { disc: 0.36 }, at: [0.5, 3.1], teeth: 18, colour: 1, mass: 2, layer: 'gears' }, { shape: { disc: 0.6 }, at: [1.46, 3.1], teeth: 30, colour: 4, mass: 4, layer: 'gears', mesh: PI + PI / 30 });
       joints.push({ kind: 'pin', a: {}, b: { body: wheel }, at: [0.5, 3.1] }, { kind: 'pin', a: {}, b: { body: wheel + 1 }, at: [1.46, 3.1] }, { kind: 'gear', a: { body: wheel }, b: { body: wheel + 1 }, ra: 0.36, rb: 0.6 });
-      const ball = bodies.length;
-      bodies.push({ shape: { disc: 0.2 }, at: [2.03, 1.95], mass: 1, colour: 3, bounce: 0.6 }, { shape: { box: [0.5, 0.5] }, at: [0.3, 0.25], density: 500, colour: 0, friction: 0.5 }, { shape: { box: [0.5, 0.5] }, at: [0.35, 0.75], density: 500, colour: 5, friction: 0.5 }, { shape: { box: [0.5, 0.5] }, at: [0.3, 1.25], density: 500, colour: 7, friction: 0.5 });
+      const ball = bodies.length; // it swings in front of the gears, for between them it would jam both
+      bodies.push({ shape: { disc: 0.2 }, at: [2.03, 1.95], mass: 1, colour: 3, bounce: 0.6, layer: 'gears' }, { shape: { box: [0.5, 0.5] }, at: [0.3, 0.25], density: 500, colour: 0, friction: 0.5 }, { shape: { box: [0.5, 0.5] }, at: [0.35, 0.75], density: 500, colour: 5, friction: 0.5 }, { shape: { box: [0.5, 0.5] }, at: [0.3, 1.25], density: 500, colour: 7, friction: 0.5 });
       joints.push({ kind: 'rope', through: [{ body: wheel + 1, at: [0.57, 0] }, { body: ball }] });
       return { bodies, joints, springs, motors: [{ body: wheel, speed: -2.4, torque: 60 }], pools: [{ x: [1.79, 5.4], bottom: 0, level: 0.95 }] };
     },

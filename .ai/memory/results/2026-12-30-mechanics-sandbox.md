@@ -28,6 +28,8 @@ Choices, with their reasons:
 - **A scene can be saved as a file and opened again** (`file.js`), because Tony asked on 31 December whether the labs can export and import. A file is what `freeze` gives, whole and in JSON, with the numbers of
   the scene on lines of their own. Whatever comes from outside, a link too, is checked against a list of every word that a description can have, and the world is built and stepped before it is opened. A
   test fails when the engine or a scene uses a word that the list lacks. A polygon with no area now stops the engine at once: before, it made a body that kept the page busy for ever.
+  A state that a scene has reached can always be saved. The first version refused the toy box after six seconds: a ball was caught between its gears, the motor went on winding its rope, and the rope
+  gave way by more than the check allowed. The ball now swings in front of the gears. `tests/mechanics-file-runs.test.mjs` runs every scene for 30 seconds and saves, opens and compares on the way.
 - **Link, picture and files stand in one place of the panel** (`js/lab-panel/share.js`), because Tony asked for one import and export area on 31 December. It is shared, so that Joule Box has the same. The link button
   in the bar of the page stays, since every lab of the kits has it there, and copies the same address.
 - **JavaScript only for now.** The load of a scene is under a third of real time, so Rust or a graphics card would only pay for heaps of

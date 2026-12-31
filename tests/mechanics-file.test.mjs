@@ -115,3 +115,26 @@ test('every word that a description can have may stand in a file', () => {
   assert.ok(asked.size > 50);
   assert.deepEqual([...asked].filter(word => !new RegExp(`\\b${word}\\b[:,]`).test(known)), []);
 });
+
+test('a rope that a motor winds in against something stuck can still be saved, however far it gives way', () => {
+  const scene = sceneOf('toybox'), p = starting(scene), given = scene.build(p, 0);
+  given.bodies.find(b => b.layer === 'gears' && !b.teeth).layer = null; // now it is caught between the gears
+  const w = planarWorld(given);
+  while (w.time < 12) onward(w, scene, p, 1);
+  const rope = w.joints.find(j => j.pulls), same = () => {
+    const it = read(write({ scene, numbers: p, world: freeze(w) })).world;
+    assert.deepEqual(state(thaw(it, planarWorld)), state(thaw(freeze(w), planarWorld)));
+    return it;
+  };
+  assert.ok(rope.rows[0].C > 0.03, 'it has given way');
+  assert.equal(same().apart, undefined);
+  rope.rest -= 0.5;
+  rope.measure(); // as if it had gone on for very long
+  const far = same();
+  assert.ok(far.apart > 0.5 && far.apart < 0.7, `${far.apart} m`);
+  assert.ok(sound(JSON.parse(JSON.stringify(far, (key, value) => typeof value === 'number' ? Number(value.toPrecision(7)) : value)), scene, p)); // as a link has it
+  assert.throws(() => sound({ ...far, apart: undefined }, scene, p)); // without its word for it, no file is opened with that
+  rope.rest -= 20;
+  rope.measure();
+  assert.ok(same().apart > 20);
+});
