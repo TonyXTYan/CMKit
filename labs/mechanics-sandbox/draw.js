@@ -638,8 +638,9 @@ export function keepUp(keep, world, dt) {
     const wide = pool.x1 - pool.x0, n = min(240, max(40, Math.round(wide * 24)));
     if (!keep.waves.has(pool)) keep.waves.set(pool, { h: new Float64Array(n), v: new Float64Array(n), owed: 0 });
     // Waves run at 2 m/s, and always in steps of the same length, however long a frame takes. Steps as uneven as the frames would feed the shortest waves, and the water would turn
-    // to teeth. A little stickiness takes the short ones away first, as in real water.
-    const wave = keep.waves.get(pool), { h, v } = wave, cell = wide / (n - 1), step = 0.15 * cell, pull = step * 4 / cell ** 2, sticky = step * 0.003 / cell ** 2, gain = new Float64Array(n);
+    // to teeth. A step is a sixtieth of a second or less, and short enough for a wave to cross at most 0.3 of a cell. A little stickiness takes the shortest waves away first, as in
+    // real water. It goes by cells and not by metres, so that a cup and a lake are both calm.
+    const wave = keep.waves.get(pool), { h, v } = wave, cell = wide / (n - 1), step = min(1 / 60, 0.15 * cell), pull = step * 4 / cell ** 2, sticky = 0.01, fade = Math.exp(-0.9 * step), gain = new Float64Array(n);
     const pushed = [];
     for (const { body } of pool.inside) if (body.y1 > pool.level && hypot(body.vx, body.vy) >= 0.02) {
       const half = max(cell, (body.x1 - body.x0) / 2), from = max(1, Math.floor((body.x - 1.3 * half - pool.x0) / cell)), to = min(n - 2, Math.ceil((body.x + 1.3 * half - pool.x0) / cell));
@@ -651,7 +652,7 @@ export function keepUp(keep, world, dt) {
     for (wave.owed += dt; wave.owed >= step; wave.owed -= step) {
       for (const [i, push] of pushed) v[i] += push;
       for (let i = 0; i < n; i++) gain[i] = pull * (h[max(0, i - 1)] + h[min(n - 1, i + 1)] - 2 * h[i]) + sticky * (v[max(0, i - 1)] + v[min(n - 1, i + 1)] - 2 * v[i]);
-      for (let i = 0; i < n; i++) { v[i] = (v[i] + gain[i]) * (1 - 0.9 * step); h[i] = max(-0.12, min(0.12, h[i] + step * v[i])); }
+      for (let i = 0; i < n; i++) { v[i] = (v[i] + gain[i]) * fade; h[i] = max(-0.12, min(0.12, h[i] + step * v[i])); }
     }
     const mean = h.reduce((a, b) => a + b, 0) / n;
     for (let i = 0; i < n; i++) h[i] -= mean;
