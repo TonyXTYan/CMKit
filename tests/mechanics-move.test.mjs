@@ -184,3 +184,19 @@ test('a link, which is the frozen world as text, goes on where it was and does n
     assert.ok(hypot(again.bodies[body].vx - w.bodies[body].vx, again.bodies[body].vy - w.bodies[body].vy) < 0.05, id);
   }
 });
+
+test('the last seconds come back when a file that was opened is undone', () => {
+  const w = planarWorld({ dt: 0.01, bodies: [{ shape: { disc: 0.1 }, at: [0, 0], v: [1, 0] }] }), film = tape(planarWorld), step = it => it.step();
+  while (w.time < 5) { film.note(w); w.step(); }
+  const kept = film.out(), marks = film.marks, to = film.to;
+  film.clear();
+  const other = planarWorld({ dt: 0.01, bodies: [{ shape: { disc: 0.1 }, at: [50, 0], v: [0, 0] }] });
+  while (other.time < 30) { film.note(other); other.step(); }
+  near(film.at(28, step).bodies[0].x, 50);
+  film.put(kept);
+  assert.equal(film.marks, marks);
+  near(film.to, to);
+  near(film.at(2, step).bodies[0].x, 2, 0.02);
+  film.cut(3); // and what is done to the tape later leaves alone what was taken out
+  assert.equal(kept.marks.length, marks);
+});

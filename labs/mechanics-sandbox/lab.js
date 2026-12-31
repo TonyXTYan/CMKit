@@ -419,8 +419,7 @@ function undo() {
   if (!last) return;
   if (last.of) {
     take({ ...last.of, world: last });
-    ({ gauge, found, told, scored, streak, measured } = last.judged); // a problem goes on where it was, and counts as it would have
-    if (!edited && (told || found !== undefined)) judge();
+    back(last.whole);
     return;
   }
   const rest = past;
@@ -430,8 +429,23 @@ function undo() {
   panel.buttons.undo.disabled = !past.length;
   touched(false);
 }
+/** All that a scene has gathered while it ran, to put back when somebody returns to it: its last seconds, its trails and its graph too. Nothing touches the old world meanwhile. */
+const gathered = () => ({ world, keep, scrub, record, echo, picked, view: { ...view }, size, kind: byId('which').value, film: film.out(), judged: { gauge, found, told, scored, streak, measured } });
+function back(it) {
+  ({ world, keep, scrub, echo } = it);
+  film.put(it.film);
+  if (`${it.size}` === `${size}`) view = it.view;
+  byId('which').value = it.kind;
+  graph.hidden = !it.kind;
+  pick(it.picked);
+  record = it.record;
+  ({ gauge, found, told, scored, streak, measured } = it.judged); // a problem goes on where it was, and counts as it would have
+  if (!edited && (told || found !== undefined)) judge();
+  listen();
+}
 /** Put another state in the place of this one, of another scene too: from a file, or when that is undone. What can be undone stays. */
 function take(it) {
+  if (act) { letGo(); act = draft = null; } // what a finger holds or draws belongs to what was here
   const rest = past, start = !it.edited && !it.world.time; // a problem at its start is still one to be solved
   scene = it.scene;
   p = { ...it.numbers };
@@ -444,6 +458,11 @@ function take(it) {
   else scored = true; // what was begun elsewhere doesn't count
   film.clear();
   edited = it.edited;
+  if (!start && !edited && world.bodies[scene.follow]) { // the picture has come along with it
+    const { x, y } = planarWorld(scene.build(p, playedGuess())).bodies[scene.follow];
+    keep.led = [x, y];
+    follow();
+  }
   running = Boolean(it.running);
   past = rest;
   panel.buttons.undo.disabled = !past.length;
@@ -1036,7 +1055,7 @@ async function bring(file) {
     next = read(await file.text());
   } catch (error) { say(/^This /.test(error.message) ? error.message : 'This file can’t be opened.'); return; }
   const { world: was, ...of } = present();
-  past.push({ ...was, of, judged: { gauge, found, told, scored, streak, measured } });
+  past.push({ ...was, of, whole: gathered() });
   if (past.length > 40) past.shift();
   take(next);
   say('Opened. Undo brings back what was here.');

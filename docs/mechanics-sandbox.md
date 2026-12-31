@@ -140,7 +140,7 @@ solves five of them by numbers and gets the same.
 ## Save a scene and open it again
 
 **Save the scene**, among the canvas settings, gives a file with everything in the picture: the scene, its numbers, your guess, and every thing with its place and speed at that moment. **Open a saved
-scene** brings it back, or drop the file on the picture. Undo then returns to what was there before. A link holds the same, but only up to 7000 characters, with seven digits of each number. A file has no
+scene** brings it back, or drop the file on the picture. Undo then returns to what was there before, with the last seconds on the slider, the trails and the graph. A link holds the same, but only up to 7000 characters, with seven digits of each number. A file has no
 such limit and keeps every digit.
 
 The file is JSON. Its first lines can be read and changed by hand:
