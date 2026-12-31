@@ -12,8 +12,8 @@ that flips with water in it. Motion can start from forces, from a Lagrangian or 
   out after you guess the answer.
 - [Catching an inverted oscillator](docs/inverted-oscillator.md): balance a cat on a pole.
 
-Build the unpublished pages with `node tools/site.mjs OUT` and serve `OUT/` over HTTP.
-Open `lab/mechanics-sandbox/` or `lab/inverted-oscillator/` to start. The [contributor guide](docs/contributing.md#adding-a-lab) explains how to add a lab.
+They run at <https://tonyxtyan.github.io/CMKit/>. To see a change first, build the pages with `node tools/site.mjs OUT` and
+serve `OUT/` over HTTP. The [contributor guide](docs/contributing.md#adding-a-lab) explains how to add a lab.
 
 ## Planned scope
 
