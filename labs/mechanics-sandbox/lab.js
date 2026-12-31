@@ -46,7 +46,7 @@ function load(id, numbers) {
 function begin(from = null) {
   world = from ? thaw(from, planarWorld) : planarWorld(scene.build(p, playedGuess()));
   keep = {};
-  ends = scrub = null;
+  ends = scrub = wanted = null; // a time that was asked for just before belongs to what was here
   measured = 0;
   if (!from) film.clear();
   record = [];
