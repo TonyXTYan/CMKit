@@ -1,5 +1,16 @@
 <link rel="stylesheet" href="../../js/lab-panel/panel.css">
 <style>
+/* Low rows in the Academic style, as in panel.css. */
+@media (pointer: fine) {
+  [data-look="academic"] .demo :is(.panel, .lab-tools) :is(.guess, .made, .ticks) { gap: 6px; margin-top: 6px; font-size: 14px; }
+  [data-look="academic"] .demo .panel .guess input { min-height: 28px; font-size: 15px; }
+  [data-look="academic"] .demo .ticks button { min-height: 28px; padding: 2px 9px; }
+  [data-look="academic"] .demo .panel .verdict { margin-top: 6px; padding: 8px 10px; }
+  [data-look="academic"] .demo .panel .verdict b { font-size: 16px; }
+  [data-look="academic"] .demo .panel .verdict dl { margin-top: 4px; font-size: 14px; }
+  [data-look="academic"] .demo #thing:not(:empty) + #its { margin-top: 10px; }
+  [data-look="academic"] .demo #its > .row { margin-top: 6px; }
+}
 .demo .piece { position: absolute; top: 10px; left: 50%; display: flex; gap: 4px; max-width: calc(100% - 16px); padding: 4px; color: var(--ink); background: var(--sheet, var(--paper)); border: 1px solid var(--edge, var(--line)); border-radius: var(--corner); transform: translateX(-50%); }
 .demo .piece.low { top: auto; bottom: calc(var(--strip, 60px) + 10px); }
 .demo .piece button { padding: 6px 10px; font-size: 15px; white-space: nowrap; }
