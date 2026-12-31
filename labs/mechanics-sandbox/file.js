@@ -57,7 +57,7 @@ const world = thing({
   pools: some(thing({ x: place, bottom: any, level: any, volume: more, density: size, drag: more }, 'x', 'bottom', 'level', 'volume'), 0, 50),
 }, 'bodies');
 // What `freeze` gives. The last ones are what some scenes write down for themselves.
-const frozen = thing({ all: world, time: from(0, 1e9), forces: some(some(from(-1e9, 1e9), 3, 3), 0, 3000), seen: any, memo: any, next: any, way: some(place, 0, 1e5), pushed: yes, held: yes, apart: from(0, 10) }, 'all', 'time');
+const frozen = thing({ all: world, time: from(0, 1e9), forces: some(some(from(-1e9, 1e9), 3, 3), 0, 3000), seen: any, memo: any, next: any, way: some(place, 0, 1e5), pushed: yes, held: yes, apart: more }, 'all', 'time');
 
 // What is joined is together, but for a rope, say, that a motor winds in against something that is stuck: it gives way a little more each second. Things that first
 // have to be pulled together from a metre away or more could keep the page busy for minutes. So a world that has come further apart than this says so itself.
@@ -73,11 +73,11 @@ const gap = all => {
   }
   return worst;
 };
-/** A frozen world as it can go into a file or a link: whatever state a scene has come to, it can be opened again. */
+/** A frozen world as it can go into a file or a link: whatever state a scene has come to, it can be opened again. A tenth more leaves room for the seven digits of a link. */
 export function honest(it) {
   let apart = 0;
   try { apart = gap(it.all); } catch { /* it isn't a world, which `read` says in words */ }
-  return apart > APART * 0.9 ? { ...it, apart: apart * 1.01 } : it;
+  return apart > APART * 0.9 ? { ...it, apart: apart * 1.1 } : it;
 }
 
 const trial = (it, scene, numbers) => {

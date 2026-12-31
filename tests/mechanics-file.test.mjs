@@ -131,6 +131,10 @@ test('a rope that a motor winds in against something stuck can still be saved, h
   rope.rest -= 0.5;
   rope.measure(); // as if it had gone on for very long
   const far = same();
-  assert.ok(far.apart > 0.5 && far.apart < 0.65, `${far.apart} m`);
+  assert.ok(far.apart > 0.5 && far.apart < 0.7, `${far.apart} m`);
+  assert.ok(sound(JSON.parse(JSON.stringify(far, (key, value) => typeof value === 'number' ? Number(value.toPrecision(7)) : value)), scene, p)); // as a link has it
   assert.throws(() => sound({ ...far, apart: undefined }, scene, p)); // without its word for it, no file is opened with that
+  rope.rest -= 20;
+  rope.measure();
+  assert.ok(same().apart > 20);
 });
