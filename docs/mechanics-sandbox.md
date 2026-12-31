@@ -158,7 +158,7 @@ The file is JSON. Its first lines can be read and changed by hand:
 ```
 
 `world.all` is a description of a world, which `planarWorld` builds as it is. Where `edited` is false and the time is 0, the lab builds the scene
-from its numbers instead, so a problem can still be guessed.
+from its numbers instead, so a problem can still be guessed. One that was saved on the way goes on from there, but its guess doesn’t count.
 
 [`file.js`](../labs/mechanics-sandbox/file.js) writes and reads these files. A file can come from anyone, so every number has to be in its range, every name has to be one that the sandbox knows, what is
 joined has to touch, and the world has to be built and take three steps. If not, nothing is opened. What a link holds goes through the same check.

@@ -435,9 +435,11 @@ function take(it) {
   sliders();
   words();
   begin(start ? null : it.world);
+  if (start) world.bodies.forEach((b, i) => { b.given.trail = it.world.all.bodies[i]?.trail; }); // the one thing that can be set without changing the scene
+  else scored = true; // what was begun elsewhere doesn't count
   film.clear();
-  edited = !start;
-  running = false;
+  edited = it.edited;
+  running = Boolean(it.running);
   past = rest;
   panel.buttons.undo.disabled = !past.length;
   pack();
@@ -1013,7 +1015,7 @@ async function give(name, text) {
   return true;
 }
 /** All that there is, at the time that is asked for. */
-const present = () => { arrive(); return { scene, numbers: { ...p }, guess: guessOf(), edited, world: freeze(world) }; };
+const present = () => { arrive(); return { scene, numbers: { ...p }, guess: guessOf(), edited, running, world: freeze(world) }; };
 byId('keep').onclick = async () => {
   const two = n => String(n).padStart(2, '0'), at = new Date(), day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`;
   byId('keep').disabled = true;

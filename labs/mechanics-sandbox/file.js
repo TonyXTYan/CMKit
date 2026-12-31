@@ -57,7 +57,7 @@ const world = thing({
   pools: some(thing({ x: place, bottom: any, level: any, volume: more, density: size, drag: more }, 'x', 'bottom', 'level', 'volume'), 0, 50),
 }, 'bodies');
 // What `freeze` gives. The last ones are what some scenes write down for themselves.
-const frozen = thing({ all: world, time: from(0, 1e9), forces: some(some(from(-1e9, 1e9), 3, 3), 0, 3000), seen: any, memo: any, next: any, way: any, pushed: yes, held: yes }, 'all', 'time');
+const frozen = thing({ all: world, time: from(0, 1e9), forces: some(some(from(-1e9, 1e9), 3, 3), 0, 3000), seen: any, memo: any, next: any, way: some(place, 0, 1e5), pushed: yes, held: yes }, 'all', 'time');
 
 const trial = (it, scene, numbers) => {
   need(!it.forces || it.forces.length === it.all.bodies.length);
@@ -86,8 +86,8 @@ export function sound(it, scene, numbers) {
 // --- to a file and back ---------------------------------------------------------------------------------------------------
 /** The text of a file. `it` = { scene, numbers, guess, edited, world }, where the world is frozen. It fails for a world that no file could bring back. */
 export function write({ scene, numbers, guess = null, edited = false, world: it }) {
-  const { way, ...rest } = it, head = JSON.stringify({ format: FORMAT, version: VERSION, scene: scene.id, numbers, guess, edited }, null, 2);
-  const text = `${head.slice(0, -2)},\n  "world": ${JSON.stringify(rest)}\n}\n`; // the numbers can be read by eye, and the world takes one line
+  const head = JSON.stringify({ format: FORMAT, version: VERSION, scene: scene.id, numbers, guess, edited }, null, 2);
+  const text = `${head.slice(0, -2)},\n  "world": ${JSON.stringify(it)}\n}\n`; // the numbers can be read by eye, and the world takes one line
   read(text);
   return text;
 }

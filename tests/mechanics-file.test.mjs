@@ -69,7 +69,7 @@ test('a file that isn’t right is refused, with words that say why', () => {
     it => { it.world.all.bodies[0].face = '<img>'; }, it => { it.world.all.bodies[0].unknown = 1; }, it => { it.world.all.bodies = Array(4000).fill(it.world.all.bodies[0]); },
     it => { it.world.all.joints[0].kind = 'glue'; }, it => { it.world.all.joints[0].b.body = 'nobody'; }, it => { it.world.all.joints.push({ kind: 'rope' }); }, it => { it.world.all.joints.find(j => j.kind === 'pin').a.at[0] += 1; }, it => { it.world.all.joints.find(j => j.kind === 'rope').slack = -1; }, it => { it.world.all.joints.find(j => j.most !== undefined).most = -1000; }, it => { it.world.all.springs[0].k = null; },
     it => { it.world.all.springs[0].a = 3; }, it => { it.world.all.motors[0].body = 'nobody'; }, it => { it.world.all.pools[0].x = [1, 0]; }, it => { it.world.all.lamps = [{ at: [0, 0] }]; }, it => { it.world.all.lamps = 4; },
-    it => { it.world.seen = 'a'; }, it => { it.world.pushed = 1; }, it => JSON.stringify(it).replace('"world":{', '"world":{"__proto__":{"a":1},'),
+    it => { it.world.seen = 'a'; }, it => { it.world.pushed = 1; }, it => { it.world.way = 3; }, it => { it.world.way = [[0]]; }, it => JSON.stringify(it).replace('"world":{', '"world":{"__proto__":{"a":1},'),
   ];
   for (const change of damage) says(/^This file is damaged, so it can’t be opened\.$/, change);
   const key = Object.keys(other.numbers)[0];
@@ -79,8 +79,20 @@ test('a file that isn’t right is refused, with words that say why', () => {
   assert.equal({}.a, undefined);
 });
 
+test('what a scene has drawn on its way comes back too', () => {
+  const scene = sceneOf('thrown'), p = starting(scene), w = planarWorld(scene.build(p, 1));
+  for (let i = 0; i < 40 && !(w.way?.length > 5); i++) { onward(w, scene, p, 60); scene.marks(p, w); }
+  assert.ok(w.way.length > 5);
+  assert.deepEqual(read(write({ scene, numbers: p, world: freeze(w) })).world.way, w.way);
+});
+
 test('a shape with no area is refused, and is not taken for a body that nothing holds', () => {
   for (const polygon of [[[0, 0], [1, 1], [2, 2]], [[0, 0], [1, 0], [0, 0], [1, 0]], [[0, 0], [1e-8, 0], [0, 1e-8]]]) assert.throws(() => planarWorld({ bodies: [{ shape: { polygon } }] }), RangeError);
+  // A small one far from its origin has one, whichever way round and with a dent or not.
+  for (const polygon of [[[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]], [[0, 0], [0.2, 0], [0.2, 0.2], [0.1, 0.05], [0, 0.2]]]) for (const order of [polygon, [...polygon].reverse()]) {
+    const [here, far] = [0, 1e7].map(d => planarWorld({ bodies: [{ shape: { polygon: order.map(([x, y]) => [x + d, y + d]) }, density: 1 }] }).bodies[0]);
+    assert.ok(Math.abs(far.m / here.m - 1) < 1e-6, `${far.m} ${here.m}`);
+  }
 });
 
 test('a world that no file could bring back isn’t saved', () => {
