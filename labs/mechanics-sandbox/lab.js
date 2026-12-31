@@ -3,6 +3,7 @@ import { ICONS, labPanel } from '../../js/lab-panel/panel.js';
 import { planarWorld, pointOf, localPoint } from '../../js/planar.js';
 import { draw, fitView, keepUp } from './draw.js';
 import { apart, twins } from './everything.js';
+import { LARGEST, read, sound, write } from './file.js';
 import { looks, mix } from './looks.js';
 import { endAt as endNear, endsOf, freeze, gripOf, shifted, thaw, together, turnedAbout } from './move.js';
 import { show as number } from './practice.js';
@@ -45,7 +46,7 @@ function load(id, numbers) {
 function begin(from = null) {
   world = from ? thaw(from, planarWorld) : planarWorld(scene.build(p, playedGuess()));
   keep = {};
-  ends = scrub = null;
+  ends = scrub = wanted = null; // a time that was asked for just before belongs to what was here
   measured = 0;
   if (!from) film.clear();
   record = [];
@@ -416,12 +417,57 @@ function save() {
 function undo() {
   const last = past.pop();
   if (!last) return;
+  if (last.of) {
+    take({ ...last.of, world: last });
+    back(last.whole);
+    return;
+  }
   const rest = past;
   begin(last);
   film.cut(last.time);
   past = rest;
   panel.buttons.undo.disabled = !past.length;
   touched(false);
+}
+/** All that a scene has gathered while it ran, to put back when somebody returns to it: its last seconds, its trails and its graph too. Nothing touches the old world meanwhile. */
+const gathered = () => ({ world, keep, scrub, record, echo, picked, view: { ...view }, size, kind: byId('which').value, film: film.out(), judged: { gauge, found, told, scored, streak, measured } });
+function back(it) {
+  ({ world, keep, scrub, echo } = it);
+  film.put(it.film);
+  if (`${it.size}` === `${size}`) view = it.view;
+  byId('which').value = it.kind;
+  graph.hidden = !it.kind;
+  pick(it.picked);
+  record = it.record;
+  ({ gauge, found, told, scored, streak, measured } = it.judged); // a problem goes on where it was, and counts as it would have
+  if (!edited && (told || found !== undefined)) judge();
+  listen();
+}
+/** Put another state in the place of this one, of another scene too: from a file, or when that is undone. What can be undone stays. */
+function take(it) {
+  if (act) { letGo(); act = draft = null; } // what a finger holds or draws belongs to what was here
+  const rest = past, start = !it.edited && !it.world.time; // a problem at its start is still one to be solved
+  scene = it.scene;
+  p = { ...it.numbers };
+  byId('guess').value = it.guess ?? '';
+  own = '';
+  sliders();
+  words();
+  begin(start ? null : it.world);
+  if (start) world.bodies.forEach((b, i) => { b.given.trail = it.world.all.bodies[i]?.trail; }); // the one thing that can be set without changing the scene
+  else scored = true; // what was begun elsewhere doesn't count
+  film.clear();
+  edited = it.edited;
+  if (!start && !edited && world.bodies[scene.follow]) { // the picture has come along with it
+    const { x, y } = planarWorld(scene.build(p, playedGuess())).bodies[scene.follow];
+    keep.led = [x, y];
+    follow();
+  }
+  running = Boolean(it.running);
+  past = rest;
+  panel.buttons.undo.disabled = !past.length;
+  pack();
+  buttons();
 }
 function touched(keeps = true) {
   edited = true;
@@ -963,10 +1009,63 @@ async function keepLink(now) {
 }
 async function unpack(text) {
   const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+  const plain = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  if (plain.length > LARGEST) throw new Error('too large');
+  const it = JSON.parse(plain);
+  return sound(it.all ? it : { all: it, time: 0 }, scene, p); // the first links had only what is there
 }
 const link = () => new URLSearchParams({ scene: scene.id, ...Object.fromEntries(Object.entries(p).map(([key, value]) => [`n-${key}`, value])), ...panel.link(), ...(edited && own ? { own } : {}) }).toString();
 const tooMuch = () => edited && (!fresh(performance.now()) ? 'One moment, and try again' : own === null ? 'This browser can’t pack what you built' : own.length > 7000 ? 'This one is too big for a link' : '');
+
+// --- files --------------------------------------------------------------------------------------------------------------
+let quiet = 0;
+/** A few words over the picture, for a moment. */
+function say(words) {
+  const it = byId('news');
+  it.textContent = words;
+  it.classList.add('on');
+  clearTimeout(quiet);
+  quiet = setTimeout(() => it.classList.remove('on'), 4000);
+}
+/** Gives the visitor a file. A page inside another one may have its own way, `labSave`, which says whether the file was kept. */
+async function give(name, text) {
+  const blob = new Blob([text], { type: 'application/json' });
+  if (globalThis.labSave) return globalThis.labSave(name, blob);
+  const it = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  document.body.append(it);
+  it.click();
+  it.remove();
+  setTimeout(() => URL.revokeObjectURL(it.href), 60000);
+  return true;
+}
+/** All that there is, at the time that is asked for. */
+const present = () => { arrive(); return { scene, numbers: { ...p }, guess: guessOf(), edited, running, world: freeze(world) }; };
+byId('keep').onclick = async () => {
+  const two = n => String(n).padStart(2, '0'), at = new Date(), day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`;
+  byId('keep').disabled = true;
+  try { if (!await give(`sandbox-${scene.id}-${day}.json`, write(present()))) say('Nothing was saved.'); } catch { say('This scene couldn’t be saved.'); }
+  byId('keep').disabled = false;
+};
+async function bring(file) {
+  if (!file) return;
+  let next;
+  // A file that is wrong anywhere leaves what is here as it was.
+  try {
+    if (file.size > 4 * LARGEST) throw new Error('This file is too large for the sandbox.');
+    next = read(await file.text());
+  } catch (error) { say(/^This /.test(error.message) ? error.message : 'This file can’t be opened.'); return; }
+  const { world: was, ...of } = present();
+  past.push({ ...was, of, whole: gathered() });
+  if (past.length > 40) past.shift();
+  take(next);
+  say('Opened. Undo brings back what was here.');
+}
+byId('bring').onclick = () => byId('file').click();
+byId('file').onchange = event => { bring(event.target.files[0]); event.target.value = ''; };
+const stage = canvas.parentElement, carries = event => [...event.dataTransfer?.types ?? []].includes('Files');
+stage.addEventListener('dragover', event => { if (carries(event)) { event.preventDefault(); stage.classList.add('over'); } });
+stage.addEventListener('dragleave', event => { if (!stage.contains(event.relatedTarget)) stage.classList.remove('over'); });
+stage.addEventListener('drop', event => { stage.classList.remove('over'); if (carries(event)) { event.preventDefault(); bring(event.dataTransfer.files[0]); } });
 
 // --- start --------------------------------------------------------------------------------------------------------------
 panel = labPanel(root, {
@@ -982,7 +1081,7 @@ use('grab');
   const wish = sceneOf(query.get('scene')), numbers = {};
   for (const [key, [, , low, high]] of Object.entries(wish?.sliders ?? {})) { const value = Number(query.get(`n-${key}`)); if (query.has(`n-${key}`) && value >= low && value <= high) numbers[key] = value; }
   load(wish?.id ?? scenes[0].id, numbers);
-  if (query.get('own')) unpack(query.get('own')).then(it => { begin(it.all ? it : { all: it, time: 0 }); /* the first links had only what is there */ film.clear(); edited = true; own = query.get('own'); running = false; buttons(); }).catch(() => { byId('hint').textContent = 'The link was cut off, so this is the scene as it starts.'; });
+  if (query.get('own')) unpack(query.get('own')).then(it => { begin(it); film.clear(); edited = true; own = query.get('own'); running = false; buttons(); }).catch(() => { byId('hint').textContent = 'The link was cut off, so this is the scene as it starts.'; });
 }
 document.addEventListener('visibilitychange', () => { before = performance.now(); });
 before = performance.now();

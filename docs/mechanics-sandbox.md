@@ -137,6 +137,32 @@ equations of motion or balance. That covers all of the formulas but the plain on
 the floating block, Snell's law, the turntable and Foucault's pendulum. An optional [Wolfram Language script](../tests/planar.wl)
 solves five of them by numbers and gets the same.
 
+## Save a scene and open it again
+
+**Save the scene**, among the canvas settings, gives a file with everything in the picture: the scene, its numbers, your guess, and every thing with its place and speed at that moment. **Open a saved
+scene** brings it back, or drop the file on the picture. Undo then returns to what was there before, with the last seconds on the slider, the trails and the graph. A link holds the same, but only up to 7000 characters, with seven digits of each number. A file has no
+such limit and keeps every digit.
+
+The file is JSON. Its first lines can be read and changed by hand:
+
+```json
+{
+  "format": "cmkit-sandbox",
+  "version": 1,
+  "scene": "pendulum",
+  "numbers": { "length": 2, "angle": 60 },
+  "guess": null,
+  "edited": false,
+  "world": { "all": { "gravity": 9.81, "bodies": [] }, "time": 0 }
+}
+```
+
+`world.all` is a description of a world, which `planarWorld` builds as it is. Where `edited` is false and the time is 0, the lab builds the scene
+from its numbers instead, so a problem can still be guessed. One that was saved on the way goes on from there, but its guess doesn’t count.
+
+[`file.js`](../labs/mechanics-sandbox/file.js) writes and reads these files. A file can come from anyone, so every number has to be in its range, every name has to be one that the sandbox knows, what is
+joined has to touch, and the world has to be built and take three steps. If not, nothing is opened. What a link holds goes through the same check.
+
 ## The panel and the canvas
 
 A bar under the picture runs the time: start over, play, one step, the slider back in time, the speed from a tenth to four times, and undo. The settings of the scene, the look, the canvas and what the

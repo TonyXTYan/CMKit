@@ -25,6 +25,9 @@ Choices, with their reasons:
   all that only makes sense with it, so nothing drifts. Joined things that are dragged while the time stands still go where a mass-weighted step puts them (`world.pull`).
 - **The time has a bar under the picture**, with a slider to go back (`tape.js`), because Tony asked for better controls. Settings are at the left and tools at the right, as Joule Box has them, and the picture
   and the panel fill the window as in the other kits.
+- **A scene can be saved as a file and opened again** (`file.js`), because Tony asked on 31 December whether the labs can export and import. A file is what `freeze` gives, whole and in JSON, with the numbers of
+  the scene on lines of their own. Whatever comes from outside, a link too, is checked against a list of every word that a description can have, and the world is built and stepped before it is opened. A
+  test fails when the engine or a scene uses a word that the list lacks. A polygon with no area now stops the engine at once: before, it made a body that kept the page busy for ever.
 - **JavaScript only for now.** The load of a scene is under a third of real time, so Rust or a graphics card would only pay for heaps of
   hundreds of bodies.
 - No scene or picture was copied from Algodoo.
