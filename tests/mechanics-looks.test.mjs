@@ -109,3 +109,41 @@ test('small sums of the looks', () => {
   const { along, half } = lie([0, 0, 8, 6, 5, 10, -3, 4]); // a box 10 by 5 at a slope of 3 in 4
   assert.ok(Math.abs(Math.tan(along) - 0.75) < 1e-9 && Math.abs(half - 2.5) < 1e-9);
 });
+
+test('the water calms down, however uneven the frames are', () => {
+  const scene = scenes.find(it => it.id === 'toybox'), high = [];
+  for (const frames of [[1 / 60], [1 / 60, 1 / 60, 1 / 30], [1 / 120, 1 / 120, 1 / 60, 1 / 20]]) {
+    const p = starting(scene), world = planarWorld(scene.build(p)), keep = {};
+    let time = 0, highest = 0;
+    for (let i = 0; time < 8; i++) {
+      const passed = frames[i % frames.length];
+      for (time += passed; world.time < time;) world.step();
+      keepUp(keep, world, passed);
+      const [{ h }] = keep.waves.values();
+      highest = Math.max(highest, ...h);
+      if (time > 3) assert.ok(h.every((it, k) => !k || k === h.length - 1 || Math.abs(h[k - 1] - 2 * it + h[k + 1]) < 0.004), `teeth after ${time.toFixed(1)} s`); // within 2 mm of the middle of its neighbours
+    }
+    const [{ h }] = keep.waves.values();
+    assert.ok(h.every(it => Math.abs(it) < 0.01), 'nearly flat after 8 s');
+    high.push(highest);
+  }
+  assert.ok(Math.min(...high) > 0.05 && Math.max(...high) / Math.min(...high) < 1.2, `the splash is as high on every computer: ${high}`);
+});
+
+test('a cup and a lake of water calm down too', () => {
+  for (const wide of [0.005, 0.03, 0.2, 2, 50, 2000]) {
+    const world = planarWorld({ pools: [{ x: [0, wide], bottom: -wide, level: 0 }], bodies: [{ shape: { disc: wide / 20 }, at: [wide / 3, 0], mass: 1 }] }), keep = {}, [pool] = world.pools, [body] = world.bodies;
+    pool.inside = [{ body }]; // here it is only moved by hand, up and down for the first second
+    let highest = 0, h;
+    for (let i = 0; i < 600; i++) {
+      Object.assign(body, { vx: 0, vy: i < 60 ? 3 * Math.sin(i / 5) : 0 });
+      keepUp(keep, world, [1 / 60, 1 / 30, 1 / 20][i % 3]);
+      h = keep.waves.get(pool).h;
+      assert.ok(h.every(it => Math.abs(it) < 0.13), `${wide} m: ${h}`);
+      highest = Math.max(highest, ...h);
+    }
+    const cell = wide / (h.length - 1), bend = Math.max(...h.slice(1, -1).map((it, k) => Math.abs(h[k] - 2 * it + h[k + 2])));
+    assert.ok(highest > 0, `${wide} m: a splash`);
+    assert.ok(bend < 0.02 * cell, `${wide} m: the surface bends by ${(bend / cell).toFixed(3)} from one cell to the next`);
+  }
+});

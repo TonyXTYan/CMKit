@@ -22,8 +22,9 @@ architecture and no dependency pins beyond this skeleton.
 
 ## Adding a lab
 
-1. Make `labs/<name>/` with `lab.json`, `lab.html`, `lab.js` and `picture.svg` or `picture.webp`. The top of
-   [`tools/pages/site.mjs`](../tools/pages/site.mjs) says what goes in each.
+1. Make `labs/<name>/` with `lab.json`, `lab.html` and `lab.js`. The top of
+   [`tools/pages/site.mjs`](../tools/pages/site.mjs) says what goes in each. Its picture, 640 by 400, goes on the branch
+   `assets-only` as `media/labs/<name>.webp`, and the new commit's number in `assets-only.lock`.
 2. Add its title, area, level, tags and related labs under `labs` in [`kit.json`](../kit.json). Its `area` is one of `areas` there.
    With the first lab, take `soon` out and let `can` and `use` say what the kit can do now.
 3. A large lab takes its panel, looks and canvas from [`js/lab-panel/`](../js/lab-panel/README.md), so that the labs of all kits work alike.
@@ -43,7 +44,9 @@ from these.
 - Pages: every change of `main` goes online at <https://tonyxtyan.github.io/CMKit/>, through `.github/workflows/pages.yml`. Its look is shared by all the kits and kept on the branch `labs-shared` of
   [TonyXTYan.github.io](https://github.com/TonyXTYan/TonyXTYan.github.io). `tools/pages/` is a copy of it at one commit.
   Change it there, then run `node tools/pages/take.mjs CHECKOUT COMMIT`. Don't copy the pages of a sibling kit.
-- Pictures, video and other large files go on a detached `assets-only` branch that is never merged into `main`.
+- Pictures, video and other large files go on the detached branch `assets-only`, which is never merged into `main`.
+  `assets-only.lock` names the commit that the site and the page of all kits take. Only add commits to that branch.
+  `tools/site.mjs` and its tests fetch the pictures into `labs/`, where git ignores them.
 - Start with the index, `.ai/memory/MEMORY.md`, and open only what the task needs. Open questions stay in
   `.ai/memory/project_<topic>.md`. When Tony asks for or accepts a decision, record it with its reason in
   `.ai/memory/results/<yyyy-mm-dd>-<topic>.md`, with `date` and `status: settled` in the front matter, and

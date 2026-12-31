@@ -154,7 +154,7 @@ The panel, the looks and the canvas are in [`js/lab-panel/`](../js/lab-panel/REA
 The menu Look changes how things are drawn, and nothing else. [`js/lab-panel/looks.js`](../js/lab-panel/looks.js) holds them, each with a dark and a light theme, and
 [`looks.js`](../labs/mechanics-sandbox/looks.js) of the sandbox adds the colours of what only mechanics draws:
 
-- **Chalk and paper**: a blackboard in the dark, squared paper in the light. What cannot move is hatched, as in a textbook.
+- **Chalk and paper**: a dark grey board in the dark, squared paper in the light. What cannot move is hatched, as in a textbook.
 - **Toys**: painted wood and plastic with a shadow behind it.
 - **Brass and mahogany**: like the instruments that mechanics used to be shown with. Turned metal shines in wedges that stay put while the wheel turns.
 - **Plain**: flat colours.

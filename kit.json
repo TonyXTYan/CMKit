@@ -8,7 +8,7 @@
   {"n": 146, "what": "theorems proved in Lean", "at": "tree/main/lean"},
   {"n": 16, "what": "topics worked out again in SymPy", "at": "tree/main/symbolic"}
  ],
- "pictures": {"*": "labs/*/picture"},
+ "pictures": {"*": "media/labs/*"},
  "areas": {
   "Newton’s laws and conservation": "Forces and motion, and what stays the same.",
   "Oscillations": "Springs, pendulums and the waves that they make together.",

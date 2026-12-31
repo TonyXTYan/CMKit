@@ -8,6 +8,7 @@ Index of active memory files. One line per file.
 
 ## Results (`results/`)
 
+- [Pictures away from `main`, and a grey board](results/2026-12-31-pictures-and-board.md): `assets-only` has every picture, and Chalk and paper is dark grey (31 Dec 2026, settled).
 - [Public site](results/2026-12-31-public-site.md): the labs are online, and `main` is what visitors see (31 Dec 2026, settled).
 - [Mechanics sandbox](results/2026-12-30-mechanics-sandbox.md): what Tony asked for, and the choices behind the planar engine (30 Dec 2026, settled).
 - [Coupled stability](results/2026-12-30-coupled-stability.md) records the scope of the two-oscillator calculation (30 Dec 2026, settled).
