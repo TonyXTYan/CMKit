@@ -137,9 +137,11 @@ equations of motion or balance. That covers all of the formulas but the plain on
 the floating block, Snell's law, the turntable and Foucault's pendulum. An optional [Wolfram Language script](../tests/planar.wl)
 solves five of them by numbers and gets the same.
 
-## Save a scene and open it again
+## Share a scene, save it and open it again
 
-**Save the scene**, among the canvas settings, gives a file with everything in the picture: the scene, its numbers, your guess, and every thing with its place and speed at that moment. **Open a saved
+**Share and save** in the panel has everything that leaves the sandbox or comes back: a link, the picture as a PNG, and a file.
+
+**Save the scene** gives a file with everything in the picture: the scene, its numbers, your guess, and every thing with its place and speed at that moment. **Open a
 scene** brings it back, or drop the file on the picture. Undo then returns to what was there before, with the last seconds on the slider, the trails and the graph. A link holds the same, but only up to 7000 characters, with seven digits of each number. A file has no
 such limit and keeps every digit.
 

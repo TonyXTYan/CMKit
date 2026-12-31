@@ -1018,54 +1018,15 @@ const link = () => new URLSearchParams({ scene: scene.id, ...Object.fromEntries(
 const tooMuch = () => edited && (!fresh(performance.now()) ? 'One moment, and try again' : own === null ? 'This browser can’t pack what you built' : own.length > 7000 ? 'This one is too big for a link' : '');
 
 // --- files --------------------------------------------------------------------------------------------------------------
-let quiet = 0;
-/** A few words over the picture, for a moment. */
-function say(words) {
-  const it = byId('news');
-  it.textContent = words;
-  it.classList.add('on');
-  clearTimeout(quiet);
-  quiet = setTimeout(() => it.classList.remove('on'), 4000);
-}
-/** Gives the visitor a file. A page inside another one may have its own way, `labSave`, which says whether the file was kept. */
-async function give(name, text) {
-  const blob = new Blob([text], { type: 'application/json' });
-  if (globalThis.labSave) return globalThis.labSave(name, blob);
-  const it = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
-  document.body.append(it);
-  it.click();
-  it.remove();
-  setTimeout(() => URL.revokeObjectURL(it.href), 60000);
-  return true;
-}
 /** All that there is, at the time that is asked for. */
 const present = () => { arrive(); return { scene, numbers: { ...p }, guess: guessOf(), edited, running, world: freeze(world) }; };
-byId('keep').onclick = async () => {
-  const two = n => String(n).padStart(2, '0'), at = new Date(), day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`;
-  byId('keep').disabled = true;
-  try { if (!await give(`sandbox-${scene.id}-${day}.json`, write(present()))) say('Nothing was saved.'); } catch { say('This scene couldn’t be saved.'); }
-  byId('keep').disabled = false;
-};
-async function bring(file) {
-  if (!file) return;
-  let next;
-  // A file that is wrong anywhere leaves what is here as it was.
-  try {
-    if (file.size > 4 * LARGEST) throw new Error('This file is too large for the sandbox.');
-    next = read(await file.text());
-  } catch (error) { say(/^This /.test(error.message) ? error.message : 'This file can’t be opened.'); return; }
-  const { world: was, ...of } = present();
+/** Take what a file holds. One that is wrong anywhere throws here, before anything has changed. */
+function bring(text) {
+  const next = read(text), { world: was, ...of } = present();
   past.push({ ...was, of, whole: gathered() });
   if (past.length > 40) past.shift();
   take(next);
-  say('Opened. Undo brings back what was here.');
 }
-byId('bring').onclick = () => byId('file').click();
-byId('file').onchange = event => { bring(event.target.files[0]); event.target.value = ''; };
-const stage = canvas.parentElement, carries = event => [...event.dataTransfer?.types ?? []].includes('Files');
-stage.addEventListener('dragover', event => { if (carries(event)) { event.preventDefault(); stage.classList.add('over'); } });
-stage.addEventListener('dragleave', event => { if (!stage.contains(event.relatedTarget)) stage.classList.remove('over'); });
-stage.addEventListener('drop', event => { stage.classList.remove('over'); if (carries(event)) { event.preventDefault(); bring(event.dataTransfer.files[0]); } });
 
 // --- start --------------------------------------------------------------------------------------------------------------
 panel = labPanel(root, {
@@ -1073,6 +1034,7 @@ panel = labPanel(root, {
   scenes: { open: all.open, previous: () => go(-1), next: () => go(1) },
   time: { play, again, step: single, undo, speed: () => {}, seek },
   keys: { g: () => byId('snap').click() },
+  share: { link: () => link(), why: () => tooMuch(), name: () => `sandbox-${scene.id}`, save: () => write(present()), open: bring, picture: () => paint(), most: 4 * LARGEST, words: { save: 'Save the scene', open: 'Open a scene', opened: 'Opened. Undo brings back what was here.' } },
   change: what => { if (what === 'size') { if (panel) resized(); } else paint(); },
 });
 size = panel.size;

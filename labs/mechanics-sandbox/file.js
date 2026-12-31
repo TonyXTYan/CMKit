@@ -61,7 +61,9 @@ const frozen = thing({ all: world, time: from(0, 1e9), forces: some(some(from(-1
 
 const trial = (it, scene, numbers) => {
   need(!it.forces || it.forces.length === it.all.bodies.length);
-  need(new Set(it.all.bodies.map(b => b.name)).size === it.all.bodies.length);
+  const names = new Set(it.all.bodies.map(b => b.name));
+  need(names.size === it.all.bodies.length);
+  need((it.all.lamps ?? []).every(lamp => lamp.body === undefined || lamp.body === null || names.has(lamp.body))); // nothing asks for a lamp's body before it is drawn
   try {
     // What is joined was together when it was saved. Things that first have to be pulled together from afar could keep the page busy for minutes.
     const loose = planarWorld({ ...it.all, joints: [], springs: [], gases: [], motors: [] });

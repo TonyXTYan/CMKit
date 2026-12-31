@@ -68,7 +68,7 @@ test('a file that isn’t right is refused, with words that say why', () => {
     it => { it.world.all.bodies[0].label = 'a'.repeat(500); }, it => { it.world.all.bodies[0].label = {}; }, it => { it.world.all.bodies[0].teeth = 1e9; }, it => { it.world.all.bodies[0].trail = true; it.world.all.bodies[0].trailLength = 1e12; },
     it => { it.world.all.bodies[0].face = '<img>'; }, it => { it.world.all.bodies[0].unknown = 1; }, it => { it.world.all.bodies = Array(4000).fill(it.world.all.bodies[0]); },
     it => { it.world.all.joints[0].kind = 'glue'; }, it => { it.world.all.joints[0].b.body = 'nobody'; }, it => { it.world.all.joints.push({ kind: 'rope' }); }, it => { it.world.all.joints.find(j => j.kind === 'pin').a.at[0] += 1; }, it => { it.world.all.joints.find(j => j.kind === 'rope').slack = -1; }, it => { it.world.all.joints.find(j => j.most !== undefined).most = -1000; }, it => { it.world.all.springs[0].k = null; },
-    it => { it.world.all.springs[0].a = 3; }, it => { it.world.all.motors[0].body = 'nobody'; }, it => { it.world.all.pools[0].x = [1, 0]; }, it => { it.world.all.lamps = [{ at: [0, 0] }]; }, it => { it.world.all.lamps = 4; },
+    it => { it.world.all.springs[0].a = 3; }, it => { it.world.all.motors[0].body = 'nobody'; }, it => { it.world.all.pools[0].x = [1, 0]; }, it => { it.world.all.lamps = [{ at: [0, 0] }]; }, it => { it.world.all.lamps = 4; }, it => { it.world.all.lamps[0].body = 'nobody'; },
     it => { it.world.seen = 'a'; }, it => { it.world.pushed = 1; }, it => { it.world.way = 3; }, it => { it.world.way = [[0]]; }, it => JSON.stringify(it).replace('"world":{', '"world":{"__proto__":{"a":1},'),
   ];
   for (const change of damage) says(/^This file is damaged, so it can’t be opened\.$/, change);
