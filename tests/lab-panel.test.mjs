@@ -1,7 +1,7 @@
 // The panel that the labs share: the sizes of the picture, what a link may say, and a copy in another kit.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -70,4 +70,32 @@ test('a copy in another kit is checked against its pin', () => {
     writeFileSync(join(to, 'panel.js'), '// changed by hand');
     assert.throws(() => execFileSync('node', [join(to, 'take.mjs'), '--check'], { stdio: 'pipe' }), /panel\.js/);
   } finally { rmSync(copy, { recursive: true }); }
+});
+
+// A page of the kit brings the style sheets of tools/pages along, and Academic is the stronger one there. A rule of theirs that asks for nothing but classes that a lab has too would
+// change the lab: `.kit` once was the column of the tools here and a card of the front page there.
+test('no style sheet of the pages styles a class of the panel or of a lab', () => {
+  const bare = css => css.replace(/\/\*[\s\S]*?\*\//g, ''), named = text => [...text.matchAll(/\.([a-z][\w-]*)/g)].map(it => it[1]);
+  const selectors = css => [...bare(css).matchAll(/([^{};]+)\{/g)].map(it => it[1].trim()).filter(it => it && !it.startsWith('@'));
+  /** Each selector of a list by itself, and `:is(a, b) c` as `a c` and `b c`. */
+  const each = text => {
+    const open = /:(?:is|where)\(([^()]*)\)/.exec(text);
+    if (open) return open[1].split(',').flatMap(one => each(text.slice(0, open.index) + one.trim() + text.slice(open.index + open[0].length)));
+    return text.replace(/:not\([^()]*\)/g, '').split(',').map(it => it.trim());
+  };
+  const labs = readdirSync(join(folder, '../../labs'), { withFileTypes: true }).filter(it => it.isDirectory()).map(it => join(folder, '../../labs', it.name));
+  const sources = [...readdirSync(folder).map(it => join(folder, it)), ...labs.flatMap(at => readdirSync(at).map(it => join(at, it)))].filter(it => /\.(js|css|html)$/.test(it)).map(it => readFileSync(it, 'utf8'));
+  const own = new Set(sources.flatMap(text => [
+    ...[...text.matchAll(/(?:className(?: =|:)|class=|classList\.\w+\()\s*["'`]([\w -]+)/g)].flatMap(it => it[1].split(' ')),
+    ...(/^\s*(\/\*|<)/.test(text) ? selectors(/<style>([\s\S]*?)<\/style>/.exec(text)?.[1] ?? (text.startsWith('<') ? '' : text)).flatMap(named) : []),
+  ]));
+  for (const name of ['lab-bench', 'lab-tools', 'panel', 'stage', 'bar', 'play', 'which', 'piece']) assert.ok(own.has(name), name);
+  const pages = join(folder, '../../tools/pages'), found = [];
+  for (const file of readdirSync(pages).filter(it => it.endsWith('.css'))) {
+    for (const one of selectors(readFileSync(join(pages, file), 'utf8')).flatMap(each)) {
+      const names = named(one).filter(it => it !== 'lab'); // the page's own name for the place where a lab stands
+      if (names.length && !/#/.test(one) && names.every(it => own.has(it))) found.push(`${file}: ${one}`);
+    }
+  }
+  assert.deepEqual(found, []);
 });
