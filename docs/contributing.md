@@ -38,9 +38,9 @@ from these.
   request. He says when it is merged. Keep changes focused and ask before hard-to-reverse choices.
 - Write in British English. Lasting documentation goes in the README or `docs/`. Call an interactive page a lab.
 - What CMKit says about itself is in [`kit.json`](../kit.json), and in no other place. Its own pages are made from it, and so is the
-  [page of all kits](https://tonyxtyan.github.io/PhysicsKits/), which says that labs are on the way until CMKit has a public site. When Tony
-  opens one, its address goes into `kits.json` on `labs-shared`, and PhysicsKits and the kits take that.
-- Pages: the site isn't published yet. Its look is shared by all the kits and kept on the branch `labs-shared` of
+  [page of all kits](https://tonyxtyan.github.io/PhysicsKits/), which leads to CMKit's code until the address of
+  its site is in `kits.json` on `labs-shared`. PhysicsKits and the kits take that.
+- Pages: every change of `main` goes online at <https://tonyxtyan.github.io/CMKit/>, through `.github/workflows/pages.yml`. Its look is shared by all the kits and kept on the branch `labs-shared` of
   [TonyXTYan.github.io](https://github.com/TonyXTYan/TonyXTYan.github.io). `tools/pages/` is a copy of it at one commit.
   Change it there, then run `node tools/pages/take.mjs CHECKOUT COMMIT`. Don't copy the pages of a sibling kit.
 - Pictures, video and other large files go on a detached `assets-only` branch that is never merged into `main`.
