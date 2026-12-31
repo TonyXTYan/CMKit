@@ -45,7 +45,9 @@ const cross = (ax, ay, bx, by) => ax * by - ay * bx;
 export function convexPieces(points) {
   let p = points.filter((a, i) => hypot(a[0] - points.at(i - 1)[0], a[1] - points.at(i - 1)[1]) > 1e-9);
   if (p.length < 3) throw new RangeError('Expected at least three separate corners');
-  if (polygonArea(p.flat()) < 0) p = p.reverse();
+  const area = polygonArea(p.flat());
+  if (!(abs(area) > 1e-14)) throw new RangeError('Expected a polygon with an area');
+  if (area < 0) p = p.reverse();
   const turn = (a, b, c) => cross(b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]);
   const convex = q => q.every((b, i) => turn(q.at(i - 1), b, q[(i + 1) % q.length]) >= -1e-12);
   if (convex(p)) return [p];
@@ -67,7 +69,9 @@ export function convexPieces(points) {
       if (joined && convex(joined)) { pieces[i] = joined; pieces.splice(j, 1); j = i; }
     }
   }
-  return pieces.filter(q => polygonArea(q.flat()) > 1e-10);
+  const found = pieces.filter(q => polygonArea(q.flat()) > 1e-10);
+  if (!found.length) throw new RangeError('Expected a polygon with an area');
+  return found;
 }
 function join(a, b) {
   for (let i = 0; i < a.length; i++) {

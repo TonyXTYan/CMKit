@@ -19,9 +19,15 @@
 .demo .ticks { gap: 6px; margin-top: 10px; }
 .demo .ticks button { min-height: 40px; padding: 4px 11px; font-size: 14px; }
 .demo #graph { width: 100%; margin-top: 10px; background: var(--well); border-radius: var(--corner); }
+.demo #news { position: absolute; left: 50%; bottom: calc(var(--strip, 60px) + 14px); width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 6px 14px; font-size: 16px; color: var(--ink); background: var(--sheet, var(--paper)); border: 1px solid var(--edge, var(--line)); border-radius: var(--corner); transform: translateX(-50%); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.demo #news.on { opacity: 1; }
+.demo .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.demo .files button { flex: 1 1 auto; }
+.demo .stage.over canvas { outline: 3px dashed currentColor; outline-offset: -6px; }
+@media (prefers-reduced-motion: reduce) { .demo #news { transition: none; } }
 </style>
 <section class="demo lab-bench">
-  <div class="stage"><canvas id="world" tabindex="0" role="img" aria-label="The sandbox"></canvas></div>
+  <div class="stage"><canvas id="world" tabindex="0" role="img" aria-label="The sandbox"></canvas><p id="news" role="status"></p></div>
   <div class="panel">
     <div data-part="scene">
       <h2 id="ask"></h2>
@@ -37,6 +43,10 @@
     <div data-part="settings">
       <div id="thing" hidden></div>
       <div id="its"><div id="sliders"></div><div class="row"><button type="button" id="shuffle">New numbers</button><button type="button" id="nudge" hidden>Nudge something</button></div><p id="felt" aria-live="polite" hidden></p></div>
+    </div>
+    <div data-part="canvas">
+      <div class="files"><button type="button" id="keep" title="A file with everything in the picture, to open again later">Save the scene</button><button type="button" id="bring" title="You can also drop the file on the picture">Open a saved scene</button></div>
+      <input id="file" type="file" accept=".json,application/json" hidden>
     </div>
     <div data-part="readings">
       <h3>See the physics</h3>
