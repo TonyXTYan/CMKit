@@ -8,6 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { canvases, fitCanvas, readCanvas } from '../js/lab-panel/canvas.js';
 import { looks } from '../js/lab-panel/looks.js';
+import { named } from '../js/lab-panel/share.js';
 import { FILES } from '../js/lab-panel/take.mjs';
 import { planarWorld } from '../js/planar.js';
 import { fitView } from '../labs/mechanics-sandbox/draw.js';
@@ -98,6 +99,10 @@ test('no style sheet of the pages styles a class of the panel or of a lab', () =
     }
   }
   assert.deepEqual(found, []);
+});
+
+test('a file is named after what it is and the time by the clock', () => {
+  assert.equal(named('sandbox-pendulum', 'json', new Date(2027, 0, 5, 9, 7)), 'sandbox-pendulum-2027-01-05-0907.json');
 });
 
 test('low rows are for the Academic style and a mouse alone, and none is too low to press', () => {
