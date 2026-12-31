@@ -417,7 +417,12 @@ function save() {
 function undo() {
   const last = past.pop();
   if (!last) return;
-  if (last.of) { take({ ...last.of, world: last }); return; }
+  if (last.of) {
+    take({ ...last.of, world: last });
+    ({ gauge, found, told, scored, measured } = last.judged); // a problem goes on where it was, and counts as it would have
+    if (!edited && (told || found !== undefined)) judge();
+    return;
+  }
   const rest = past;
   begin(last);
   film.cut(last.time);
@@ -1031,7 +1036,7 @@ async function bring(file) {
     next = read(await file.text());
   } catch (error) { say(/^This /.test(error.message) ? error.message : 'This file can’t be opened.'); return; }
   const { world: was, ...of } = present();
-  past.push({ ...was, of });
+  past.push({ ...was, of, judged: { gauge, found, told, scored, measured } });
   if (past.length > 40) past.shift();
   take(next);
   say('Opened. Undo brings back what was here.');
