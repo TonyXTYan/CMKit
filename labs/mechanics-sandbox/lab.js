@@ -419,7 +419,7 @@ function undo() {
   if (!last) return;
   if (last.of) {
     take({ ...last.of, world: last });
-    ({ gauge, found, told, scored, measured } = last.judged); // a problem goes on where it was, and counts as it would have
+    ({ gauge, found, told, scored, streak, measured } = last.judged); // a problem goes on where it was, and counts as it would have
     if (!edited && (told || found !== undefined)) judge();
     return;
   }
@@ -1036,7 +1036,7 @@ async function bring(file) {
     next = read(await file.text());
   } catch (error) { say(/^This /.test(error.message) ? error.message : 'This file can’t be opened.'); return; }
   const { world: was, ...of } = present();
-  past.push({ ...was, of, judged: { gauge, found, told, scored, measured } });
+  past.push({ ...was, of, judged: { gauge, found, told, scored, streak, measured } });
   if (past.length > 40) past.shift();
   take(next);
   say('Opened. Undo brings back what was here.');
