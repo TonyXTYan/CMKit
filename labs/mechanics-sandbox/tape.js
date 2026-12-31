@@ -9,6 +9,9 @@ export function tape(make, { every = 0.25, held = 0.05, long = 20 } = {}) {
     /** The time that `at` should have reached when it ran out of milliseconds, or else null. */
     get short() { return short; },
     clear() { marks = []; dirty = true; },
+    /** The marks, to put back later when the tape has been used for something else. */
+    out() { return { marks: [...marks], dirty }; },
+    put(it) { marks = [...it.marks]; dirty = it.dirty; },
     /** Something was changed by hand: what comes now doesn't follow from the last mark. */
     changed() { dirty = true; },
     /** Take a mark if it is time for one, before a step. `now` takes one whatever the time. */
