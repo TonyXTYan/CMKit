@@ -636,18 +636,22 @@ export function keepUp(keep, world, dt) {
   for (const body of keep.trails.keys()) if (!world.bodies.includes(body)) keep.trails.delete(body);
   for (const pool of world.pools) {
     const wide = pool.x1 - pool.x0, n = min(240, max(40, Math.round(wide * 24)));
-    if (!keep.waves.has(pool)) keep.waves.set(pool, { h: new Float64Array(n), v: new Float64Array(n) });
-    const { h, v } = keep.waves.get(pool), cell = wide / (n - 1);
-    for (const { body } of pool.inside) if (body.y1 > pool.level) {
-      const half = max(cell, (body.x1 - body.x0) / 2), side = hypot(body.vx, body.vy);
-      if (side < 0.02) continue;
-      const from = max(1, Math.floor((body.x - 1.3 * half - pool.x0) / cell)), to = min(n - 2, Math.ceil((body.x + 1.3 * half - pool.x0) / cell));
-      for (let i = from; i <= to; i++) v[i] += dt * 8 * max(-0.5, min(0.5, body.vy * (abs(pool.x0 + i * cell - body.x) > half ? -0.8 : 0.5) + 0.3 * body.vx * Math.sign(pool.x0 + i * cell - body.x)));
+    if (!keep.waves.has(pool)) keep.waves.set(pool, { h: new Float64Array(n), v: new Float64Array(n), owed: 0 });
+    // Waves run at 2 m/s, and always in steps of the same length, however long a frame takes. Steps as uneven as the frames would feed the shortest waves, and the water would turn
+    // to teeth. A little stickiness takes the short ones away first, as in real water.
+    const wave = keep.waves.get(pool), { h, v } = wave, cell = wide / (n - 1), step = 0.15 * cell, pull = step * 4 / cell ** 2, sticky = step * 0.003 / cell ** 2, gain = new Float64Array(n);
+    const pushed = [];
+    for (const { body } of pool.inside) if (body.y1 > pool.level && hypot(body.vx, body.vy) >= 0.02) {
+      const half = max(cell, (body.x1 - body.x0) / 2), from = max(1, Math.floor((body.x - 1.3 * half - pool.x0) / cell)), to = min(n - 2, Math.ceil((body.x + 1.3 * half - pool.x0) / cell));
+      for (let i = from; i <= to; i++) {
+        const x = pool.x0 + i * cell - body.x;
+        pushed.push([i, step * 8 * max(-0.5, min(0.5, body.vy * (abs(x) > half ? -0.8 : 0.5) + 0.3 * body.vx * Math.sign(x)))]);
+      }
     }
-    const pace = min(0.45 * (cell / max(dt, 1e-3)) ** 2, 4);
-    for (let k = 0; k < 2; k++) {
-      for (let i = 0; i < n; i++) v[i] += dt / 2 * pace * ((h[max(0, i - 1)] + h[min(n - 1, i + 1)] - 2 * h[i]) / cell ** 2);
-      for (let i = 0; i < n; i++) { v[i] *= 1 - 0.9 * dt; h[i] = max(-0.12, min(0.12, h[i] + dt / 2 * v[i])); }
+    for (wave.owed += dt; wave.owed >= step; wave.owed -= step) {
+      for (const [i, push] of pushed) v[i] += push;
+      for (let i = 0; i < n; i++) gain[i] = pull * (h[max(0, i - 1)] + h[min(n - 1, i + 1)] - 2 * h[i]) + sticky * (v[max(0, i - 1)] + v[min(n - 1, i + 1)] - 2 * v[i]);
+      for (let i = 0; i < n; i++) { v[i] = (v[i] + gain[i]) * (1 - 0.9 * step); h[i] = max(-0.12, min(0.12, h[i] + step * v[i])); }
     }
     const mean = h.reduce((a, b) => a + b, 0) / n;
     for (let i = 0; i < n; i++) h[i] -= mean;

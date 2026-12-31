@@ -15,6 +15,7 @@
 .demo #thing:not(:empty) + #its { margin-top: 18px; }
 .demo #its > .row { margin-top: 10px; }
 .demo #sliders > :first-child { margin-top: 0; }
+.demo [data-part="settings"]:has(#thing[hidden]):has(#sliders:empty):has(#shuffle[hidden]):has(#nudge[hidden]):has(#felt[hidden]) { display: none; } /* nothing to set in this scene */
 .demo .ticks { gap: 6px; margin-top: 10px; }
 .demo .ticks button { min-height: 40px; padding: 4px 11px; font-size: 14px; }
 .demo #graph { width: 100%; margin-top: 10px; background: var(--well); border-radius: var(--corner); }
