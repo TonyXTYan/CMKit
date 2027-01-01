@@ -15,12 +15,14 @@
 .demo label.tick input { width: 20px; height: 20px; min-height: 0; accent-color: var(--accent); }
 .demo .stage { text-align: left; }
 .demo canvas { background: var(--well); border-radius: var(--corner); user-select: none; -webkit-user-select: none; }
-.demo #yard { touch-action: pan-y; outline-offset: 2px; }
+.demo #yard { width: 100%; touch-action: pan-y; outline-offset: 2px; } /* lab.js reckons the height from the whole width of the stage, also where the lab fills the screen */
 .demo #plane { display: block; width: 100%; }
 .demo .row { margin-top: 12px; }
 .demo .panel .row { margin-top: 0; }
 .demo h2 { font-size: 1.45rem; margin-top: 14px; }
 .demo p { margin-top: 6px; }
+/* Where the browser gives no full screen, the lab fills the window, which doesn't scroll. On a phone on its side all of this is higher than that, so it scrolls in here. */
+:root[data-filled] .demo.bare.bare > .stage { align-content: safe center; overflow-y: auto; }
 </style>
 <section class="demo">
   <div class="stage">
