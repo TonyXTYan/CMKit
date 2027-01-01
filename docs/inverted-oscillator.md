@@ -24,8 +24,9 @@ the cart can't get beyond it, and no move saves the cat. That moment comes befor
 **Watch it done well** follows one rule: put the cart twice as far out as the tipping point,
 and never more than 0.88 L in front of the cat.
 
-The plot beside the game shows the velocity, in units of λL, against the position. The strip is where
-|x + v/λ| < R, and the trail turns red when it leaves the strip. The game uses the small-lean equation at every
+The plot beside the game uses dimensionless axes: position x/L horizontally, velocity v/(λL)
+vertically. Both axes use the same scale, so the ideal recoverable strip is where
+|x/L + v/(λL)| < R/L = 1.2, and the trail turns red once the current state is no longer recoverable. The game uses the small-lean equation at every
 angle, lets the pole go at a lean of 0.9 L and draws a pendulum's fall after that. It measures lengths in poles, so every pole looks the same
 size and has R = 1.2 L.
 

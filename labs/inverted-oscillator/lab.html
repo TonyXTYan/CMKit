@@ -16,7 +16,10 @@
 .demo .stage { text-align: left; }
 .demo canvas { background: var(--well); border-radius: var(--corner); user-select: none; -webkit-user-select: none; }
 .demo #yard { touch-action: pan-y; outline-offset: 2px; }
-.demo #plane { display: block; width: 100%; }
+.demo .phase { margin: 0; min-width: 0; }
+.demo #plane { display: block; width: 100%; font-size: .85rem; }
+.demo .phase figcaption { margin-top: 6px; line-height: 1.4; color: var(--soft); }
+.demo .phase figcaption b { color: var(--ink); }
 .demo .row { margin-top: 12px; }
 .demo .panel .row { margin-top: 0; }
 .demo h2 { font-size: 1.45rem; margin-top: 14px; }
@@ -29,11 +32,13 @@
       <button id="go">Start</button><button id="auto" aria-pressed="false">Watch it done well</button><button id="gust">Send a gust</button>
     </div>
     <h2 id="state" aria-live="polite">Keep the cat up</h2>
-    <p id="why">Slide the cart with your mouse, your finger or the arrow keys. Gusts push the cat, and they get stronger.</p>
+    <p id="why">Press Start or touch the picture, then move the cart with your mouse, finger or the arrow keys. Try Watch it done well first if you like.</p>
   </div>
   <div class="panel">
-    <canvas id="plane" role="img" aria-label="The velocity of the cat against its position, with a shaded strip in which it can still be saved."></canvas>
-    <p>Position goes across and velocity goes up. Inside the strip the cart can still get past the tipping point. Outside it, the rail is too short to save the cat.</p>
+    <figure class="phase">
+      <canvas id="plane" role="img" aria-label="Normalised position and velocity phase plane" aria-describedby="phase-caption"></canvas>
+      <figcaption id="phase-caption"><b>Phase plane.</b> Position <i>x</i>/<i>L</i> across, velocity <i>v</i>/(λ<i>L</i>) up. Both are dimensionless; <i>L</i> is the pole length and λ = √(<i>g</i>/<i>L</i>). The shaded strip is the ideal recoverable region; outside it, the rail is too short to save the cat.</figcaption>
+    </figure>
     <div class="control"><label for="length">Length of the pole</label><output for="length"></output><input type="range" id="length" min="0.2" max="3" step="0.1" value="1.5"></div>
     <label class="tick"><input type="checkbox" id="help" checked>Show the tipping point</label>
     <label class="tick"><input type="checkbox" id="slow">Slow motion</label>
