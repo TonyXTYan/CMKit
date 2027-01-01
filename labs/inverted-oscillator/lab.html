@@ -15,7 +15,7 @@
 .demo label.tick input { width: 20px; height: 20px; min-height: 0; accent-color: var(--accent); }
 .demo .stage { text-align: left; }
 .demo canvas { background: var(--well); border-radius: var(--corner); user-select: none; -webkit-user-select: none; }
-.demo #yard { touch-action: pan-y; outline-offset: 2px; }
+.demo #yard { width: 100%; touch-action: pan-y; outline-offset: 2px; } /* lab.js reckons the height from the whole width of the stage, also where the lab fills the screen */
 .demo #plane { display: block; width: 100%; }
 .demo .row { margin-top: 12px; }
 .demo .panel .row { margin-top: 0; }
