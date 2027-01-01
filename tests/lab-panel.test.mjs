@@ -74,7 +74,7 @@ test('a copy in another kit is checked against its pin', () => {
 });
 
 // A page of the kit brings the style sheets of tools/pages along, and Academic is the stronger one there. A rule of theirs that asks for nothing but classes that a lab has too would
-// change the lab: `.kit` once was the column of the tools here and a card of the front page there.
+// change the lab: `.kit` once was the column of the tools here and a card of the front page there. The rules for a lab that fills the screen are meant for every lab, and lab.js turns them on.
 test('no style sheet of the pages styles a class of the panel or of a lab', () => {
   const bare = css => css.replace(/\/\*[\s\S]*?\*\//g, ''), named = text => [...text.matchAll(/\.([a-z][\w-]*)/g)].map(it => it[1]);
   const selectors = css => [...bare(css).matchAll(/([^{};]+)\{/g)].map(it => it[1].trim()).filter(it => it && !it.startsWith('@'));
@@ -93,7 +93,7 @@ test('no style sheet of the pages styles a class of the panel or of a lab', () =
   for (const name of ['lab-bench', 'lab-tools', 'panel', 'stage', 'bar', 'play', 'which', 'piece']) assert.ok(own.has(name), name);
   const pages = join(folder, '../../tools/pages'), found = [];
   for (const file of readdirSync(pages).filter(it => it.endsWith('.css'))) {
-    for (const one of selectors(readFileSync(join(pages, file), 'utf8')).flatMap(each)) {
+    for (const one of selectors(readFileSync(join(pages, file), 'utf8')).filter(it => !it.startsWith(':root[data-filled')).flatMap(each)) {
       const names = named(one).filter(it => it !== 'lab'); // the page's own name for the place where a lab stands
       if (names.length && !/#/.test(one) && names.every(it => own.has(it))) found.push(`${file}: ${one}`);
     }

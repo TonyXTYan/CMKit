@@ -16,7 +16,7 @@ const canvas = byId('world'), graph = byId('graph'), query = new URLSearchParams
 const root = document.querySelector('.demo'), theme = () => looks[panel.style][document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
 /** The theme of the picture. Rays of light are shown in a dark room, whatever the page. */
 const lighting = it => it.group === 'Light' || it.dim ? looks[panel.style].dark : theme();
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = () => document.documentElement.dataset.motion === 'less'; // as the device says, or as the visitor chose in the menu
 
 let panel, scene, p = {}, world, view, home, fits, size = [800, 500], keep = {}, before = 0, owed = 0;
 let running = false, picked = null, tool = 'grab', made = 'wood', gauge = null, found, edited = false, own = '', past = [], told = false;
@@ -39,7 +39,7 @@ function load(id, numbers) {
   sliders();
   words();
   begin();
-  running = scene.group === 'Wild' && !calm;
+  running = scene.group === 'Wild' && !calm();
   buttons();
 }
 /** Start the scene over, with the numbers and the guess as they stand. */
