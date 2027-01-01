@@ -285,15 +285,20 @@ function drawYard() {
 }
 
 function drawPlane() {
-  const width = Math.max(200, plane.parentElement.clientWidth), height = Math.min(230, width * 0.66);
-  const c = fit(plane, width, height), scale = width / 2 / 1.9;
-  const X = x => width / 2 + x * scale, Y = v => height / 2 - v * scale;
-  c.strokeStyle = colour.line;
-  c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(0, Y(0)); c.lineTo(width, Y(0)); c.moveTo(X(0), 0); c.lineTo(X(0), height);
-  c.stroke();
-  // Where |x + v/λ| is less than the reach.
+  const width = Math.max(1, plane.parentElement.clientWidth), height = Math.max(154, Math.min(230, width * 0.66));
+  const c = fit(plane, width, height);
+  const font = Math.max(13, parseFloat(getComputedStyle(plane).fontSize) || 13);
+  // Both coordinates are dimensionless: game.x = x/L and game.v/pace = v/(λL).
+  // Leave room for labels so that text never shares the plotted data's space.
+  c.font = `${font}px ${colour.sans}`;
+  const left = Math.ceil(c.measureText('−0.25').width + 9), right = width - 10, top = font + 10, bottom = height - 2.2 * font - 7;
+  if (right - left < 44 || bottom - top < 36) return;
+  const middle = (left + right) / 2, centre = (top + bottom) / 2, scale = (right - left) / 3.8;
+  const X = x => middle + x * scale, Y = v => centre - v * scale;
+  c.font = `${font}px ${colour.sans}`;
+  c.save();
+  c.beginPath(); c.rect(left, top, right - left, bottom - top); c.clip();
+  // The ideal recoverable strip is |x/L + v/(λL)| < 1.2.
   const far = 4;
   c.fillStyle = c.strokeStyle = colour.wave;
   c.globalAlpha = 0.14;
@@ -307,6 +312,12 @@ function drawPlane() {
   for (const edge of [-reach, reach]) { c.moveTo(X(-far), Y(far + edge)); c.lineTo(X(far), Y(edge - far)); }
   c.stroke();
   c.setLineDash([]);
+
+  c.strokeStyle = colour.line;
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(left, Y(0)); c.lineTo(right, Y(0)); c.moveTo(X(0), top); c.lineTo(X(0), bottom);
+  c.stroke();
   const lost = game.lostAt !== null;
   c.strokeStyle = c.fillStyle = lost ? colour.lost : colour.mark;
   c.lineWidth = 2.5;
@@ -323,11 +334,34 @@ function drawPlane() {
   c.arc(X(game.x), Y(game.v / pace), 6, 0, 7);
   c.fill();
   c.fillStyle = colour.text;
-  c.font = `14px ${colour.sans}`;
+  c.textBaseline = 'alphabetic';
   c.textAlign = 'right';
-  c.fillText('Lost', width - 10, 20);
+  c.fillText('Lost', right - 6, top + font + 3);
   c.textAlign = 'left';
-  c.fillText('Lost', 10, height - 10);
+  c.fillText('Lost', left + 6, bottom - 7);
+  c.restore();
+
+  c.fillStyle = colour.text;
+  c.strokeStyle = colour.line;
+  c.font = `${font}px ${colour.sans}`;
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.fillText('v/(λL)', left, font + 2);
+  c.textAlign = 'center';
+  c.fillText('x/L', middle, height - 4);
+  const tick = value => String(value).replace('-', '−');
+  c.lineWidth = 1;
+  for (const p of [-1, 0, 1]) {
+    c.beginPath(); c.moveTo(X(p), bottom); c.lineTo(X(p), bottom + 4); c.stroke();
+    c.fillText(tick(p), X(p), bottom + font + 4);
+  }
+  const yExtent = (bottom - top) / (2 * scale), yStep = yExtent >= 1.25 ? 1 : yExtent >= 0.65 ? 0.5 : 0.25;
+  c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (const v of [-yStep, 0, yStep]) {
+    const y = Y(v);
+    if (y < top + font / 2 || y > bottom - font / 2) continue;
+    c.beginPath(); c.moveTo(left - 4, y); c.lineTo(left, y); c.stroke();
+    c.fillText(tick(v), left - 7, y);
+  }
 }
 
 function draw() {
@@ -340,7 +374,7 @@ function reset() {
   halt();
   fresh();
   buttons();
-  say('Keep the cat up', 'Slide the cart with your mouse, your finger or the arrow keys. Gusts push the cat, and they get stronger.');
+  say('Keep the cat up', 'Press Start or touch the picture, then move the cart with your mouse, finger or the arrow keys. Try Watch it done well first if you like.');
   draw();
 }
 
