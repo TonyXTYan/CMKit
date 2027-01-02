@@ -8,7 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { canvases, fitCanvas, readCanvas } from '../js/lab-panel/canvas.js';
 import { looks } from '../js/lab-panel/looks.js';
-import { named } from '../js/lab-panel/share.js';
+import { named, sharing } from '../js/lab-panel/share.js';
 import { FILES } from '../js/lab-panel/take.mjs';
 import { planarWorld } from '../js/planar.js';
 import { fitView } from '../labs/mechanics-sandbox/draw.js';
@@ -114,4 +114,27 @@ test('low rows are for the Academic style and a mouse alone, and none is too low
     assert.ok(!sheet.replace(fine, '').includes('academic"]'), 'nothing of it outside');
   }
   assert.ok(!/academic.*\.bar\b/.test(sheets[0]), 'the bar for the time stays as it is');
+});
+
+test('save and load stand at the top where a lab wants them there, and nowhere else then', async () => {
+  const had = globalThis.document;
+  const element = tag => ({ tag, children: [], append(...its) { this.children.push(...its); }, prepend(...its) { this.children.unshift(...its); }, addEventListener() {}, classList: { add() {}, remove() {} } });
+  const words = it => [...(it.textContent ? [it.textContent] : []), ...it.children.flatMap(words)];
+  globalThis.document = { createElement: element };
+  try {
+    const own = { link: () => '', save: () => '{}', open: () => {}, name: () => 'box', words: { save: 'Save', open: 'Load', opened: 'Opened' } };
+    const usual = element('div'), part = element('div'), first = element('div');
+    sharing(usual, element('div'), {}, () => {}, own);
+    assert.deepEqual(words(usual), ['Share and save', 'Copy the link', 'Save the picture', 'Save', 'Load']);
+    first.append(Object.assign(element('button'), { textContent: 'Load preset…' }));
+    const saved = [], blob = name => ({ toBlob: done => done(name) });
+    globalThis.labSave = (name, what) => { saved.push([name.slice(-3), what]); return true; };
+    sharing(part, element('div'), blob('its own'), () => {}, { ...own, picture: () => blob('another') }, first);
+    assert.deepEqual(words(first), ['Save', 'Load', 'Load preset…']);
+    assert.deepEqual(words(part), ['Export', 'Copy the link', 'Save the picture']);
+    await part.children[1].children[1].onclick();
+    await usual.children[1].children[2].onclick();
+    assert.deepEqual(saved[0], ['png', 'another']);
+    assert.equal(saved[1][0], 'son');
+  } finally { globalThis.document = had; delete globalThis.labSave; }
 });
